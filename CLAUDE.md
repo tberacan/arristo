@@ -60,6 +60,20 @@ Kurulduğu anda oyun oynamaya hazır, sapsade görünen, terminal bilmeyen birin
 - Flathub programları ISO'ya gömülmez, ilk açılışta internetten otomatik kurulur. Böylece ISO küçük kalır ve Discord, Spotify gibi kapalı programları biz dağıtmış olmayız.
 - Yapay zeka modelleri büyüktür, otomatik indirilmez. İlk açılış ekranı donanıma uygun bir model önerir.
 
+### Mağaza ve sürükle bırak kurulum
+
+Bera'nın en önemli isteklerinden: program kurmak eskiden en zorlandığı şeydi.
+
+- Dock'ta tek bir mağaza olur. Kaynağı Flathub, arama Türkçe çalışmalı, kurma ve kaldırma tek düğme.
+- İnternetten inen dosya çift tıklanınca Mac'teki gibi bir pencere açılır: solda program, sağda "Uygulamalar", sürükleyip bırakınca kurulur.
+- İndirme bitince bildirim çıkar: "Discord indi. Kurmak ister misin?" Pencerede sürüklemeye ek olarak "Kur" düğmesi de olur.
+- Uygun olmayan dosyada mağazadaki karşılığı tek tıkla önerilir.
+- Program Çöp Kutusu'na sürüklenince kaldırılır.
+- Kabul ölçütü: Bera kimseye sormadan tek başına kurup kaldırabiliyor.
+- Dosya türüne göre: Flatpak ve AppImage doğrudan kurulur. `.exe` ve `.msi` uyumluluk katmanıyla denenir. `.deb` ve `.rpm` için önce mağazadaki karşılığı önerilir.
+- Kurulamayan dosyada teknik hata değil, sebebi ve ne yapılacağını söyleyen tek cümle çıkar.
+- İnternetten inen dosyada kaynağa güvenilip güvenilmediği bir kez sorulur.
+
 ### İlk açılış ekranı
 
 Birkaç sayfalık, fareyle geçilen bir karşılama:
@@ -125,6 +139,8 @@ Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez.
 ### Aşama 4: Programlar ve ilk açılış
 
 - [ ] Flathub programlarının otomatik kurulumu
+- [ ] Mağaza: dock'ta, Türkçe, tek düğmeyle kurulum
+- [ ] Sürükle bırak kurulum penceresi (Flatpak, AppImage, .exe)
 - [ ] Karşılama ekranı
 - [ ] Proton'un tüm oyunlarda açık gelmesi
 

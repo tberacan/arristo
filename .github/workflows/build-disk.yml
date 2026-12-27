@@ -27,7 +27,9 @@ env:
   IMAGE_NAME: "arristo" # image-template.env ile ayni olmali
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   DEFAULT_TAG: "latest"
-  BIB_IMAGE: "quay.io/centos-bootc/bootc-image-builder:latest"
+  # 9 Kasım 2026 sürümüne sabitlendi. Sonrakiler Bazzite tabanlı sistemlerde ISO yapamıyor:
+  # https://github.com/osbuild/image-builder/issues/2866
+  BIB_IMAGE: "quay.io/centos-bootc/bootc-image-builder@sha256:dab86ee6b46dcade411b37f4e70b07d93b6a06da0dbfec6fe89247a220e0d9f8"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
@@ -36,7 +38,7 @@ concurrency:
 jobs:
   build:
     name: Build disk images
-    runs-on: ${{ inputs.platform == 'amd64' && 'ubuntu-26.04' || 'ubuntu-26.04-arm' }}
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -84,14 +86,26 @@ jobs:
 
       - name: Build disk images
         id: build
-        uses: osbuild/bootc-image-builder-action@8661cd3832544ad68c12dcde8681b13ab0f56a8d # main
-        with:
-          builder-image: ${{ env.BIB_IMAGE }}
-          config-file: ${{ matrix.disk-type == 'anaconda-iso' && './disk_config/iso.toml' || './disk_config/disk.toml' }}
-          image: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
-          chown: ${{ env.USER_UID }}:${{ env.USER_GID }}
-          types: ${{ matrix.disk-type }}
-          additional-args: --use-librepo=True
+        run: |
+          image="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
+          # ISO aracı aynı depolamayı paylaştığı için iki tarafta da aynı sürücü olmalı
+          sudo rm -rf /var/lib/containers/storage
+          sudo mkdir -p /etc/containers
+          printf '[storage]\ndriver = "overlay"\nrunroot = "/run/containers/storage"\ngraphroot = "/var/lib/containers/storage"\n' \
+            | sudo tee /etc/containers/storage.conf
+          sudo podman pull "${image}"
+          sudo podman build --build-arg IMAGE="${image}" -t localhost/iso-repos tools/iso-repos
+          mkdir -p output
+          sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
+            -v "${PWD}/disk_config/iso.toml:/config.toml:ro" \
+            -v "${PWD}/output:/output" \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            "${BIB_IMAGE}" build --output /output \
+            --type anaconda-iso --use-librepo=True --rootfs=btrfs \
+            --chown "${USER_UID}:${USER_GID}" \
+            --build-container localhost/iso-repos "${image}"
+          echo "output-directory=${PWD}/output" >> "${GITHUB_OUTPUT}"
+          find output -name '*.iso' -exec ls -lh {} +
 
       - name: Upload disk images and Checksum to Job Artifacts
         if: inputs.upload-to-s3 != true && github.event_name != 'pull_request'
@@ -99,7 +113,7 @@ jobs:
         with:
           path: ${{ steps.build.outputs.output-directory }}
           if-no-files-found: error
-          retention-days: 0
+          retention-days: 7
           compression-level: 0
           overwrite: true
       

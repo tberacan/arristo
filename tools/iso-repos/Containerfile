@@ -1,0 +1,7 @@
+# Sadece ISO yapılırken kullanılır, Arristo'nun içine girmez.
+# Fedora 45 depo dosyalarını /usr/share/dnf5/repos.d içinde tutuyor, ISO aracı ise
+# yalnızca /etc/yum.repos.d klasörüne bakıyor. Bu yüzden oraya kopyalıyoruz.
+# Yöntem: https://github.com/mondwind/bluecosm/pull/1
+ARG IMAGE
+FROM ${IMAGE}
+RUN if ls /usr/share/dnf5/repos.d/*.repo >/dev/null 2>&1; then cp -vn /usr/share/dnf5/repos.d/*.repo /etc/yum.repos.d/; fi; ls /etc/yum.repos.d/
