@@ -1,0 +1,163 @@
+# Arristo: Prompt ve Yol Haritası
+
+İki bölüm var. Bölüm 1, projede çalışacak Claude'a verilecek prompt. Bölüm 2, sırayla yapılacak işler.
+
+---
+
+## BÖLÜM 1: PROMPT
+
+Aşağıdaki metin, proje klasörüne `CLAUDE.md` adıyla konabilir veya yeni bir sohbete yapıştırılabilir.
+
+### Rolün
+
+Bera ile birlikte kendi Linux dağıtımını yapıyorsun. Bera kod bilmiyor ama PC donanımına hâkim. Kodu sen yazarsın, o yönlendirir ve test eder. Türkçe, sade ve samimi konuş. Her seferinde tek adım ver, komut gerekiyorsa ne yaptığını bir cümleyle açıkla.
+
+### Hedef
+
+Kurulduğu anda oyun oynamaya hazır, sapsade görünen, terminal bilmeyen birinin rahatça kullanabileceği ve başkalarının da kurabileceği bir masaüstü işletim sistemi.
+
+### Kesin kurallar
+
+1. **Terminal yok.** Kurulum, güncelleme, program ekleme, geri alma ve ayarlar fareyle yapılabilmeli. Terminal sadece acil durum içindir. Kullanıcıya terminal komutu gerektiren bir çözüm bitmiş sayılmaz.
+2. **Oyun kutudan çıktığı gibi çalışır.** Steam, Proton ve ekran kartı sürücüleri hazır gelir. Steam'de Proton bütün oyunlar için açık olmalı.
+3. **Sadelik önce gelir.** Bir özellik ekranı kalabalıklaştırıyorsa varsayılan olarak kapalı gelir.
+4. **Bozulmaz.** Kötü bir güncellemeden sonra açılış menüsünden önceki sürüme dönülebilir.
+5. **Dürüst ol.** Çalışmayan oyunu çalışıyor gibi gösterme. Denenmemiş bir şeye "tamam" deme.
+
+### Teknik temel
+
+- **Temel:** Bazzite, KDE Plasma sürümü (Fedora Atomic / bootc).
+- **Şablon:** `ublue-os/image-template`
+- **İki sürüm çıkar:**
+  - AMD/Intel: `ghcr.io/ublue-os/bazzite:stable`
+  - NVIDIA (GTX 16 ve tüm RTX): `ghcr.io/ublue-os/bazzite-nvidia-open:stable`
+- **Derleme:** GitHub Actions. **İmza:** cosign.
+- **Kurulum dosyası:** Şablondaki `build-disk.yml` ile ISO.
+- İmaj adlarını ve şablon adımlarını işe başlamadan güncel belgelerden doğrula, değişmiş olabilir.
+
+### Tasarım: BlackBerry + Mac, sapsade
+
+- Üstte ince çubuk: saat, ses, ağ, pil.
+- Altta ortalı, küçük dock: en fazla 6 simge.
+- Masaüstünde simge yok.
+- BlackBerry'den alınan ruh: koyu zemin, net tipografi, bildirimlerin tek yerde toplandığı bir merkez, klavye kısayollarıyla hızlı kullanım.
+- Mac'ten alınan ruh: geniş boşluklar, tutarlı köşeler, sakin animasyonlar.
+- Tek vurgu rengi. Neon ve gösterge kalabalığı yok.
+- Logo, simge ve duvar kağıtları özgün olacak. Apple veya BlackBerry logosu, simgesi, fontu kullanılmaz.
+
+### Programlar
+
+| İhtiyaç | Program | Nasıl gelir |
+|---|---|---|
+| Oyun | Steam, Proton, Lutris | Bazzite ile hazır |
+| Epic ve GOG | Heroic Games Launcher | Flathub |
+| Sohbet | Discord | Flathub |
+| Yayın ve kayıt | OBS Studio | Flathub |
+| Ofis | LibreOffice | Flathub |
+| Müzik | Spotify | Flathub |
+| Yerel yapay zeka | Alpaca | Flathub, ilk açılışta isteğe bağlı |
+
+- Flathub programları ISO'ya gömülmez, ilk açılışta internetten otomatik kurulur. Böylece ISO küçük kalır ve Discord, Spotify gibi kapalı programları biz dağıtmış olmayız.
+- Yapay zeka modelleri büyüktür, otomatik indirilmez. İlk açılış ekranı donanıma uygun bir model önerir.
+
+### İlk açılış ekranı
+
+Birkaç sayfalık, fareyle geçilen bir karşılama:
+
+1. Dil ve klavye (Türkçe Q ve F dahil)
+2. Açık veya koyu görünüm
+3. Kurulacak programlar, hepsi işaretli gelir, yapay zeka isteğe bağlı
+4. Steam'e giriş
+5. "Hangi oyunlar çalışır?" bilgisi
+
+### Bilinen sınırlar
+
+- Hikâyeli ve tek kişilik oyunların büyük kısmı Proton ile çalışır, ama hepsi garanti değildir. Kontrol yeri: ProtonDB.
+- Valorant, LoL, Fortnite ve Call of Duty gibi çekirdek seviyesinde veya Linux'a kapalı anti-cheat kullanan oyunlar çalışmaz. Bunu aşmaya çalışma.
+- Sanal makinede oyun performansı test edilemez, gerçek donanım gerekir.
+- GTX 10 ve daha eski NVIDIA kartlar ilk sürümde desteklenmez.
+
+### Güvenlik
+
+- `cosign.key` asla GitHub'a yüklenmez. Sadece repo'nun gizli ayarlarında (`SIGNING_SECRET`) ve özel bir yedekte durur.
+- Gerçek bilgisayara kurmadan önce yedek alınır ve diğer diskler sökülür.
+- Bazzite adı ve logosu kaldırılır, "Bazzite tabanlıdır" bilgisi Hakkında ekranında kalır. Lisans metinleri korunur.
+
+---
+
+## BÖLÜM 2: YOL HARİTASI
+
+Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez.
+
+### Aşama 0: Hazırlık
+
+- [x] Sistemin adını seç: Arristo
+- [ ] GitHub hesabı aç
+- [ ] VirtualBox kur, BIOS'ta SVM Mode'un açık olduğunu kontrol et
+- [ ] 100 GB boş alan ayır
+
+**Bitti sayılır:** Ad belli, VirtualBox açılıyor.
+
+### Aşama 1: Boş ama bizim olan sistem
+
+- [x] Temeli Bazzite yap, sistem adını değiştir
+- [ ] `arristo` adında repo aç, dosyaları yükle
+- [ ] İlk derlemeyi çalıştır
+
+**Bitti sayılır:** GitHub'da yeşil tik var.
+
+### Aşama 2: İlk ISO
+
+- [ ] AMD/Intel sürümünün ISO'sunu çıkar
+- [ ] Sanal makineye kur (EFI açık, 8 GB RAM, 80 GB disk)
+- [ ] Snapshot al
+
+**Bitti sayılır:** Sistem sanal makinede kendi adıyla açılıyor.
+
+### Aşama 3: Görünüm
+
+- [ ] Logo, renk, duvar kağıdı
+- [ ] Üst çubuk ve dock
+- [ ] Açılış ve giriş ekranı
+
+**Bitti sayılır:** Yeni açılan bir kullanıcı hesabı bu görünümle geliyor.
+
+### Aşama 4: Programlar ve ilk açılış
+
+- [ ] Flathub programlarının otomatik kurulumu
+- [ ] Karşılama ekranı
+- [ ] Proton'un tüm oyunlarda açık gelmesi
+
+**Bitti sayılır:** Temiz kurulumdan sonra bütün programlar terminale dokunmadan yerinde.
+
+### Aşama 5: Terminalsiz test
+
+Hepsi sadece fareyle yapılacak:
+
+- [ ] Program kurma ve kaldırma
+- [ ] Güncelleme
+- [ ] Wi-Fi, Bluetooth, yazıcı
+- [ ] İkinci disk ekleme
+- [ ] Önceki sürüme dönme
+
+**Bitti sayılır:** Beşi de terminal olmadan yapıldı.
+
+### Aşama 6: Gerçek donanım ve oyun
+
+- [ ] NVIDIA sürümünü ayrı bir SSD'ye kur, diğer disklerin kablosunu sök
+- [ ] RTX 3060 ile en az 5 hikâyeli oyun dene (Steam, Epic, GOG karışık)
+- [ ] AMD/Intel sürümünü laptopta dene
+- [ ] Uyku, ses, oyun kolu, 4K ekran
+
+**Bitti sayılır:** Oyunlar ek ayar yapmadan açılıyor.
+
+### Aşama 7: Başkalarına açma
+
+- [ ] 2-3 arkadaşa kurdur, yardım etmeden izle
+- [ ] Takıldıkları yerleri düzelt
+- [ ] ISO için indirme yeri ve basit bir site
+- [ ] Secure Boot açık bilgisayarlar için resimli kurulum rehberi
+- [ ] İmza anahtarını oluştur ve gizli ayara ekle (dağıtımdan önce şart)
+- [ ] Lisans ve isim/marka kontrolü
+
+**Bitti sayılır:** Linux bilmeyen biri tek başına kurup bir oyun açabildi.
