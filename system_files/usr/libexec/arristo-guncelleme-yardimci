@@ -1,0 +1,341 @@
+#!/usr/bin/python3 -I
+"""Arristo güncelleyicinin yönetici yetkisiyle çalışan küçük parçası.
+
+Yalnızca aşağıdaki sabit komutları kabul eder, başka hiçbir bilgi almaz:
+  durum     kurulu sürümleri okur
+  denetle   sistem güncellemesi var mı diye bakar
+  guncelle  sistemi ve sistem geneli programları günceller
+  geri-don  sonraki açılış için önceki sürümü seçer
+
+Çıktı satır satır JSON'dur, son satır "sonuc" kaydıdır.
+Çıkış kodu: 0 başarılı, 1 başarısız, 2 geçersiz kullanım.
+(126 ve 127 pkexec'e aittir, burada kullanılmaz.)
+"""
+import contextlib
+import fcntl
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+BOOTC = "/usr/bin/bootc"
+FLATPAK = "/usr/bin/flatpak"
+INHIBIT = "/usr/bin/systemd-inhibit"
+# Gece çalışan otomatik güncelleyici (uupd) de aynı kilidi kullanır.
+KILIT = "/run/uupd.lock"
+KILIT_DENEME = 3
+DISK_YOLU = "/sysroot"
+EN_AZ_BOS = 4 * 1024**3
+DENETLEME_SURESI = 180
+ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8", "HOME": "/root"}
+
+# bootc'nin ilerleme aşamaları: başlangıç ve uzunluk (0-1 arası)
+ASAMALAR = {"pulling": (0.0, 0.8), "importing": (0.8, 0.1), "staging": (0.9, 0.1)}
+
+HATA_IZLERI = (
+    ("disk", ("no space left", "min-free-space", "not enough space", "insufficient free")),
+    ("degistirilmis", ("local rpm-ostree modifications", "rpm-ostree reset")),
+    ("imza", ("signature", "policy.json", "a signature was required")),
+    ("baglanti", (
+        "no such host", "name resolution", "network is unreachable", "no route to host",
+        "connection refused", "connection reset", "connection timed out", "i/o timeout",
+        "tls handshake timeout", "dial tcp", "error sending request", "could not resolve",
+        "couldn't resolve", "could not connect", "unexpected eof",
+    )),
+    ("sunucu", (
+        "manifest unknown", "unauthorized", "denied", "toomanyrequests", "too many requests",
+        "internal server error", "bad gateway", "service unavailable", "gateway timeout",
+    )),
+)
+
+
+class Hata(Exception):
+    def __init__(self, kod):
+        super().__init__(kod)
+        self.kod = kod
+
+
+def yaz(tur, **veri):
+    """Pencere kapanmış olsa bile güncelleme yarıda kalmasın diye yazma hatası yutulur."""
+    satir = json.dumps({"tur": tur, **veri}, ensure_ascii=False)
+    with contextlib.suppress(OSError, ValueError):
+        sys.stdout.write(satir + "\n")
+        sys.stdout.flush()
+
+
+def hata_kodu(metin):
+    metin = metin.lower()
+    for kod, izler in HATA_IZLERI:
+        if any(iz in metin for iz in izler):
+            return kod
+    return "genel"
+
+
+@contextlib.contextmanager
+def kilit(deneme=None):
+    """Aynı anda iki güncelleme çalışmasını önler. Doluysa Hata("mesgul") verir."""
+    fd = os.open(KILIT, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_CLOEXEC, 0o644)
+    try:
+        kalan = KILIT_DENEME if deneme is None else deneme
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                kalan -= 1
+                if kalan <= 0:
+                    raise Hata("mesgul") from None
+                time.sleep(1)
+        yield
+    finally:
+        os.close(fd)
+
+
+def mesgul_mu():
+    try:
+        with kilit(deneme=1):
+            return False
+    except Hata:
+        return True
+
+
+@contextlib.contextmanager
+def uyku_engeli():
+    """Güncelleme sürerken bilgisayarın kendiliğinden uyumasını engeller."""
+    surec = None
+    with contextlib.suppress(OSError):
+        # cat, borunun ucu kapanınca (bu program bitince) kendiliğinden çıkar.
+        surec = subprocess.Popen(
+            [INHIBIT, "--what=sleep:idle", "--mode=block", "--who=Arristo",
+             "--why=Güncelleme sürüyor", "/usr/bin/cat"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ORTAM,
+        )
+    try:
+        yield
+    finally:
+        if surec:
+            with contextlib.suppress(OSError):
+                surec.stdin.close()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                surec.wait(timeout=5)
+
+
+def girdi_ozeti(girdi):
+    imaj = (girdi or {}).get("image") or {}
+    return {"surum": imaj.get("version") or "", "tarih": imaj.get("timestamp") or ""}
+
+
+def durum_ozeti(ham):
+    """bootc status çıktısından pencerenin ihtiyaç duyduğu bilgileri çıkarır."""
+    durum = ham.get("status") or {}
+    kurulu, sahne, onceki = (durum.get(a) or {} for a in ("booted", "staged", "rollback"))
+    k, o = girdi_ozeti(kurulu), girdi_ozeti(onceki)
+    sirada = bool(durum.get("rollbackQueued"))
+    return {
+        # downloadOnly: indirilmiş ama yeniden başlatınca uygulanmayacak demek
+        "hazir": bool(sahne) and not sahne.get("downloadOnly", False),
+        "indirilmis": bool(sahne) and bool(sahne.get("downloadOnly", False)),
+        "geri_var": bool(onceki.get("image")) and not sirada,
+        "geri_sirada": sirada,
+        # Önceki sürüme dönülmüşse "önceki" kayıt aslında daha yenidir
+        "eski_surumde": bool(k["tarih"] and o["tarih"] and o["tarih"][:19] > k["tarih"][:19]),
+        "degistirilmis": bool(kurulu.get("incompatible") or sahne.get("incompatible")),
+        "kurulu": k,
+        "yeni": girdi_ozeti(sahne),
+        "onceki": o,
+    }
+
+
+def durum_oku():
+    try:
+        s = subprocess.run([BOOTC, "status", "--format", "json"], capture_output=True, text=True,
+                           errors="replace", env=ORTAM, stdin=subprocess.DEVNULL,
+                           timeout=DENETLEME_SURESI, check=False)
+        if s.returncode != 0:
+            yaz("kayit", metin=s.stderr.strip())
+            raise Hata("genel")
+        ham = json.loads(s.stdout)
+        if not isinstance(ham, dict):
+            raise ValueError("beklenmeyen durum çıktısı")
+        return durum_ozeti(ham)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        yaz("kayit", metin=str(e))
+        raise Hata("genel") from e
+
+
+def calistir(komut, ilerleme=False):
+    """Komutu çalıştırır, çıktısını satır satır aktarır. Başarısızsa Hata verir."""
+    okuma = yazma = None
+    dinleyici = None
+    if ilerleme:
+        okuma, yazma = os.pipe()
+        komut = [*komut, "--progress-fd", str(yazma)]
+    try:
+        surec = subprocess.Popen(
+            komut, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, errors="replace", env=ORTAM, pass_fds=(yazma,) if ilerleme else (),
+        )
+    except OSError as e:
+        if ilerleme:
+            os.close(okuma)
+        yaz("kayit", metin=str(e))
+        raise Hata("genel") from e
+    finally:
+        if ilerleme:
+            os.close(yazma)
+    if ilerleme:
+        dinleyici = threading.Thread(target=ilerleme_dinle, args=(okuma,), daemon=True)
+        dinleyici.start()
+    son = []
+    for satir in surec.stdout:
+        satir = satir.rstrip()
+        if satir:
+            son = [*son[-49:], satir]
+            yaz("kayit", metin=satir)
+    kod = surec.wait()
+    if dinleyici:
+        dinleyici.join(timeout=5)
+    if kod != 0:
+        raise Hata(hata_kodu("\n".join(son)))
+
+
+def ilerleme_orani(olay):
+    """bootc ilerleme kaydını 0-1 arası orana çevirir, bilinmiyorsa None."""
+    if not isinstance(olay, dict) or olay.get("task") not in ASAMALAR:
+        return None
+    alan = {"ProgressBytes": "bytes", "ProgressSteps": "steps"}.get(olay.get("type"))
+    if not alan:
+        return None
+    simdi, toplam = olay.get(alan) or 0, olay.get(alan + "Total") or 0
+    if toplam <= 0:
+        return None
+    bas, uzunluk = ASAMALAR[olay["task"]]
+    return bas + min(1.0, max(0.0, simdi / toplam)) * uzunluk
+
+
+def ilerleme_dinle(fd):
+    en_son = 0.0
+    with os.fdopen(fd, encoding="utf-8", errors="replace") as boru:
+        for satir in boru:
+            try:
+                oran = ilerleme_orani(json.loads(satir))
+            except (ValueError, TypeError):
+                continue
+            # Çubuk geriye gitmesin
+            if oran is not None and oran >= en_son + 0.005:
+                en_son = oran
+                yaz("ilerleme", oran=round(oran, 3))
+
+
+def komut_durum():
+    if mesgul_mu():
+        raise Hata("mesgul")
+    return durum_oku()
+
+
+def komut_denetle():
+    if mesgul_mu():
+        raise Hata("mesgul")
+    durum = durum_oku()
+    if durum["geri_sirada"]:
+        return {**durum, "guncelleme_var": False}
+    if durum["degistirilmis"]:
+        raise Hata("degistirilmis")
+    try:
+        s = subprocess.run([BOOTC, "upgrade", "--check"], stdin=subprocess.DEVNULL, env=ORTAM,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                           errors="replace", timeout=DENETLEME_SURESI, check=False)
+    except subprocess.TimeoutExpired:
+        raise Hata("baglanti") from None
+    except OSError as e:
+        yaz("kayit", metin=str(e))
+        raise Hata("genel") from e
+    yaz("kayit", metin=s.stdout.strip())
+    if s.returncode != 0:
+        raise Hata(hata_kodu(s.stdout))
+    if "Update available for" in s.stdout:
+        var = True
+    elif "No changes in" in s.stdout:
+        var = durum["indirilmis"]
+    else:
+        # Çıktı tanınmıyorsa "güncel" diye tahmin yürütme
+        raise Hata("genel")
+    return {**durum, "guncelleme_var": var}
+
+
+def bos_yer_yeterli():
+    try:
+        return shutil.disk_usage(DISK_YOLU).free >= EN_AZ_BOS
+    except OSError:
+        return True
+
+
+def komut_guncelle():
+    with kilit(), uyku_engeli():
+        durum = durum_oku()
+        if durum["degistirilmis"]:
+            raise Hata("degistirilmis")
+        if not bos_yer_yeterli():
+            raise Hata("disk")
+        yaz("asama", asama="sistem")
+        calistir([BOOTC, "upgrade", "--quiet"], ilerleme=True)
+        programlar_tamam = True
+        if os.path.exists(FLATPAK):
+            yaz("asama", asama="programlar")
+            try:
+                calistir([FLATPAK, "update", "--system", "-y", "--noninteractive"])
+            except Hata as e:
+                yaz("kayit", metin=f"Programlar güncellenemedi ({e.kod})")
+                programlar_tamam = False
+        return {**durum_oku(), "programlar_tamam": programlar_tamam}
+
+
+def komut_geri_don():
+    with kilit():
+        durum = durum_oku()
+        # bootc rollback ikinci kez çalışırsa ilkini geri alır, o yüzden tekrarlama
+        if durum["geri_sirada"]:
+            return durum
+        if not durum["geri_var"]:
+            raise Hata("onceki_yok")
+        calistir([BOOTC, "rollback"])
+        durum = durum_oku()
+        if not durum["geri_sirada"]:
+            raise Hata("genel")
+        return durum
+
+
+KOMUTLAR = {
+    "durum": komut_durum,
+    "denetle": komut_denetle,
+    "guncelle": komut_guncelle,
+    "geri-don": komut_geri_don,
+}
+
+
+def main(argv):
+    if len(argv) != 2 or argv[1] not in KOMUTLAR:
+        print("Kullanım: arristo-guncelleme-yardimci " + "|".join(KOMUTLAR), file=sys.stderr)
+        return 2
+    os.umask(0o022)
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    try:
+        yaz("sonuc", tamam=True, **KOMUTLAR[argv[1]]())
+        return 0
+    except Hata as e:
+        yaz("sonuc", tamam=False, hata=e.kod)
+    except Exception as e:  # pencereye her zaman bir sonuç dönsün
+        yaz("kayit", metin=f"{type(e).__name__}: {e}")
+        yaz("sonuc", tamam=False, hata="genel")
+    return 1
+
+
+if __name__ == "__main__":
+    cikis = main(sys.argv)
+    with contextlib.suppress(OSError, ValueError):
+        sys.stdout.flush()
+    os._exit(cikis)

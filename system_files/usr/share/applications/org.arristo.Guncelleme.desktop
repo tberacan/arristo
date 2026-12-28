@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Güncelleme
+GenericName=Sistem güncelleyici
+Comment=Arristo'yu ve programlarını tek düğmeyle güncelle
+Exec=/usr/bin/arristo-guncelleme
+Icon=org.arristo.Guncelleme
+Terminal=false
+Categories=System;
+Keywords=güncelle;güncelleme;yenile;sürüm;geri dön;update;upgrade;
+StartupNotify=true
+StartupWMClass=org.arristo.Guncelleme

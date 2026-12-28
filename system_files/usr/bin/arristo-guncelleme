@@ -1,0 +1,281 @@
+#!/usr/bin/python3
+"""Arristo Güncelleme: sistemi ve programları tek düğmeyle günceller."""
+import sys
+import threading
+
+sys.path.insert(0, "/usr/share/arristo/python")
+import arristo_guncelleme as g  # noqa: E402
+from arristo_ortak import Adw, Gdk, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib, Pango  # noqa: E402
+
+MESGUL_ARALIK = 5  # saniye
+CSS = "textview.kayit, textview.kayit text { background-color: #080b0f; color: #b9bfc6; }"
+
+
+class Guncelleme(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Guncelleme")
+        self.pencere = None
+        self.ekran = None
+        self.sonuc = {}
+        self.guncelleniyor = False
+        self.nabiz = 0
+        self.arka_planda = False
+
+    # --- Pencere ---
+
+    def do_activate(self):
+        # Güncelleme sürerken kapatılmışsa aynı pencere geri gelir
+        self.arka_plan_bitti()
+        if self.pencere:
+            self.pencere.present()
+        else:
+            Uygulama.do_activate(self)
+
+    def pencere_ac(self):
+        stil = Gtk.CssProvider()
+        stil.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), stil,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.eylem_ekle("denetle", self.denetle)
+        self.eylem_ekle("geri-don", self.geri_don_sor)
+
+        menu = Gio.Menu()
+        menu.append("Yeniden denetle", "app.denetle")
+        menu.append("Önceki sürüme dön…", "app.geri-don")
+        ust = Adw.HeaderBar()
+        ust.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
+                                    primary=True, tooltip_text="Menü"))
+
+        self.simge = Gtk.Image(pixel_size=128, margin_bottom=12)
+        self.baslik = self.yazi("buyuk-baslik")
+        self.aciklama = self.yazi("ikincil")
+        self.cubuk = Gtk.ProgressBar(margin_top=18, hexpand=True)
+        self.yuzde = self.yazi("ikincil")
+        self.dugme = Gtk.Button(halign=Gtk.Align.CENTER, margin_top=18, width_request=200)
+        self.dugme.add_css_class("suggested-action")
+        self.dugme.add_css_class("pill")
+        self.dugme.connect("clicked", self.dugmeye_basildi)
+        self.surum = self.yazi("ikincil")
+        self.surum.add_css_class("caption")
+        self.surum.set_margin_top(12)
+
+        self.kayit = Gtk.TextView(editable=False, cursor_visible=False, monospace=True,
+                                  wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=8,
+                                  bottom_margin=8, left_margin=10, right_margin=10)
+        self.kayit.add_css_class("kayit")
+        kaydirma = Gtk.ScrolledWindow(child=self.kayit, height_request=150, margin_top=8,
+                                      hscrollbar_policy=Gtk.PolicyType.NEVER)
+        kaydirma.add_css_class("card")
+        self.ayrintilar = Gtk.Expander(label="Ayrıntılar", child=kaydirma)
+        # Ayrıntılar açılınca yer kalsın diye simge küçülür
+        self.ayrintilar.connect("notify::expanded", lambda a, _: self.simge.set_pixel_size(
+            72 if a.get_expanded() else 128))
+
+        orta = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, vexpand=True,
+                       valign=Gtk.Align.CENTER)
+        for parca in (self.simge, self.baslik, self.aciklama, self.cubuk, self.yuzde,
+                      self.dugme, self.surum):
+            orta.append(parca)
+        govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=12,
+                        margin_bottom=20, margin_start=28, margin_end=28)
+        govde.append(orta)
+        govde.append(self.ayrintilar)
+
+        icerik = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                    child=Adw.Clamp(maximum_size=460, child=govde))
+        cerceve = Adw.ToolbarView(content=icerik)
+        cerceve.add_top_bar(ust)
+        self.bildirimler = Adw.ToastOverlay(child=cerceve)
+        self.pencere = Adw.ApplicationWindow(application=self, title="Güncelleme",
+                                             default_width=480, default_height=600,
+                                             content=self.bildirimler)
+        self.pencere.connect("close-request", self.kapatiliyor)
+        self.denetle()
+        return self.pencere
+
+    @staticmethod
+    def yazi(sinif):
+        etiket = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER,
+                           wrap_mode=Pango.WrapMode.WORD_CHAR)
+        etiket.add_css_class(sinif)
+        return etiket
+
+    def eylem_ekle(self, ad, islev):
+        eylem = Gio.SimpleAction.new(ad, None)
+        eylem.connect("activate", lambda *_: islev())
+        self.add_action(eylem)
+
+    def goster(self, ekran):
+        self.ekran = ekran
+        self.simge.set_from_icon_name(ekran.simge)
+        self.baslik.set_label(ekran.baslik)
+        self.aciklama.set_label(ekran.aciklama)
+        self.dugme.set_visible(bool(ekran.dugme))
+        self.dugme.set_label(ekran.dugme or "")
+        calisiyor = ekran.ad in ("denetleniyor", "guncelleniyor", "mesgul")
+        self.cubuk.set_visible(calisiyor)
+        self.yuzde.set_visible(False)
+        self.nabiz_ayarla(calisiyor)
+        self.lookup_action("denetle").set_enabled(not calisiyor)
+        self.lookup_action("geri-don").set_enabled(
+            not calisiyor and bool(self.sonuc.get("geri_var")))
+        kurulu = g.surum_yaz(self.sonuc.get("kurulu"))
+        self.surum.set_label(f"Kurulu sürüm: {kurulu}")
+        self.surum.set_visible(bool(kurulu) and not calisiyor)
+
+    def nabiz_ayarla(self, acik):
+        """İlerleme bilinmiyorken çubuk gidip gelir."""
+        if acik and not self.nabiz:
+            self.nabiz = GLib.timeout_add(120, self.nabiz_at)
+        elif not acik and self.nabiz:
+            GLib.source_remove(self.nabiz)
+            self.nabiz = 0
+
+    def nabiz_at(self):
+        self.cubuk.pulse()
+        return GLib.SOURCE_CONTINUE
+
+    # --- İşler ---
+
+    def baslat(self, islev, bitince):
+        """İşi ayrı bir kolda yürütür, pencere donmaz."""
+        def kol():
+            try:
+                sonuc = islev(lambda tur, veri: GLib.idle_add(self.olay, tur, veri))
+            except Exception as e:  # pencere sonsuza kadar beklemesin
+                GLib.idle_add(self.olay, "kayit", {"metin": f"{type(e).__name__}: {e}"})
+                sonuc = {"tamam": False, "hata": "genel"}
+            GLib.idle_add(bitince, sonuc)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def olay(self, tur, veri):
+        if tur == "kayit" and veri.get("metin"):
+            tampon = self.kayit.get_buffer()
+            tampon.insert(tampon.get_end_iter(), veri["metin"] + "\n")
+            self.kayit.scroll_to_iter(tampon.get_end_iter(), 0, False, 0, 0)
+        elif tur == "asama" and self.guncelleniyor:
+            self.goster(g.guncelleniyor_ekrani(veri.get("asama")))
+        elif tur == "ilerleme" and self.guncelleniyor:
+            self.nabiz_ayarla(False)
+            self.cubuk.set_fraction(veri["oran"])
+            self.yuzde.set_label(f"%{int(veri['oran'] * 100)}")
+            self.yuzde.set_visible(True)
+        return GLib.SOURCE_REMOVE
+
+    def dugmeye_basildi(self, _dugme):
+        {"denetle": self.denetle, "guncelle": self.guncelle,
+         "yeniden-baslat": self.yeniden_baslat}[self.ekran.eylem]()
+
+    def denetle(self):
+        self.goster(g.denetleniyor_ekrani())
+        self.baslat(g.denetle, self.denetlendi)
+
+    def denetlendi(self, sonuc):
+        if sonuc.get("hata") == "iptal":
+            sonuc = {"tamam": False, "hata": "yetki"}
+        self.sonuc_goster(sonuc)
+
+    def sonuc_goster(self, sonuc):
+        # Hata olsa da bilinen sürüm bilgileri dursun
+        self.sonuc = sonuc if sonuc.get("tamam") else {**self.sonuc, **sonuc}
+        self.goster(g.sonuc_ekrani(sonuc))
+        if self.ekran.ad == "mesgul":
+            GLib.timeout_add_seconds(MESGUL_ARALIK, self.mesgul_sor)
+        return GLib.SOURCE_REMOVE
+
+    def mesgul_sor(self):
+        self.baslat(g.mesgul_mu, self.mesgul_cevabi)
+        return GLib.SOURCE_REMOVE
+
+    def mesgul_cevabi(self, mesgul):
+        if self.ekran.ad != "mesgul":
+            return
+        if mesgul is True:
+            GLib.timeout_add_seconds(MESGUL_ARALIK, self.mesgul_sor)
+        else:
+            self.denetle()
+
+    def guncelle(self):
+        self.guncelleniyor = True
+        self.goster(g.guncelleniyor_ekrani())
+        self.baslat(g.guncelle, self.degisiklik_bitti)
+
+    def degisiklik_bitti(self, sonuc):
+        """Güncelleme veya geri dönme bitti."""
+        self.guncelleniyor = False
+        if sonuc.get("hata") == "iptal":
+            self.goster(self.onceki_ekran)
+            self.bildirimler.add_toast(Adw.Toast(title="Şifre girilmedi, hiçbir şey değişmedi"))
+        else:
+            self.sonuc_goster(sonuc)
+        if self.arka_planda:
+            bildirim = Gio.Notification.new(self.ekran.baslik)
+            bildirim.set_body(self.ekran.aciklama)
+            self.send_notification("guncelleme", bildirim)
+            pencere = self.pencere
+            self.arka_plan_bitti()
+            pencere.destroy()
+
+    @property
+    def onceki_ekran(self):
+        return g.sonuc_ekrani(self.sonuc)
+
+    def geri_don_sor(self):
+        onceki = g.surum_yaz(self.sonuc.get("onceki"))
+        hangi = f" ({onceki})" if onceki else ""
+        kutu = Adw.AlertDialog(
+            heading="Önceki sürüme dönülsün mü?",
+            body=f"Bilgisayar yeniden başlayınca önceki Arristo sürümü{hangi} açılır. "
+                 "Dosyaların, oyunların ve programların yerinde kalır. "
+                 "Bekleyen bir güncelleme varsa iptal olur.\n\n"
+                 "Arristo daha sonra kendini yine en yeni sürüme güncelleyebilir.")
+        kutu.add_response("vazgec", "Vazgeç")
+        kutu.add_response("don", "Önceki sürüme dön")
+        kutu.set_response_appearance("don", Adw.ResponseAppearance.DESTRUCTIVE)
+        kutu.set_default_response("vazgec")
+        kutu.set_close_response("vazgec")
+        kutu.connect("response", self.geri_don)
+        kutu.present(self.pencere)
+
+    def geri_don(self, _kutu, yanit):
+        if yanit != "don":
+            return
+        self.guncelleniyor = True
+        self.goster(g.guncelleniyor_ekrani()._replace(
+            baslik="Önceki sürüm hazırlanıyor", aciklama="Bu kısa sürer."))
+        self.baslat(g.geri_don, self.degisiklik_bitti)
+
+    def yeniden_baslat(self):
+        self.dugme.set_sensitive(False)
+        self.baslat(g.yeniden_baslat, self.yeniden_baslatildi)
+
+    def yeniden_baslatildi(self, tamam):
+        self.dugme.set_sensitive(True)
+        if tamam is not True:
+            self.bildirimler.add_toast(Adw.Toast(
+                title="Yeniden başlatılamadı. Başlat menüsünden dene.", timeout=8))
+
+    # --- Kapatma ---
+
+    def kapatiliyor(self, _pencere):
+        if not self.guncelleniyor:
+            return False
+        # Güncelleme yarıda kesilmesin: pencere gizlenir, iş sürer
+        if not self.arka_planda:
+            self.arka_planda = True
+            self.hold()
+            bildirim = Gio.Notification.new("Güncelleme arka planda sürüyor")
+            bildirim.set_body("Bitince haber vereceğim.")
+            self.send_notification("guncelleme", bildirim)
+        self.pencere.set_visible(False)
+        return True
+
+    def arka_plan_bitti(self):
+        if self.arka_planda:
+            self.arka_planda = False
+            self.release()
+
+
+if __name__ == "__main__":
+    sys.exit(Guncelleme().run(sys.argv))

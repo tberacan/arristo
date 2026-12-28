@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Arristo</vendor>
+  <vendor_url>https://github.com/tberacan/arristo</vendor_url>
+  <icon_name>org.arristo.Guncelleme</icon_name>
+
+  <!-- Yalnızca okuyan komutlar: bilgisayarın başındaki kişiye şifre sorulmaz -->
+  <action id="org.arristo.guncelleme.durum">
+    <description>Kurulu Arristo sürümünü oku</description>
+    <message>Kurulu sürümü görmek için şifreni gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arristo-guncelleme-yardimci</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">durum</annotate>
+  </action>
+  <action id="org.arristo.guncelleme.denetle">
+    <description>Arristo güncellemesi var mı diye bak</description>
+    <message>Güncellemeleri denetlemek için şifreni gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arristo-guncelleme-yardimci</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">denetle</annotate>
+  </action>
+
+  <!-- Sistemi değiştiren komutlar: yönetici şifresi gerekir, kısa süre hatırlanır -->
+  <action id="org.arristo.guncelleme.guncelle">
+    <description>Arristo'yu ve programları güncelle</description>
+    <message>Arristo'yu güncellemek için şifreni gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arristo-guncelleme-yardimci</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">guncelle</annotate>
+  </action>
+  <action id="org.arristo.guncelleme.geri-don">
+    <description>Arristo'nun önceki sürümüne dön</description>
+    <message>Önceki sürüme dönmek için şifreni gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arristo-guncelleme-yardimci</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">geri-don</annotate>
+  </action>
+</policyconfig>
