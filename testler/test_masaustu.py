@@ -185,6 +185,8 @@ class Gorunum(unittest.TestCase):
         self.sistem = self.ev / "share"
         shutil.copytree(PAYLAS / "arristo", self.sistem / "arristo")
         shutil.copytree(PAYLAS / "plasma/plasmoids", self.sistem / "plasma/plasmoids")
+        # Modlar parçası sonradan kurulmuş gibi denenir
+        shutil.rmtree(self.sistem / "plasma/plasmoids/org.arristo.modlar", ignore_errors=True)
         self.flatpak = self.ev / "flatpak"
         self.flatpak.mkdir()
         self.ayar = self.ev / ".config"
