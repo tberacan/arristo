@@ -1,24 +1,148 @@
 #!/usr/bin/bash
-# Arristo görünümünü her kullanıcıya bir kez uygular.
-# Görünüm sürümü artınca tekrar uygulanır, arada kullanıcının ayarlarına dokunmaz.
+# Arristo görünümünü kullanıcıya uygular.
+#
+# - ANA_SURUM: masaüstünü baştan kurar, kullanıcının değişiklikleri silinir.
+#   Sadece düzenimizi hiç almamış kullanıcıda ve bilerek artırıldığında çalışır.
+# - PARCALAR: tek tek eklenen parçalar. Her biri kullanıcıya bir kez uygulanır,
+#   kullanıcı sonradan kaldırırsa geri getirilmez. Yeni parça için buraya bir ad,
+#   parcalar.js dosyasına aynı adla bir işlev ekle.
 set -u
-SURUM=1
-ISARET="${XDG_CONFIG_HOME:-$HOME/.config}/arristo/gorunum-surumu"
+ANA_SURUM=1
+PARCALAR=(ustbar modlar dosyalar)
+
+AYAR="${XDG_CONFIG_HOME:-$HOME/.config}"
+VERI="${XDG_DATA_HOME:-$HOME/.local/share}"
+SISTEM="${ARRISTO_SISTEM:-/usr/share}"
+FLATPAK="${ARRISTO_FLATPAK:-/var/lib/flatpak/exports/share/applications}"
+BEKLEME="${ARRISTO_BEKLEME:-10}"
+ISARET="$AYAR/arristo/gorunum-surumu"
+YAPILAN="$AYAR/arristo/gorunum-parcalar"
 
 [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]] || exit 0
-[[ -f "$ISARET" && "$(<"$ISARET")" -ge "$SURUM" ]] && exit 0
+mkdir -p "$AYAR/arristo" || exit 0
 
-# Masaüstü tam açılana kadar bekle
-for _ in {1..60}; do
-    busctl --user status org.kde.plasmashell >/dev/null 2>&1 && break
-    sleep 1
-done
-sleep 4
+# Aynı anda iki kez çalışmasın
+exec 9>"${XDG_RUNTIME_DIR:-$AYAR/arristo}/arristo-gorunum.kilit"
+flock -n 9 || exit 0
 
-# Bazzite'ın karşılama penceresi artık açılışta gelmesin
-rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bazzite-portal.desktop"
+yapildi_mi() { grep -qxF -- "$1" "$YAPILAN" 2>/dev/null; }
+yapildi() { yapildi_mi "$1" || echo "$1" >> "$YAPILAN"; }
 
-if plasma-apply-lookandfeel --apply org.arristo.desktop --resetLayout; then
-    mkdir -p "$(dirname "$ISARET")"
-    echo "$SURUM" > "$ISARET"
+plasma_bekle() {
+    local _
+    for _ in {1..60}; do
+        busctl --user status org.kde.plasmashell >/dev/null 2>&1 && return 0
+        sleep 1
+    done
+    return 1
+}
+
+# Bir parçayı Plasma'ya gönderir, sadece "tamam" gelirse işaretler
+parca_uygula() {
+    local cikti
+    cikti="$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell \
+        evaluateScript s "var PARCA = \"$1\";
+$(<"$SISTEM/arristo/gorunum/parcalar.js")" 2>&1)" || { echo "$1 uygulanamadı: $cikti" >&2; return 1; }
+    [[ "$cikti" == *SONUC:tamam* ]] || { echo "$1 bekliyor: $cikti" >&2; return 1; }
+    yapildi "$1"
+}
+
+# Terminalde Ctrl+C / Ctrl+V. Konsole, eski sürüm numaralı bu dosyayı kendi
+# güncel menüsüyle birleştirir. Kullanıcının kendi kısayolu varsa dokunulmaz.
+konsole_kisayollari() {
+    local dosya="$VERI/kxmlgui5/konsole/sessionui.rc"
+    local kaynak="$SISTEM/arristo/konsole/sessionui.rc"
+    local satirlar ek
+    [[ -f "$kaynak" ]] || return 1
+    if [[ ! -s "$dosya" ]]; then
+        mkdir -p "$(dirname "$dosya")" && cp "$kaynak" "$dosya"
+        return
+    fi
+    # Menü ve araç çubuğundaki satırlarda shortcut yoktur, kısayol satırında vardır
+    if grep -Eq '<Action[^>]*name="edit_(copy|paste)"[^>]*shortcut=|<Action[^>]*shortcut=[^>]*name="edit_(copy|paste)"' "$dosya"; then
+        return 0
+    fi
+    satirlar="$(grep '<Action ' "$kaynak" | tr -d '\n')"
+    ek="<ActionProperties scheme=\"Default\">$satirlar</ActionProperties>"
+    cp "$dosya" "$dosya.arristo-yedek" || return 1
+    if grep -q '</ActionProperties>' "$dosya"; then
+        sed -i "0,\\|</ActionProperties>|s||$satirlar</ActionProperties>|" "$dosya"
+    elif grep -Eq '<ActionProperties[^>]*/>' "$dosya"; then
+        sed -Ei "0,\\|<ActionProperties[^>]*/>|s||$ek|" "$dosya"
+    else
+        sed -Ei "s#</(gui|kpartgui)>#$ek</\\1>#" "$dosya"
+    fi
+}
+
+# Varsayılan tarayıcı hiç seçilmemişse Firefox olsun
+varsayilan_tarayici() {
+    local dosya simdiki
+    for dosya in "$AYAR/kde-mimeapps.list" "$AYAR/mimeapps.list" "$VERI/applications/mimeapps.list"; do
+        grep -Eq '^x-scheme-handler/https?=.' "$dosya" 2>/dev/null && return 0
+    done
+    grep -Eq '^BrowserApplication(\[[^]]*\])?=.' "$AYAR/kdeglobals" 2>/dev/null && return 0
+    simdiki="$(xdg-mime query default x-scheme-handler/http 2>/dev/null)"
+    [[ -z "$simdiki" || "$simdiki" == org.mozilla.firefox.desktop ]] || return 0
+    xdg-mime default org.mozilla.firefox.desktop x-scheme-handler/http x-scheme-handler/https text/html
+}
+
+# Firefox ilk açılışta arka planda kurulur. Bitene kadar bekle, dock'a bir kez ekle.
+tarayiciyi_ekle() {
+    local _
+    yapildi_mi tarayici && return
+    for _ in {1..720}; do
+        [[ -e "$FLATPAK/org.mozilla.firefox.desktop" ]] && break
+        sleep "$BEKLEME"
+    done
+    [[ -e "$FLATPAK/org.mozilla.firefox.desktop" ]] || return
+    # Plasma yeni programı biraz geç fark edebilir
+    for _ in {1..12}; do
+        if parca_uygula tarayici; then
+            varsayilan_tarayici
+            return
+        fi
+        sleep "$BEKLEME"
+    done
+}
+
+if ! yapildi_mi konsole; then
+    konsole_kisayollari && yapildi konsole
 fi
+
+kurulu="$(cat "$ISARET" 2>/dev/null)"
+[[ "$kurulu" =~ ^[0-9]+$ ]] || kurulu=0
+
+kalan=()
+for parca in "${PARCALAR[@]}"; do
+    yapildi_mi "$parca" && continue
+    case "$parca" in
+        ustbar|modlar) [[ -d "$SISTEM/plasma/plasmoids/org.arristo.$parca" ]] || continue ;;
+        dosyalar) [[ -f "$SISTEM/applications/org.arristo.Dosyalar.desktop" ]] || continue ;;
+    esac
+    kalan+=("$parca")
+done
+
+if (( kurulu >= ANA_SURUM && ${#kalan[@]} == 0 )) && yapildi_mi tarayici; then
+    exit 0
+fi
+
+plasma_bekle || exit 0
+sleep "${ARRISTO_ACILIS:-4}"
+
+if (( kurulu < ANA_SURUM )); then
+    # Bazzite'ın karşılama penceresi açılışta gelmesin
+    rm -f "$AYAR/autostart/bazzite-portal.desktop"
+    plasma-apply-lookandfeel --apply org.arristo.desktop --resetLayout || exit 1
+    echo "$ANA_SURUM" > "$ISARET"
+    # Yeni düzenin yerleşmesini bekle, parçalar yarım panele eklenmesin
+    sleep "${ARRISTO_ACILIS:-4}"
+fi
+
+for parca in "${kalan[@]}"; do
+    parca_uygula "$parca"
+    # Plasma panel sırasını kaydedebilsin
+    sleep "${ARRISTO_ARA:-1}"
+done
+
+tarayiciyi_ekle
+exit 0

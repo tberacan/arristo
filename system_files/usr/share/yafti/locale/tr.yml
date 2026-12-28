@@ -1,0 +1,667 @@
+# Bazzite Portal'ın Türkçesi. Arristo menüsünde "Araçlar" adıyla görünür.
+title: "Arristo Araçlar"
+screens:
+  "Welcome!":
+    title: "Hoş geldin!"
+    description: "Arristo'yu ve temelindeki Bazzite'ı tanı"
+  "Install Applications":
+    title: "Program kur"
+    description: "Program indir ve ayarla"
+  "Get Media Apps":
+    title: "Film, dizi ve müzik"
+    description: "Yayın servislerini ekle"
+  "Manage Bazzite":
+    title: "Arristo'yu yönet"
+    description: "Sistem yönetimi ve ayarları"
+  "Tweak Systems":
+    title: "İnce ayarlar"
+    description: "Sistem ayarları ve araçları"
+  "Troubleshoot":
+    title: "Sorun gider"
+    description: "Sorunları bulup düzeltmeye yarayan araçlar"
+
+actions:
+  "bazzite-documentation":
+    title: "Bazzite belgelerini oku"
+    description: "Arristo, Bazzite üzerine kuruludur. Bazzite'ın yardım sayfaları burada da işine yarar. Sayfalar İngilizcedir."
+  "bazaar":
+    title: "Mağazayı aç"
+    description: "Program mağazan. Discord ve Heroic Games Launcher gibi programları buradan kurabilirsin."
+  "bazzite-discord":
+    title: "Bazzite Discord sunucusu"
+    description: "Bazzite kullanıcılarının İngilizce yardım sunucusu. Arristo'nun kendi destek yeri değildir, sorarken Arristo kullandığını söyle."
+  "bazzite-discourse":
+    title: "Bazzite duyuruları"
+    description: "Bazzite ekibinin forumundaki son haberler. İngilizcedir."
+  "reddit":
+    title: "Bazzite Reddit topluluğu"
+    description: "Bazzite kullanıcılarıyla sohbet et, soru sor. İngilizcedir."
+  "amethyst-mod-manager":
+    title: "Amethyst Mod Manager"
+    description: "MO2 benzeri, birçok oyunu destekleyen güçlü bir mod yöneticisi."
+    options:
+      "install":
+        label: "Amethyst Mod Manager'ı kur"
+      "install-beta":
+        label: "Deneme sürümünü kur (beta)"
+      "add-to-steam":
+        label: "Steam'e ekle ve Oyun Modu'nda göster"
+      "uninstall":
+        label: "Kaldır ve indirme kaynağını sil"
+  "android-platform-tools":
+    title: "Android Platform Tools"
+    description: "Android telefonlarla çalışan komut satırı araçları. Brew ile kurulur."
+  "antigravity-linux":
+    title: "Antigravity"
+    description: "Google'ın yapay zeka destekli kod yazma programı. Brew ile kurulur."
+  "asus":
+    title: "asusctl ve ROG Control Center"
+    description: "ASUS donanımını yönetme araçları."
+    options:
+      "install":
+        label: "asusctl ve ROG Control Center'ı kur (ASUS dizüstüler için)"
+      "uninstall":
+        label: "asusctl ve ROG Control Center'ı kaldır"
+  "bazzite-cli":
+    title: "Bazzite CLI"
+    description: "Terminale Bluefin tarzı ek araçlar ekler. Terminal kullananlar içindir."
+    options:
+      "enable":
+        label: "Bazzite CLI'yi aç"
+      "disable":
+        label: "Bazzite CLI'yi kapat"
+  "boxtron":
+    title: "Boxtron"
+    description: "Steam'deki eski DOS oyunlarını DOSBox ile çalıştırır. Distrobox ile kurulur."
+    options:
+      "install":
+        label: "Boxtron'u kur"
+      "uninstall":
+        label: "Boxtron'u kaldır"
+  "coolercontrol":
+    title: "CoolerControl"
+    description: "Sıcaklıkları izle, fan hızlarını ayarla."
+    options:
+      "install":
+        label: "CoolerControl'ü kur"
+      "uninstall":
+        label: "CoolerControl'ü kaldır"
+  "davinci-resolve":
+    title: "DaVinci Resolve"
+    description: "Blackmagic Design'ın profesyonel video düzenleme programı. davincibox ile kurulur."
+    options:
+      "install":
+        label: "DaVinci Resolve'u kur veya yükselt"
+      "uninstall":
+        label: "DaVinci Resolve'u kaldır"
+  "decky-loader":
+    title: "Decky Loader"
+    description: "Steam için eklenti yükleyici. Steam Deck için yapılmıştır."
+    options:
+      "install":
+        label: "Decky'yi kur"
+      "install-prerelease":
+        label: "Decky'nin ön sürümünü kur"
+      "uninstall":
+        label: "Decky'yi kaldır"
+  "decky-bazzite-buddy":
+    title: "Decky eklentisi: Bazzite Buddy"
+    description: "Bazzite sürümlerindeki değişiklikleri Oyun Modu'nda gösterir."
+    options:
+      "install":
+        label: "Bazzite Buddy eklentisini kur"
+      "uninstall":
+        label: "Bazzite Buddy eklentisini kaldır"
+  "decky-lossless-scaling":
+    title: "Decky eklentisi: Lossless Scaling"
+    description: "Lossless Scaling'in kare üretme ayarlarını kolaylaştırır."
+    options:
+      "install":
+        label: "Lossless Scaling eklentisini kur"
+      "uninstall":
+        label: "Lossless Scaling eklentisini kaldır"
+  "decky-framegen":
+    title: "Decky eklentisi: OptiScaler"
+    description: "Steam oyunlarına OptiScaler ekler. Görüntü yükseltme ve kare üretme ayarlarını yönetir."
+    options:
+      "install":
+        label: "OptiScaler eklentisini kur"
+      "uninstall":
+        label: "OptiScaler eklentisini kaldır"
+  "emudeck":
+    title: "EmuDeck"
+    description: "Eski konsol oyunları için hazır kurulum. Steam Deck için yapılmıştır."
+    options:
+      "install":
+        label: "EmuDeck'i kur"
+      "uninstall":
+        label: "EmuDeck'i kaldır"
+  "jetbrains-toolbox-linux":
+    title: "JetBrains Toolbox"
+    description: "JetBrains'in kod yazma programlarını kurup yönetir. Brew ile kurulur."
+  "lm-studio-linux":
+    title: "LM Studio"
+    description: "Yapay zeka modellerini kendi bilgisayarında çalıştırır. Brew ile kurulur."
+  "lsfg-vk v2":
+    title: "Lossless Scaling: Vulkan katmanı v2"
+    description: "Lossless Scaling'in kare üretme özelliğini Linux'ta çalıştıran «lsfg-vk v2» katmanını kurar."
+    options:
+      "install":
+        label: "«lsfg-vk v2» kur"
+      "uninstall":
+        label: "«lsfg-vk v2» kaldır"
+  "openrazer":
+    title: "OpenRazer"
+    description: "Razer oyuncu donanımları için topluluğun geliştirdiği Linux desteği."
+    options:
+      "install-razer-genie":
+        label: "Razer Genie ile kur"
+      "install-polychromatic":
+        label: "Polychromatic ile kur"
+      "install":
+        label: "Ayar programı olmadan kur"
+      "uninstall":
+        label: "Hepsini kaldır"
+  "openrgb":
+    title: "OpenRGB"
+    description: "Her markadan RGB ışığı yöneten açık kaynak program."
+    options:
+      "install":
+        label: "OpenRGB'yi kur"
+      "uninstall":
+        label: "OpenRGB'yi kaldır"
+  "opentabletdriver":
+    title: "OpenTabletDriver"
+    description: "Birçok çizim tabletiyle çalışan, ayarlanabilir açık kaynak sürücü."
+    options:
+      "install":
+        label: "OpenTabletDriver'ı kur"
+      "uninstall":
+        label: "OpenTabletDriver'ı kaldır"
+  "proton-plus":
+    title: "Proton Plus"
+    description: "Steam ve diğer oyun programlarının kullandığı Proton gibi uyumluluk araçlarını kurar, günceller ve kaldırır."
+    options:
+      "install":
+        label: "Proton Plus'ı kur"
+      "add-to-steam":
+        label: "Proton Plus'ı Steam Büyük Ekran'a ekle"
+  "resilio-sync":
+    title: "Resilio Sync"
+    description: "BitTorrent ile çalışan dosya eşitleme programı."
+    options:
+      "install":
+        label: "Resilio Sync'i kur"
+      "Uninstall Resilio Sync":
+        label: "Kaldır"
+  "steamcmd":
+    title: "SteamCMD"
+    description: "Steam'in komut satırı sürümü. Daha çok oyun sunucusu kuranlar içindir."
+    options:
+      "install":
+        label: "SteamCMD'yi kur"
+      "uninstall":
+        label: "SteamCMD'yi kaldır"
+  "punktfunk":
+    title: "Punktfunk"
+    description: "Oyunlarını kendi bilgisayarından başka cihazlara yayınlar. Pyrowave, VRR, özel betikler, sanal ekran ve Oyun Modu desteği, bilgisayar ve telefon uygulamaları vardır. Güncellemesini kendi yapar."
+    options:
+      "install":
+        label: "Kur"
+      "uninstall":
+        label: "Kaldır"
+  "sunshine":
+    title: "Sunshine"
+    description: "Oyunlarını Moonlight ile başka cihazlara yayınlar. Masaüstü kullanıyorsan Flatpak sürümünü seç. Deck kullananlar Oyun Modu'ndan yayın için Brew sürümünü seçebilir."
+    options:
+      "enable":
+        label: "Sunshine'ı aç (Flatpak)"
+      "enable-brew":
+        label: "Sunshine'ı aç (Brew, Deck kullananlar için)"
+      "update":
+        label: "Sunshine'ı güncelle"
+      "disable":
+        label: "Sunshine hizmetini kapat"
+      "uninstall":
+        label: "Sunshine'ı kaldır"
+      "portal":
+        label: "Sunshine yönetim sayfasını aç"
+      "vmon":
+        label: "Sanal ekran kur"
+  "visual-studio-code-linux":
+    title: "Visual Studio Code"
+    description: "Microsoft'un kod yazma programı. Brew ile kurulur."
+  "vscodium-linux":
+    title: "VSCodium"
+    description: "Visual Studio Code'un tamamen açık kaynak topluluk sürümü. Brew ile kurulur."
+  "waydroid":
+    title: "Waydroid"
+    description: "Android uygulamalarını Linux'ta çalıştırmak için ayrı bir bölmede Android sistemi."
+    options:
+      "init":
+        label: "İlk kurulumu yap"
+      "configure":
+        label: "Ayarla"
+      "gpu":
+        label: "Ekran kartı seç"
+      "reset":
+        label: "Sıfırla"
+      "helper":
+        label: "Yardımcı programı kur"
+  "amazon-luna":
+    title: "Amazon Luna"
+    description: "Amazon'un bulutta oyun servisi."
+  "amazon-prime-video":
+    title: "Amazon Prime Video"
+    description: "Abonelikle film ve dizi servisi."
+  "apple-tv":
+    title: "Apple TV"
+    description: "Abonelikle film ve dizi servisi."
+  "crunchyroll":
+    title: "Crunchyroll"
+    description: "Abonelikle anime servisi."
+  "curiosity-stream":
+    title: "Curiosity Stream"
+    description: "Abonelikle belgesel servisi."
+  "disney-plus":
+    title: "Disney Plus"
+    description: "Abonelikle film ve dizi servisi."
+  "hbo-max":
+    title: "HBO Max"
+    description: "Abonelikle film ve dizi servisi."
+  "hulu":
+    title: "Hulu"
+    description: "Abonelikle film ve dizi servisi."
+  "jellyfin":
+    title: "Jellyfin"
+    description: "Kendi sunucundaki film ve müzikleri açan özgür program."
+  "netflix":
+    title: "Netflix"
+    description: "Abonelikle film ve dizi servisi."
+  "paramount-plus":
+    title: "Paramount Plus"
+    description: "Abonelikle film ve dizi servisi."
+  "peacock":
+    title: "Peacock"
+    description: "NBCUniversal'ın abonelikle film ve dizi servisi."
+  "plex-htpc":
+    title: "Plex HTPC"
+    description: "Plex'teki veya kendi sunucundaki film ve dizileri televizyonda izlemek için."
+  "sling-tv":
+    title: "Sling TV"
+    description: "Canlı televizyon yayını servisi."
+  "spotify":
+    title: "Spotify"
+    description: "Müzik dinleme servisi."
+  "vimeo":
+    title: "Vimeo"
+    description: "Video paylaşma ve canlı yayın servisi."
+  "xbox-cloud-gaming":
+    title: "Xbox Cloud Gaming"
+    description: "Microsoft'un bulutta oyun servisi."
+  "youtube":
+    title: "YouTube"
+    description: "Video izleme, paylaşma ve canlı yayın sitesi."
+  "youtube-music":
+    title: "YouTube Music"
+    description: "Müzik dinleme servisi."
+  "youtube-tv":
+    title: "YouTube TV"
+    description: "Abonelikle canlı televizyon servisi."
+  "update-bazzite":
+    title: "Arristo'yu güncelle"
+    description: "Sistemi, programları ve diğer parçaları günceller. Bunun için Bazzite'ın güncelleme programını kullanır."
+    options:
+      "Launch Bazzite Updater":
+        label: "Şimdi güncelle"
+      "Game Mode Shortcut":
+        label: "Güncelleyiciyi Steam Büyük Ekran'a ekle"
+  "rebase-bazzite-stable":
+    title: "Arristo'dan çık, kararlı Bazzite'a geç"
+    description: "Dikkat: Bu, Arristo'yu kaldırıp yerine Bazzite'ın «stable» sürümünü kurar ve bilgisayarı yeniden başlatır."
+  "rebase-bazzite-testing":
+    title: "Arristo'dan çık, deneme Bazzite'ına geç"
+    description: "Dikkat: Bu, Arristo'yu kaldırıp yerine Bazzite'ın «testing» sürümünü kurar ve bilgisayarı yeniden başlatır."
+  "reset-bazzite":
+    title: "Sisteme sonradan eklenen paketleri kaldır"
+    description: "«rpm-ostree» ile eklenen paketleri siler, sistemi Arristo'nun ilk haline döndürür. Kişisel dosyalarına dokunmaz."
+  "cancel-pending-deployment":
+    title: "Bekleyen güncellemeyi iptal et"
+    description: "Yeniden başlatınca kurulacak olan güncellemeyi veya paket değişikliğini siler."
+  "verify-image":
+    title: "İmzalı Bazzite sürümüne geç"
+    description: "Sadece resmi Bazzite kurulumları içindir: imzası doğrulanmayan sürümü imzalı olanla değiştirir. Arristo'da bir şey değiştirmez."
+  "check-anticheat":
+    title: "Anti-cheat kontrolü"
+    description: "Bilgisayarının EACv2 kullanan oyunlara hazır olup olmadığını kontrol eder. Hazır çıkması, her oyunun açılacağı anlamına gelmez."
+  "wake-on-lan":
+    title: "Ağdan uyandırma (Wake-on-LAN)"
+    description: "Bilgisayarını aynı ağdaki başka bir cihazdan açabilmeni sağlar."
+    options:
+      "enable":
+        label: "Ağdan uyandırmayı aç"
+      "disable":
+        label: "Ağdan uyandırmayı kapat"
+      "force-enable":
+        label: "Ağdan uyandırmayı zorla aç"
+  "cec-sleep-standby":
+    title: "Televizyonu bilgisayarla birlikte uyut"
+    description: "Bilgisayar uyuyunca televizyonu HDMI-CEC ile beklemeye alır. CEC destekleyen donanım veya ayrı bir adaptör gerekir."
+    options:
+      "enable":
+        label: "Televizyonu birlikte uyutmayı aç"
+      "disable":
+        label: "Televizyonu birlikte uyutmayı kapat"
+  "tailscale":
+    title: "Tailscale"
+    description: "Cihazlarını özel bir ağda (VPN) buluşturan Tailscale hizmetini açar veya kapatır."
+    options:
+      "enable":
+        label: "Tailscale'i aç"
+      "disable":
+        label: "Tailscale'i kapat"
+  "cockpit":
+    title: "Cockpit"
+    description: "Sistemi tarayıcıdan yönetmeyi sağlayan Cockpit sayfasını açar veya kapatır."
+    options:
+      "enable":
+        label: "Cockpit'i aç"
+      "disable":
+        label: "Cockpit'i kapat"
+  "ssh-service":
+    title: "SSH ile uzaktan erişim"
+    description: "Bu bilgisayara başka bir yerden SSH ile bağlanmayı her açılışta açar, kapatır veya sadece yeniden başlatana kadar açar."
+    options:
+      "enable":
+        label: "SSH erişimini aç"
+      "disable":
+        label: "SSH erişimini kapat"
+      "start":
+        label: "Yeniden başlatana kadar aç"
+  "hide-grub":
+    title: "Açılış menüsünün görünmesi"
+    description: "Bilgisayar açılırken GRUB menüsünün görünüp görünmeyeceğini seç. Önceki sürüme dönmek için bu menü kullanılır."
+    options:
+      "hide":
+        label: "Son açılış sorunsuzsa gizle"
+      "unhide":
+        label: "Gizle, yanında başka sistem varsa göster"
+      "show":
+        label: "Her zaman göster"
+  "grub-timeout":
+    title: "Açılış menüsünün bekleme süresi"
+    description: "GRUB menüsünün, varsayılan sistemi açmadan önce ne kadar bekleyeceğini ayarlar. GRUB ayar dosyası yeniden oluşturulur."
+    options:
+      "no-timeout":
+        label: "Süre sınırı olmasın"
+      "instant":
+        label: "Menüyü geç (göstermek için F8'e bas veya Shift'i basılı tut)"
+      "1-second":
+        label: "1 saniye bekle"
+      "3-seconds":
+        label: "3 saniye bekle"
+      "5-seconds":
+        label: "5 saniye bekle"
+      "10-seconds":
+        label: "10 saniye bekle"
+      "custom":
+        label: "Süreyi kendim gireyim"
+  "Reboot to UEFI":
+    title: "BIOS/UEFI ayarlarına gir"
+    description: "Bilgisayarı yeniden başlatıp doğrudan UEFI ayarlarını açar. Açılış sırasını değiştirmek gibi işlerde kullanılır."
+  "add-input-group":
+    title: "Kullanıcını «input» grubuna ekle"
+    description: "Bazı oyun kolu sürücüleri bunu ister."
+    options:
+      "add":
+        label: "«input» grubuna ekle"
+      "remove":
+        label: "«input» grubundan çıkar"
+  "boot-to-windows":
+    title: "Steam'den Windows'a geç"
+    description: "Steam'e, bilgisayarı Windows ile yeniden başlatan bir kısayol ekler. İki sistem yan yana kuruluysa işe yarar."
+  "default-deck-session":
+    title: "Deck'in açılış ekranı"
+    description: "Deck veya televizyon bilgisayarın Oyun Modu'nda mı, masaüstünde mi açılsın?"
+    options:
+      "set-to-game-mode":
+        label: "Oyun Modu'nda açılsın"
+      "set-default-desktop":
+        label: "Masaüstünde açılsın"
+  "configure-opengamepadui":
+    title: "OpenGamepadUI katmanı"
+    description: "Oyun Modu'nda OpenGamepadUI katmanını açar veya kapatır."
+    options:
+      "enable":
+        label: "OpenGamepadUI katmanını aç"
+      "disable":
+        label: "OpenGamepadUI katmanını kapat"
+  "htpc-auto-hdr":
+    title: "Televizyonda otomatik HDR"
+    description: "Televizyona bağlı bilgisayarda HDR'ı gerektiğinde kendiliğinden açar."
+    options:
+      "enable":
+        label: "Aç"
+      "disable":
+        label: "Kapat"
+  "steam-icons":
+    title: "Steam'in masaüstü simgelerini temizle"
+    description: "Steam'in masaüstüne koyduğu oyun simgelerini oturum açılırken siler. Oyunları Oyun Modu'ndan kuruyorsan işe yarar."
+    options:
+      "remove":
+        label: "Bir kez temizle"
+      "enable":
+        label: "Otomatik temizlemeyi aç"
+      "disable":
+        label: "Otomatik temizlemeyi kapat"
+  "snapper":
+    title: "Dosyalarının otomatik yedek anları"
+    description: "«/var/home» klasörünün Snapper ile alınan anlık görüntülerini yönetir. Aynı diskte durduğu için gerçek yedeğin yerini tutmaz."
+    options:
+      "enable":
+        label: "Otomatik anlık görüntüyü aç"
+      "disable":
+        label: "Otomatik anlık görüntüyü kapat"
+      "wipe":
+        label: "Kapat ve alınmış görüntüleri sil"
+      "btrfs-assistant":
+        label: "Btrfs Yardımcısı'nı aç"
+  "watchdog":
+    title: "Donma bekçisi (watchdog)"
+    description: "Sistem donduğunda kurtarmaya çalışan bekçiyi açar veya kapatır."
+    options:
+      "enable":
+        label: "Bekçiyi aç"
+      "disable":
+        label: "Bekçiyi kapat"
+  "global-dlss":
+    title: "DLSS'i bütün oyunlarda yükselt"
+    description: "Oyunların DLSS sürümünü kendiliğinden yükseltir. Bunu destekleyen bir Proton gerekir (ör. Proton-GE, Proton-EM)."
+    options:
+      "enable":
+        label: "Otomatik DLSS yükseltmeyi aç"
+      "disable":
+        label: "Otomatik DLSS yükseltmeyi kapat"
+  "global-fsr4":
+    title: "FSR 4 görüntü yükseltme"
+    description: "Uyumlu Proton oyunlarında FSR 4'ü açar. FSR 4.1.2'yi bir AMD sürücü dosyasından kurar ve donanımına göre model seçtirir. Kare üretme her oyunda ayrıca ayarlanır."
+    options:
+      "setup":
+        label: "FSR 4'ü adım adım kur"
+      "extract":
+        label: "FSR 4.1.2 dosyasını kur"
+      "enable":
+        label: "Kurulu dosyayı Proton oyunlarında kullan"
+      "enable-manifest":
+        label: "Dosyayı Proton yönetsin"
+      "select-model":
+        label: "Yükseltme modelini seç veya değiştir"
+      "flatpak-permissions":
+        label: "Flatpak oyun programlarının dosyayı okumasına izin ver"
+      "disable":
+        label: "Genel FSR 4 ayarlarını kaldır"
+  "configure-amd-hdmi21":
+    title: "AMD ekran kartlarında HDMI 2.1"
+    description: "AMD ekran kartını ek özelliklerle açan bir çekirdek ayarı ekler. Bazı ekranlarda titremeye veya görüntü kopmasına yol açabilir."
+    options:
+      "enable":
+        label: "AMD için HDMI 2.1'i aç"
+      "disable":
+        label: "AMD için HDMI 2.1'i kapat"
+  "password-asterisks":
+    title: "Terminalde parola yıldızları"
+    description: "Terminalde «sudo» parolası yazarken her harf için yıldız gösterir."
+    options:
+      "on":
+        label: "Yıldızları göster"
+      "off":
+        label: "Yıldızları gizle"
+  "displaylink":
+    title: "DisplayLink desteği"
+    description: "Dizüstü bağlantı istasyonları ve USB ekran çeviricileri için DisplayLink desteğini yönetir."
+    options:
+      "install":
+        label: "DisplayLink desteğini kur"
+      "uninstall":
+        label: "DisplayLink desteğini kaldır"
+  "configure-beesd":
+    title: "Aynı verileri birleştirip yer aç"
+    description: "btrfs disklerde birbirinin aynı olan verileri «beesd» ile tek kopyaya indirir."
+  "virtual-audio-channels":
+    title: "Ayrı ses kanalları"
+    description: "Oyun, Sohbet, Tarayıcı ve Müzik için ayrı ses kanalları oluşturur."
+    options:
+      "create":
+        label: "Ses kanallarını ekle"
+      "remove":
+        label: "Ses kanallarını kaldır"
+  "virtual-headphone-surround":
+    title: "Kulaklıkta sanal çevresel ses"
+    description: "7.1 çevresel sesi Steam Audio HRTF ile kulaklığa uyarlar."
+    options:
+      "enable":
+        label: "Sanal çevresel sesi ekle"
+      "disable":
+        label: "Sanal çevresel sesi kaldır"
+  "ac3-surround":
+    title: "HDMI üzerinden Dolby Digital 5.1 (AC3)"
+    description: "HDMI ARC/eARC'den yalnızca stereo PCM kabul eden televizyon ve amfiler için bütün sesi AC3'e çevirir."
+    options:
+      "enable":
+        label: "AC3 5.1 sesi aç"
+      "disable":
+        label: "AC3 5.1 sesi kapat"
+  "virtualization":
+    title: "Sanal makine desteği"
+    description: "virt-manager için sanal makine desteğini yönetir."
+    options:
+      "virt-on":
+        label: "Sanal makine desteğini aç"
+      "virt-off":
+        label: "Sanal makine desteğini kapat"
+  "automounting":
+    title: "Diskleri otomatik bağla"
+    description: "Etiketi olan btrfs/ext4 bölümlerini «/run/media/system» altına kendiliğinden bağlar."
+    options:
+      "enable":
+        label: "Otomatik bağlamayı aç"
+      "disable":
+        label: "Otomatik bağlamayı kapat"
+  "restore-input-remapper":
+    title: "Tuş Atama (Input Remapper)"
+    description: "Tuş atama hizmetini açar veya kapatır. Masaüstü dışındaki sürümlerde programı menüde gösterir."
+    options:
+      "enable":
+        label: "Input Remapper'ı aç"
+      "disable":
+        label: "Input Remapper'ı kapat"
+  "steamos-automount":
+    title: "SteamOS disk bağlama kuralları"
+    description: "SteamOS'tan gelen otomatik bağlama kurallarını yönetir. NTFS bölümleri kendiliğinden bağlanmasın istiyorsan kapat."
+    options:
+      "enable":
+        label: "SteamOS otomatik bağlamayı aç"
+      "disable":
+        label: "SteamOS otomatik bağlamayı kapat"
+  "get-logs":
+    title: "Sistem kayıtlarını topla"
+    description: "Sistem kayıtlarını paylaşılabilir bir internet sayfasında toplar. Bağlantıyı verdiğin herkes kayıtları görebilir."
+  "rollback-bazzite":
+    title: "Önceki sürüme dön"
+    description: "Arristo'nun bir önceki sürümüne döner ve bilgisayarı yeniden başlatır. Son güncelleme sorun çıkardıysa kullan."
+  "update-nvidia-runtime":
+    title: "NVIDIA için Flatpak dosyalarını güncelle"
+    description: "Flatpak programlarının NVIDIA dosyalarını sistemdeki sürücüyle eşitler. Genelde güncellemeler bunu kendiliğinden yapar."
+  "save-panics":
+    title: "Çökme kayıtlarını sakla"
+    description: "Sistem çöktüğünde oluşan kayıtları «ramoops» ile yeniden başlatmadan sonraya saklar."
+    options:
+      "enable":
+        label: "«ramoops» kaydını aç"
+      "disable":
+        label: "«ramoops» kaydını kapat"
+  "fix-proton-hang":
+    title: "Takılan oyunları kapat"
+    description: "Çalışan bütün Wine ve Proton işlemlerini zorla kapatır. Oyun takılı kaldıysa kullan. Kaydedilmemiş ilerleme kaybolur."
+  "fix-reset-steam":
+    title: "Steam'i sıfırla"
+    description: "Steam'in kendi dosyalarını silip Valve'dan yeniden indirir. Oyunların ve kayıtların silinmez."
+  "restart-pipewire":
+    title: "Ses hizmetini yeniden başlat"
+    description: "Ses, ekran paylaşımı ve MIDI bağlantılarını yöneten PipeWire'ı yeniden başlatır."
+  "bluetooth-headset-mic":
+    title: "Bluetooth kulaklık mikrofonunu kapat"
+    description: "Bazı Bluetooth kulaklıklarda ses kalitesi düşmesin diye mikrofon profilini kapatır."
+    options:
+      "enable":
+        label: "Mikrofon profilini kapat"
+      "disable":
+        label: "Mikrofon profilini aç"
+  "cec-mode":
+    title: "CEC yolunu değiştir"
+    description: "HDMI-CEC'in hangi yoldan çalışacağını seçer. Televizyon bilgisayarlarında ayrı ekran kartı genelde daha güvenilirdir. El konsollarında doğrudan yol tercih edilebilir, ama bazı televizyon bilgisayarlarında uyku sorunu çıkarır."
+    options:
+      "dgpu":
+        label: "Ayrı ekran kartı üzerinden (televizyon bilgisayarı)"
+      "native":
+        label: "Doğrudan (el konsolu)"
+  "inputplumber":
+    title: "InputPlumber"
+    description: "Masaüstünde oyun kolu tuşları iki kez algılanıyorsa kapatmayı dene."
+    options:
+      "enable":
+        label: "InputPlumber'ı aç"
+      "disable":
+        label: "InputPlumber'ı kapat"
+  "intel-i915-sleep-fix":
+    title: "Intel HD Graphics güç tasarrufu"
+    description: "Uyku sorunu yaşayan eski Intel (i915) ekran kartları için «i915.enable_dc» ayarını yönetir."
+    options:
+      "auto":
+        label: "Otomatik (i915.enable_dc=-1)"
+      "disable":
+        label: "Güç tasarrufunu kapat (i915.enable_dc=0)"
+      "level-1":
+        label: "Seviye 1 (i915.enable_dc=1)"
+      "level-2":
+        label: "Seviye 2 (i915.enable_dc=2)"
+      "level-3":
+        label: "Seviye 3 (i915.enable_dc=3)"
+      "level-4":
+        label: "Seviye 4 (i915.enable_dc=4)"
+      "unset":
+        label: "Ayarı kaldır"
+  "benchmark":
+    title: "İşlemci hız testi"
+    description: "Bir dakikalık basit bir işlemci testi başlatır."
+  "reisub":
+    title: "REISUB ile acil yeniden başlatma"
+    description: "Donan bilgisayarı REISUB tuşlarıyla biraz daha güvenli yeniden başlatmayı sağlar. Bazı güvenlik önlemlerini aşabildiği için önerilmez."
+    options:
+      "enable":
+        label: "REISUB'u aç"
+      "disable":
+        label: "REISUB'u kapat"
+  "regenerate-grub":
+    title: "Açılış menüsünü yeniden oluştur"
+    description: "GRUB ayar dosyasını yeniden oluşturur. Windows'u tekrar arar ve bulursa açılış menüsüne ekler."
