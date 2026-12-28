@@ -1,0 +1,32 @@
+name: Ekran testi
+# İmajı derler, masaüstünü sanal ekranda açar, ekran görüntülerini ve kayıtları verir. Hiçbir şey yayınlamaz.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["test/**"]
+permissions:
+  contents: read
+concurrency:
+  group: ekran-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ekran:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yer aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          df -h /
+      - name: Derle
+        run: sudo podman build -t localhost/arristo:deneme .
+      - name: Masaüstünü aç ve görüntüle
+        run: bash testler/ekran/calistir.sh localhost/arristo:deneme
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ekranlar
+          path: cikti
+          retention-days: 5
