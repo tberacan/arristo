@@ -57,7 +57,7 @@ Kurulduğu anda oyun oynamaya hazır, sapsade görünen, terminal bilmeyen birin
 
 - **Standart:** Dengeli güç profili. Mavi, mavi logo.
 - **Eco:** Güç tasarrufu profili, kısık ekran, animasyon kapalı. Yeşil logo, simgeler ve paneller yeşil.
-- **Sneak:** Ses, mikrofon, kamera ve bildirimler kapalı, ekran karanlık. Siyah logo, siyah tema, simgeler gri. Adını olduğundan fazla gösterme: internet izini gizlemez, bunu arayüzde açıkça yaz.
+- **Sneak:** Ses, mikrofon ve bildirimler kapalı, ekran karanlık. Kamera henüz kapatılmıyor (root gerekiyor), arayüzde kapalı deme. Siyah logo, siyah tema, simgeler gri. Adını olduğundan fazla gösterme: internet izini gizlemez, bunu arayüzde açıkça yaz.
 - **Oyun:** Performans profili, rahatsız etme açık, arka plan işleri duraklar. Kırmızı logo, simgeler ve paneller kırmızı.
 
 ### Programlar
