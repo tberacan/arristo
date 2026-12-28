@@ -50,27 +50,6 @@ EOF
 locale -a > /tmp/diller.txt
 grep -qi '^tr_TR.utf' /tmp/diller.txt
 
-### Bazzite'ın İngilizce pencereleri
-rm -f /etc/skel/.config/autostart/bazzite-portal.desktop /etc/xdg/autostart/bazzite-announcement.desktop
-# Programların Türkçe adları
-turkce_ad() {
-    local f="/usr/share/applications/$1"
-    [[ -f "$f" ]] || { echo "yok: $1"; return 0; }
-    sed -i '/^Name\[tr\]=/d;/^GenericName\[tr\]=/d' "$f"
-    sed -i "0,/^Name=/s||Name[tr]=$2\nName=|" "$f"
-}
-gizle() {
-    local f="/usr/share/applications/$1"
-    [[ -f "$f" ]] || { echo "yok: $1"; return 0; }
-    sed -i '/^NoDisplay=/d' "$f"
-    sed -i '0,/^\[Desktop Entry\]/s||[Desktop Entry]\nNoDisplay=true|' "$f"
-}
-turkce_ad io.github.kolunmi.Bazaar.desktop "Mağaza"
-gizle io.github.ublue_os.yafti_gtk.desktop
-gizle bazzite-documentation.desktop
-gizle discourse.desktop
-gizle bbrew.desktop
-
 ### Giriş ekranı
 if [[ -f /usr/lib/plasmalogin/defaults.conf ]]; then
     sed -i 's|^\(Image\|PreviewImage\)=.*|\1=file:///usr/share/wallpapers/Arristo/contents/images/3840x2160.jpg|' /usr/lib/plasmalogin/defaults.conf

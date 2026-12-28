@@ -6,6 +6,7 @@ ust.location = "top";
 ust.height = Math.round(gridUnit * 1.7);
 ust.lengthMode = "fill";
 ust.floating = false;
+ust.addWidget("org.arristo.ustbar");
 ust.addWidget("org.kde.plasma.appmenu");
 ust.addWidget("org.kde.plasma.panelspacer");
 var saat = ust.addWidget("org.kde.plasma.digitalclock");
@@ -32,12 +33,16 @@ menu.currentConfigGroup = ["Shortcuts"];
 menu.writeConfig("global", "Alt+F1");
 var gorevler = dock.addWidget("org.kde.plasma.icontasks");
 gorevler.currentConfigGroup = ["General"];
-gorevler.writeConfig("launchers", [
-    "applications:io.github.kolunmi.Bazaar.desktop",
-    "preferred://filemanager",
-    "preferred://browser",
-    "applications:steam.desktop"
-]);
+// Kurulu olmayan program boş simge bırakır. Firefox ilk açılışta sonradan kurulur,
+// o zaman dock'a arristo-gorunum ekler.
+var baslaticilar = ["applications:io.github.kolunmi.Bazaar.desktop"];
+baslaticilar.push(applicationExists("org.arristo.Dosyalar.desktop")
+    ? "applications:org.arristo.Dosyalar.desktop" : "preferred://filemanager");
+if (applicationExists("org.mozilla.firefox.desktop")) {
+    baslaticilar.push("applications:org.mozilla.firefox.desktop");
+}
+baslaticilar.push("applications:steam.desktop");
+gorevler.writeConfig("launchers", baslaticilar);
 dock.addWidget("org.kde.plasma.trash");
 
 // Duvar kağıdı, masaüstünde simge yok
