@@ -52,7 +52,8 @@ grep -qi '^tr_TR.utf' /tmp/diller.txt
 
 ### Giriş ekranı
 if [[ -f /usr/lib/plasmalogin/defaults.conf ]]; then
-    sed -i 's|^\(Image\|PreviewImage\)=.*|\1=file:///usr/share/wallpapers/Arristo/contents/images/3840x2160.jpg|' /usr/lib/plasmalogin/defaults.conf
+    sed -Ei 's#^(Image|PreviewImage)=.*#\1=file:///usr/share/wallpapers/Arristo/contents/images/3840x2160.jpg#' /usr/lib/plasmalogin/defaults.conf
+    grep -q 'Image=.*Arristo' /usr/lib/plasmalogin/defaults.conf || echo 'UYARI: giriş ekranının duvar kağıdı değişmedi'
     cat /usr/lib/plasmalogin/defaults.conf
 fi
 

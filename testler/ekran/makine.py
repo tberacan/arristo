@@ -117,7 +117,10 @@ def main():
             m.ssh(komut, 60, ad)
         m.qmp("system_powerdown")
         for i in range(8):
-            m.cek(f"99-kapanis-{i}", 1.2)
+            try:
+                m.cek(f"99-kapanis-{i}", 1.2)
+            except (OSError, ValueError):
+                break  # kapandı
         m.surec.kill()
 
 

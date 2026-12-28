@@ -6,6 +6,7 @@ CTX="${CTX:-/ctx}"
 # GitHub'a tarayıcıdan yükleme çalıştırma iznini silebilir
 chmod 0755 /usr/bin/arristo-araclar /usr/bin/arristo-kaldir
 python3 "${CTX}/turkce/yama.py" /
+python3 "${CTX}/turkce/ceviri_ekle.py" /
 
 ### KRunner, Portal'ın İngilizce işlerini arama sonuçlarına katmasın
 # Paket kaldırılamazsa eklenti dosyasını silmek aynı işi görür
