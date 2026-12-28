@@ -1,21 +1,21 @@
-# Bazzite Portal'ın Türkçesi. Arristo menüsünde "Araçlar" adıyla görünür.
+# Bazzite Portal'ın Türkçesi. Araçlar penceresi (arristo-araclar) yazılarını buradan alır.
 title: "Arristo Araçlar"
 screens:
   "Welcome!":
     title: "Hoş geldin!"
     description: "Arristo'yu ve temelindeki Bazzite'ı tanı"
   "Install Applications":
-    title: "Program kur"
-    description: "Program indir ve ayarla"
+    title: "Ek programlar"
+    description: "Mağaza'da olmayan özel programlar"
   "Get Media Apps":
     title: "Film, dizi ve müzik"
-    description: "Yayın servislerini ekle"
+    description: "Yayın servislerini Steam kütüphanene ekle"
   "Manage Bazzite":
     title: "Arristo'yu yönet"
-    description: "Sistem yönetimi ve ayarları"
+    description: "Güncelleme, açılış menüsü ve bakım"
   "Tweak Systems":
     title: "İnce ayarlar"
-    description: "Sistem ayarları ve araçları"
+    description: "Ses, ekran kartı ve disk ayarları"
   "Troubleshoot":
     title: "Sorun gider"
     description: "Sorunları bulup düzeltmeye yarayan araçlar"
@@ -310,7 +310,7 @@ actions:
     description: "Abonelikle canlı televizyon servisi."
   "update-bazzite":
     title: "Arristo'yu güncelle"
-    description: "Sistemi, programları ve diğer parçaları günceller. Bunun için Bazzite'ın güncelleme programını kullanır."
+    description: "Güncelleme penceresini açar. Önceki sürüme de oradan dönebilirsin."
     options:
       "Launch Bazzite Updater":
         label: "Şimdi güncelle"
@@ -446,7 +446,7 @@ actions:
         label: "Kapat"
   "steam-icons":
     title: "Steam'in masaüstü simgelerini temizle"
-    description: "Steam'in masaüstüne koyduğu oyun simgelerini oturum açılırken siler. Oyunları Oyun Modu'ndan kuruyorsan işe yarar."
+    description: "Steam'in masaüstüne koyduğu oyun kısayollarını siler. Oyunların silinmez."
     options:
       "remove":
         label: "Bir kez temizle"
@@ -484,7 +484,7 @@ actions:
         label: "Otomatik DLSS yükseltmeyi kapat"
   "global-fsr4":
     title: "FSR 4 görüntü yükseltme"
-    description: "Uyumlu Proton oyunlarında FSR 4'ü açar. FSR 4.1.2'yi bir AMD sürücü dosyasından kurar ve donanımına göre model seçtirir. Kare üretme her oyunda ayrıca ayarlanır."
+    description: "Uyumlu Proton oyunlarında FSR 4'ü kendiliğinden açar. Kullandığın Proton sürümünün FSR 4 desteği olmalıdır."
     options:
       "setup":
         label: "FSR 4'ü adım adım kur"
@@ -493,13 +493,13 @@ actions:
       "enable":
         label: "Kurulu dosyayı Proton oyunlarında kullan"
       "enable-manifest":
-        label: "Dosyayı Proton yönetsin"
+        label: "FSR 4'ü aç"
       "select-model":
         label: "Yükseltme modelini seç veya değiştir"
       "flatpak-permissions":
         label: "Flatpak oyun programlarının dosyayı okumasına izin ver"
       "disable":
-        label: "Genel FSR 4 ayarlarını kaldır"
+        label: "FSR 4'ü kapat"
   "configure-amd-hdmi21":
     title: "AMD ekran kartlarında HDMI 2.1"
     description: "AMD ekran kartını ek özelliklerle açan bir çekirdek ayarı ekler. Bazı ekranlarda titremeye veya görüntü kopmasına yol açabilir."
@@ -605,7 +605,7 @@ actions:
     description: "Çalışan bütün Wine ve Proton işlemlerini zorla kapatır. Oyun takılı kaldıysa kullan. Kaydedilmemiş ilerleme kaybolur."
   "fix-reset-steam":
     title: "Steam'i sıfırla"
-    description: "Steam'in kendi dosyalarını silip Valve'dan yeniden indirir. Oyunların ve kayıtların silinmez."
+    description: "Steam açılmıyorsa ya da bozulduysa dene. Steam'in kendi dosyalarını silip yeniden indirir. Oyunların ve kayıtların silinmez, yeniden giriş yapman gerekir."
   "restart-pipewire":
     title: "Ses hizmetini yeniden başlat"
     description: "Ses, ekran paylaşımı ve MIDI bağlantılarını yöneten PipeWire'ı yeniden başlatır."

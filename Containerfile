@@ -4,6 +4,7 @@
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
+COPY araclar/turkce_tarama.py /turkce/tarama.py
 
 # Temel sistem: AMD ve Intel ekran kartları için Bazzite (KDE)
 # NVIDIA sürümü ileride: ghcr.io/ublue-os/bazzite-nvidia-open:stable

@@ -334,11 +334,8 @@ class Modul(unittest.TestCase):
     def yaz(self, ad, icerik):
         (self.kok / "usr/share/applications" / ad).write_text(icerik)
 
-    def calistir(self, portal=None, acik="0"):
-        (self.kok / "usr/bin").mkdir(exist_ok=True)
-        if portal is not None:
-            (self.kok / "usr/bin/yafti_gtk.py").write_text(portal)
-        s = subprocess.run(["bash", str(MODUL)], env={**os.environ, "KOK": str(self.kok), "ARACLAR_ACIK": acik}, capture_output=True, text=True)
+    def calistir(self):
+        s = subprocess.run(["bash", str(MODUL)], env={**os.environ, "KOK": str(self.kok)}, capture_output=True, text=True)
         self.assertEqual(s.returncode, 0, s.stderr)
         return s.stdout
 
@@ -354,15 +351,10 @@ class Modul(unittest.TestCase):
         self.assertIn("NoDisplay=true", self.oku("usr/share/applications/discourse.desktop"))
         self.assertFalse((self.kok / "etc/skel/.config/autostart/bazzite-portal.desktop").exists())
 
-    def test_portal_ceviri_okuyorsa_gorunur(self):
-        cikti = self.calistir("YOL = '/usr/share/yafti/locale'", acik="1")
-        self.assertNotIn("çevrilmemiş", cikti)
-        self.assertIn("NoDisplay=false", self.oku(self.PORTAL))
-        self.assertIn("Name[tr]=Araçlar", self.oku(self.PORTAL))
-
-    def test_portal_ceviri_okumuyorsa_gizli(self):
-        self.calistir("import os")
+    def test_portal_gizli_araclar_menude(self):
+        self.assertNotIn("çevrilmemiş", self.calistir())
         self.assertIn("NoDisplay=true", self.oku(self.PORTAL))
+        self.assertNotIn("NoDisplay", self.oku("usr/share/applications/org.arristo.Araclar.desktop"))
 
     @unittest.skipUnless(yaml, "PyYAML yok")
     def test_bazzite_gecisi_cikar_gerisi_kalir(self):

@@ -122,7 +122,7 @@ def sonuc_ekrani(sonuc):
         return yeniden_ekrani(sonuc)
     if sonuc.get("bekletiliyor") and sistem is False:
         return Ekran("var", "Önceki sürümü kullanıyorsun",
-                     "Geri döndüğün sürüm kendiliğinden yeniden kurulmaz. Daha yenisi çıkınca "
+                     "Bıraktığın sürüm kendiliğinden yeniden kurulmaz. Daha yenisi çıkınca "
                      "güncellemeler kendiliğinden sürer.\nBeklemek istemezsen şimdi güncelleyebilirsin, "
                      "ama aynı sorun geri gelebilir.", "Yine de güncelle", "guncelle", SIMGE)
     if sonuc.get("eski_surumde") and sistem is False:
