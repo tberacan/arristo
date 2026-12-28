@@ -2,9 +2,24 @@
 import time
 
 
+def gecis(m):
+    """Eski dock'tan güncelleyen kullanıcı: eskisini kur, işaretleri sil, bilgisayarı yeniden başlat."""
+    m.ssh("arristo-dock eski; echo kod=$?; rm -f ~/.config/arristo/dock-*; sed -i /^dock$/d ~/.config/arristo/gorunum-parcalar; "
+          "cat ~/.config/arristo/gorunum-parcalar", cikti="gecis-1.txt")
+    m.cek("03-gecis-once", 5)
+    m.ssh("sync; sudo systemctl reboot")
+    time.sleep(15)
+    print("Yeniden açıldı:", m.masaustu_bekle("03-yeniden"), flush=True)
+    m.cek("03-gecis-hemen", 3)
+    m.cek("03-gecis-sonra", 40)
+    m.ssh("cat ~/.config/arristo/gorunum-parcalar; ls ~/.config/arristo; grep plugin=org.arristo.dock ~/.config/plasma-org.kde.plasma.desktop-appletsrc",
+          cikti="gecis-2.txt")
+
+
 def gez(m):
     m.cek("01-ilk-acilis", 6)
     m.cek("02-yerlesince", 40)
+    gecis(m)
     m.ssh("arristo-dock denetle; echo kod=$?", cikti="dock-denetle.txt")
     # Dock: soldan sağa gez
     for i, x in enumerate((690, 740, 800, 860, 910)):
@@ -50,14 +65,6 @@ def gez(m):
     m.cek("18-magaza-0", 12)
     m.cek("18-magaza-1", 30)
     m.ssh("flatpak kill io.github.kolunmi.Bazaar")
-    # Eski dock'tan güncelleyen kullanıcı: eskisini kur, işaretleri sil, geçişi oturum açılışındaki gibi yaptır
-    m.ssh("arristo-dock eski; echo kod=$?; rm -f ~/.config/arristo/dock-*; sed -i /^dock$/d ~/.config/arristo/gorunum-parcalar; "
-          "cat ~/.config/arristo/gorunum-parcalar", cikti="gecis-1.txt")
-    m.cek("19-gecis-eski", 5)
-    m.ssh("pkill -f [l]ibexec/arristo-gorunum; sleep 2")
-    m.ssh("XDG_CURRENT_DESKTOP=KDE timeout 80 /usr/libexec/arristo-gorunum; echo kod=$?; cat ~/.config/arristo/gorunum-parcalar; ls ~/.config/arristo",
-          120, "gecis-2.txt")
-    m.cek("19-gecis-yeni", 5)
     for mod in ("eco", "sneak", "oyun", "standart"):
         m.ssh(f"arristo-mod {mod}", cikti=f"mod-{mod}.txt")
         m.cek(f"20-mod-{mod}", 5)

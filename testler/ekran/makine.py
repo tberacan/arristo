@@ -86,6 +86,13 @@ class Makine:
                 f.write(metin)
         return kod, metin
 
+    def masaustu_bekle(self, ad):
+        for i in range(60):
+            self.cek(f"{ad}-{i:02d}", 2)
+            if i > 5 and self.ssh("busctl --user status org.kde.plasmashell >/dev/null", 12)[0] == 0:
+                return True
+        return False
+
     def ac(self, komut, ad, bekle=8):
         """Pencereyi açar, görüntüsünü alır, kapatır."""
         self.ssh(f"systemd-run --user --collect --unit=t-{ad} {komut}", cikti=f"{ad}.txt")
@@ -98,12 +105,7 @@ class Makine:
 def main():
     m = Makine(sys.argv[1])
     try:
-        hazir = False
-        for i in range(60):
-            m.cek(f"00-acilis-{i:02d}", 2)
-            if i > 5 and m.ssh("busctl --user status org.kde.plasmashell >/dev/null", 12)[0] == 0:
-                hazir = True
-                break
+        hazir = m.masaustu_bekle("00-acilis")
         print("Masaüstü hazır:", hazir, f"{time.time() - m.basla:.0f} sn", flush=True)
         import adimlar
         adimlar.gez(m)
