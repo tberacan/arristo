@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Arristo karşılama
+Comment=İlk oturumda karşılama penceresini açar
+Exec=/usr/bin/arristo-karsilama --ilk
+Icon=org.arristo.Karsilama
+OnlyShowIn=KDE;
+NoDisplay=true

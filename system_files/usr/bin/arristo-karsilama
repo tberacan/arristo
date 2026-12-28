@@ -1,0 +1,792 @@
+#!/usr/bin/python3
+"""Arristo Karşılama: ilk açılışta bilgisayarı birkaç adımda hazırlar.
+
+    arristo-karsilama          pencereyi açar
+    arristo-karsilama --ilk    oturum açılışında: daha önce görülmediyse, masaüstü hazır olunca açar
+"""
+import os
+import sys
+import threading
+
+sys.path.insert(0, "/usr/share/arristo/python")
+if yerel := os.environ.get("ARRISTO_PYTHON"):  # yalnızca geliştirirken
+    sys.path.insert(0, yerel)
+
+import arristo_karsilama as k  # noqa: E402
+import arristo_kurulum as ak  # noqa: E402
+from arristo_ortak import Uygulama  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
+
+PAYLASIM = os.environ.get("ARRISTO_PAYLASIM", "/usr/share")
+BENZER = Gtk.Orientation.VERTICAL
+
+CSS = """
+.sahne { background-image: radial-gradient(ellipse 75% 60% at 50% 112%, alpha(#1a77d9, .30), transparent); }
+.dev-baslik { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+.sayfa-baslik { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+.giris { font-size: 16px; color: #b9bfc6; }
+.bolum { font-size: 13px; font-weight: 600; color: #8d97a2; }
+.kart { background-color: alpha(#ffffff, .045); border: 1px solid alpha(#ffffff, .07); border-radius: 16px; }
+button.kart, .kart.secilir { padding: 14px 16px; font-weight: 400; transition: background-color 150ms, border-color 150ms; }
+button.kart:hover, .kart.secilir:hover { background-color: alpha(#ffffff, .075); }
+button.kart.secili, .kart.secili { border-color: #4a9ff0; background-color: alpha(#1a77d9, .18); }
+.kart-adi { font-size: 15px; font-weight: 600; }
+.kucuk { font-size: 13px; }
+.ayrinti { font-size: 13px; color: #b9bfc6; }
+.iyi { color: #6fd088; }
+.kotu { color: #ff9a8b; }
+.tuslar { font-size: 14px; font-weight: 600; background-color: alpha(#ffffff, .10); border-radius: 6px; padding: 3px 9px; }
+.onizleme { border-radius: 10px; }
+.mini-ust { background-color: alpha(#05080b, .72); min-height: 9px; }
+.mini-dock { background-color: alpha(#10161d, .82); border: 1px solid alpha(#ffffff, .14); border-radius: 8px; padding: 3px 6px; }
+.nokta { min-width: 7px; min-height: 7px; border-radius: 9px; background-color: alpha(#ffffff, .22); transition: all 200ms; }
+.nokta.burada { min-width: 22px; background-color: #6bb8ff; }
+.alt-cubuk { padding: 12px 24px 18px 24px; }
+.ana { min-width: 128px; min-height: 38px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+.serit { background-color: alpha(#1a77d9, .16); border-radius: 12px; padding: 8px 14px; margin: 0 24px; }
+.yuvarlak-yesil { color: #6fd088; }
+.yuvarlak-kirmizi { color: #ff9a8b; }
+.uyari { color: #f0c36d; font-size: 14px; }
+"""
+
+MODLAR = (
+    ("standart", "Standart", "Arristo", "Günlük kullanım için. Kendi ayarların geçerli."),
+    ("oyun", "Oyun", "ArristoOyun", "Tam güç. Oynarken bildirim gelmez."),
+    ("eco", "Eco", "ArristoEco", "Pil uzun gitsin diye ekran kısılır, animasyonlar durur."),
+    ("sneak", "Sneak", "ArristoSneak", "Ses, mikrofon ve bildirimler kapanır, ekran kısılır."),
+)
+
+
+def arkada(is_, bitince):
+    """İşi arka planda yapar, sonucu pencereye verir: bitince(sonuç, hata)."""
+    def calis():
+        try:
+            sonuc, hata = is_(), None
+        except Exception as h:  # noqa: BLE001 - kullanıcıya sade cümle gösterilecek
+            sonuc, hata = None, h
+            if not isinstance(h, ak.Hata):
+                k.gunluge_yaz(f"{type(h).__name__}: {h}")
+        GLib.idle_add(lambda: bitince(sonuc, hata) and False)
+    threading.Thread(target=calis, daemon=True).start()
+
+
+def hata_yazisi(hata):
+    return str(hata) if isinstance(hata, ak.Hata) else "Bir şeyler ters gitti, biraz sonra tekrar dene."
+
+
+def yazi(metin="", *siniflar, orta=False, **ozellik):
+    ozellik.setdefault("xalign", 0.5 if orta else 0)
+    ozellik.setdefault("wrap", True)
+    e = Gtk.Label(label=metin, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                  justify=Gtk.Justification.CENTER if orta else Gtk.Justification.LEFT, **ozellik)
+    for s in siniflar:
+        e.add_css_class(s)
+    return e
+
+
+def dugme(metin, tikla, *siniflar, **ozellik):
+    ozellik.setdefault("valign", Gtk.Align.CENTER)
+    d = Gtk.Button(label=metin, **ozellik)
+    for s in siniflar:
+        d.add_css_class(s)
+    d.connect("clicked", lambda *_: tikla())
+    return d
+
+
+def dikey(*cocuklar, bosluk=6, **ozellik):
+    return doldur(Gtk.Box(orientation=BENZER, spacing=bosluk, **ozellik), cocuklar)
+
+
+def yatay(*cocuklar, bosluk=12, **ozellik):
+    return doldur(Gtk.Box(spacing=bosluk, **ozellik), cocuklar)
+
+
+def doldur(kutu, cocuklar):
+    for c in cocuklar:
+        kutu.append(c)
+    return kutu
+
+
+def bosalt(kutu):
+    while c := kutu.get_first_child():
+        kutu.remove(c)
+
+
+def simge(ad, boy):
+    """Bizim çizdiklerimiz (heroic, steam...) ya da bir dosya yolu."""
+    yol = ad if ad.startswith("/") else f"{PAYLASIM}/arristo/karsilama/{ad}.svg"
+    r = Gtk.Image(pixel_size=boy, valign=Gtk.Align.CENTER, accessible_role=Gtk.AccessibleRole.PRESENTATION)
+    if os.path.exists(yol):
+        r.set_from_file(yol)
+    else:
+        r.set_from_icon_name(ad)
+    return r
+
+
+def tema_simgesi(ad, boy):
+    return Gtk.Image(icon_name=ad, pixel_size=boy, accessible_role=Gtk.AccessibleRole.PRESENTATION)
+
+
+def baslikli_sayfa(baslik, giris, *icerik, bosluk=18, en=800):
+    """Ortak sayfa düzeni: başlık, bir cümle, altında içerik. Küçük ekranda kayar."""
+    ust = dikey(yazi(baslik, "sayfa-baslik"), yazi(giris, "giris"), bosluk=4)
+    kutu = dikey(ust, *icerik, bosluk=bosluk, margin_start=24, margin_end=24, margin_top=14, margin_bottom=16,
+                 valign=Gtk.Align.CENTER)
+    return Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True,
+                              child=Adw.Clamp(maximum_size=en, tightening_threshold=en, child=kutu))
+
+
+class Secim:
+    """Yan yana büyük düğmelerden biri seçili."""
+
+    def __init__(self, secilince):
+        self.dugmeler, self.secilince, self.secili = {}, secilince, ""
+
+    def ekle(self, ad, icerik, isim):
+        d = Gtk.ToggleButton(child=icerik, hexpand=True)
+        d.add_css_class("kart")
+        d.update_property([Gtk.AccessibleProperty.LABEL], [isim])
+        d.connect("clicked", lambda *_: self.tiklandi(ad))
+        self.dugmeler[ad] = d
+        return d
+
+    def tiklandi(self, ad):
+        eski = self.secili
+        self.sec(ad)  # aynı düğmeye ikinci kez basınca seçim kalkmasın
+        if ad != eski:
+            self.secilince(ad, eski)
+
+    def sec(self, ad):
+        self.secili = ad
+        for a, d in self.dugmeler.items():
+            d.set_active(a == ad)
+            (d.add_css_class if a == ad else d.remove_css_class)("secili")
+
+    def kilitle(self, kilitli):
+        for d in self.dugmeler.values():
+            d.set_sensitive(not kilitli)
+
+
+class ProgramKarti(Gtk.Box):
+    """Simge, ad, tek satır açıklama; sağda kutucuk ya da kurulum durumu."""
+
+    def __init__(self, program, secildi, tekrar, sayfa_ac):
+        super().__init__(spacing=14)
+        self.program, self.boyut = program, ""
+        self.tekrar, self.sayfa_ac = tekrar, sayfa_ac
+        self.add_css_class("kart")
+        self.add_css_class("secilir")
+        self.resim = simge(program.simge, 44)
+        self.append(self.resim)
+        self.alt = yazi(program.aciklama, "ayrinti", lines=3, ellipsize=Pango.EllipsizeMode.END)
+        self.cubuk = Gtk.ProgressBar(visible=False, margin_top=5)
+        self.append(dikey(yazi(program.ad, "kart-adi"), self.alt, self.cubuk, bosluk=2,
+                          hexpand=True, valign=Gtk.Align.CENTER))
+        self.sag = Gtk.Box(orientation=BENZER, spacing=4, valign=Gtk.Align.CENTER)
+        self.append(self.sag)
+        self.kutu = Gtk.CheckButton(active=program.secili, halign=Gtk.Align.END)
+        self.kutu.update_property([Gtk.AccessibleProperty.LABEL], [f"{program.ad} kurulsun"])
+        self.kutu.connect("toggled", lambda *_: (self.boya(), secildi()))
+        self.boyut_yazisi = yazi("", "kucuk", "ikincil", xalign=1, wrap=False)
+        tik = Gtk.GestureClick()
+        tik.connect("released", self.tiklandi)
+        self.add_controller(tik)
+        self.goster(k.Durum())
+
+    def tiklandi(self, _tik, _kac, x, y):
+        parca = self.pick(x, y, Gtk.PickFlags.DEFAULT)
+        while parca and parca is not self:  # kutucuk ve düğmeler kendi işini yapar
+            if parca is self.kutu or isinstance(parca, Gtk.Button):
+                return
+            parca = parca.get_parent()
+        if self.kutu.get_parent():
+            self.kutu.set_active(not self.kutu.get_active())
+
+    @property
+    def secili(self):
+        return bool(self.kutu.get_parent()) and self.kutu.get_active()
+
+    def boya(self):
+        (self.add_css_class if self.secili else self.remove_css_class)("secili")
+
+    def simge_yenile(self):
+        if yol := k.magaza_simgesi(self.program.kimlik):
+            self.resim.set_from_file(yol)
+
+    def boyut_koy(self, bayt):
+        self.boyut_yazisi.set_text(k.boyut_yaz(bayt))
+
+    def goster(self, durum):
+        bosalt(self.sag)
+        self.cubuk.set_visible(durum.ad == "kuruluyor")
+        self.alt.set_text(durum.mesaj if durum.ad == "hata" else self.program.aciklama)
+        (self.alt.add_css_class if durum.ad == "hata" else self.alt.remove_css_class)("kotu")
+        if durum.ad == "yok":
+            self.sag.append(self.kutu)
+            self.sag.append(self.boyut_yazisi)
+        elif durum.ad == "bekliyor":
+            self.sag.append(yazi("Sırada", "kucuk", "ikincil", wrap=False))
+        elif durum.ad == "kuruluyor":
+            self.cubuk.set_fraction(durum.oran)
+            self.sag.append(yazi(f"%{int(durum.oran * 100)}" if durum.oran else "Başlıyor", "kucuk", "ikincil",
+                                 wrap=False))
+        elif durum.ad == "kuruldu":
+            self.sag.append(yatay(tema_simgesi("object-select-symbolic", 16), yazi("Kurulu", "kucuk", wrap=False),
+                                  bosluk=5, css_classes=["yuvarlak-yesil"]))
+        else:
+            self.sag.append(dugme("Tekrar dene", self.tekrar))
+            if self.program.kaynak == "artcraft":
+                self.sag.append(dugme("Sayfayı aç", self.sayfa_ac))
+        self.boya()
+
+
+class Pencere(Adw.ApplicationWindow):
+    SAYFALAR = ("hosgeldin", "dil", "mod", "programlar", "steam", "oyunlar", "hazir")
+
+    def __init__(self, uygulama):
+        super().__init__(application=uygulama, title="Karşılama", default_width=920, default_height=710)
+        self.set_size_request(640, 480)
+        self.boyut, self.bos_yer = {}, None
+        self.dil_degisti = False
+        self.gizli = False
+        self.sira = k.Sira(lambda kimlik: GLib.idle_add(self.durum_degisti, kimlik),
+                           lambda: GLib.idle_add(self.sira_bitti))
+        self.engel = 0
+
+        self.yigin = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, transition_duration=260,
+                               vexpand=True, hhomogeneous=True)
+        for ad in self.SAYFALAR:
+            self.yigin.add_named(getattr(self, f"sayfa_{ad}")(), ad)
+
+        self.geri = dugme("Geri", lambda: self.git(-1), "flat", "ana")
+        self.ileri = dugme("Başlayalım", lambda: self.git(1), "suggested-action", "ana")
+        self.noktalar = yatay(*(Gtk.Box(css_classes=["nokta"], valign=Gtk.Align.CENTER) for _ in self.SAYFALAR),
+                              bosluk=7, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        alt = Gtk.CenterBox(start_widget=self.geri, center_widget=self.noktalar, end_widget=self.ileri)
+        alt.add_css_class("alt-cubuk")
+
+        # Kurulum sürerken diğer sayfalarda görünen ince şerit
+        self.serit_yazi = yazi("", "kucuk", hexpand=True, ellipsize=Pango.EllipsizeMode.END, lines=1)
+        self.serit_cubuk = Gtk.ProgressBar(valign=Gtk.Align.CENTER, width_request=180)
+        self.serit = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_UP,
+                                  child=yatay(self.serit_yazi, self.serit_cubuk, css_classes=["serit"]))
+
+        self.cerceve = Adw.ToolbarView(content=dikey(self.yigin, self.serit, alt, bosluk=0))
+        self.cerceve.add_top_bar(Adw.HeaderBar(show_title=False))
+        self.cerceve.add_css_class("sahne")
+        self.toastlar = Adw.ToastOverlay(child=self.cerceve)
+        self.set_content(self.toastlar)
+        self.connect("close-request", self.kapanirken)
+        self.connect("notify::is-active", lambda *_: self.is_active() and self.steam_bak())
+
+        self.ag = Gio.NetworkMonitor.get_default()
+        self.ag.connect("network-changed", lambda *_: self.ag_degisti())
+        self.sayfaya_git(0)
+        self.bilgileri_topla()
+
+    # --- gezinme
+
+    def git(self, yon):
+        yeni = self.sayfa + yon
+        if yeni >= len(self.SAYFALAR):
+            self.close()
+        elif yeni >= 0:
+            self.sayfaya_git(yeni)
+
+    def sayfaya_git(self, no):
+        self.sayfa, ad = no, self.SAYFALAR[no]
+        self.yigin.set_visible_child_name(ad)
+        self.geri.set_opacity(1 if no else 0)
+        self.geri.set_sensitive(bool(no))
+        self.ileri.set_label({"hosgeldin": "Başlayalım", "hazir": "Masaüstüne geç"}.get(ad, "Devam"))
+        # Programlar sayfasında öne çıkan düğme "Kur"
+        (self.ileri.remove_css_class if ad == "programlar" else self.ileri.add_css_class)("suggested-action")
+        for i, n in enumerate(self.noktalar):
+            (n.add_css_class if i == no else n.remove_css_class)("burada")
+        self.noktalar.update_property([Gtk.AccessibleProperty.LABEL], [f"{no + 1}. adım, {len(self.SAYFALAR)} adımdan"])
+        self.serit_yenile()
+        if ad == "hazir":
+            self.hazir_yenile()
+        elif ad == "programlar":
+            self.ozet_yenile()
+        if ad != "programlar":
+            self.ileri.grab_focus()
+
+    def soyle(self, metin):
+        self.toastlar.add_toast(Adw.Toast(title=metin, use_markup=False, timeout=5))
+
+    def bilgileri_topla(self):
+        """Yavaş olanlar arka planda sorulur, pencere beklemez."""
+        def dil_geldi(sonuc, hata):
+            if not hata:
+                self.dil_secimi.sec(sonuc[0])
+                self.klavye_secimi.sec(sonuc[1])
+                self.baska_klavye.set_visible(not sonuc[1])
+        arkada(lambda: (k.dil(), k.klavye()), dil_geldi)
+        arkada(k.mod, lambda sonuc, hata: None if hata else self.mod_secimi.sec(sonuc[0]))
+        self.programlari_sor()
+
+    def programlari_sor(self):
+        def geldi(sonuc, _hata):
+            if not sonuc:
+                return
+            kurulu, self.bos_yer = sonuc
+            self.sira.kurulu_isaretle(kurulu)
+            for kimlik in kurulu:
+                self.kartlar[kimlik].goster(self.sira.durum[kimlik])
+            self.ozet_yenile()
+        arkada(lambda: (k.kurulu_olanlar(), k.bos_yer()), geldi)
+
+        def boyut_geldi(sonuc, _hata):
+            self.boyut = sonuc or self.boyut
+            for kimlik, kart in self.kartlar.items():
+                if kimlik in self.boyut:
+                    kart.boyut_koy(self.boyut[kimlik][0])
+                kart.simge_yenile()
+            self.ozet_yenile()
+        if self.ag.get_network_available():
+            arkada(k.boyutlar, boyut_geldi)
+
+    # --- 1. Hoş geldin
+
+    def sayfa_hosgeldin(self):
+        return dikey(
+            tema_simgesi("arristo", 208),
+            yazi("Arristo'ya hoş geldin", "dev-baslik", orta=True, margin_top=20),
+            yazi("Birkaç kısa adımda bilgisayarını sana göre hazırlayalım.", "giris", orta=True),
+            yazi("İstemediğin adımı geçebilirsin. Buraya sonra menüdeki Karşılama ile dönersin.", "ayrinti",
+                 orta=True, margin_top=8),
+            bosluk=8, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, margin_start=24, margin_end=24)
+
+    # --- 2. Dil ve klavye
+
+    def sayfa_dil(self):
+        self.dil_secimi = Secim(self.dil_secildi)
+        diller = yatay(bosluk=14, homogeneous=True)
+        for ad, isim, alt in (("tr", "Türkçe", "Menüler ve programlar Türkçe"),
+                              ("en", "English", "Menus and apps in English")):
+            diller.append(self.dil_secimi.ekle(ad, dikey(yazi(isim, "kart-adi"), yazi(alt, "ayrinti"), bosluk=3), isim))
+
+        self.klavye_secimi = Secim(self.klavye_secildi)
+        klavyeler = yatay(bosluk=14, homogeneous=True)
+        for ad, isim, tuslar in (("trq", "Türkçe Q", "QWERTY"), ("trf", "Türkçe F", "FGĞIOD"),
+                                 ("us", "İngilizce", "QWERTY")):
+            klavyeler.append(self.klavye_secimi.ekle(ad, dikey(
+                yazi(isim, "kart-adi"), yatay(*(yazi(t, "tuslar") for t in tuslar), bosluk=4), bosluk=10),
+                f"{isim} klavye"))
+
+        self.dil_notu = yazi("", "ayrinti", visible=False)
+        self.baska_klavye = yazi("Şu an listede olmayan bir klavye düzeni kullanıyorsun. "
+                                 "Birini seçmezsen değişmez.", "ayrinti", visible=False)
+        self.deneme = Gtk.Entry(placeholder_text="Burada dene: ğ ü ş ı ö ç", hexpand=True)
+        self.klavye_notu = yazi("Seçtiğin klavye hemen değişir. Giriş ekranındaki klavye aynı kalır.", "ayrinti")
+        return baslikli_sayfa(
+            "Dil ve klavye", "Hangisini kullandığını seç, gerisini Arristo ayarlasın.",
+            dikey(yazi("DİL", "bolum"), diller, self.dil_notu, bosluk=8),
+            dikey(yazi("KLAVYE", "bolum"), klavyeler, self.baska_klavye, self.deneme, self.klavye_notu, bosluk=10),
+            dugme("Başka dil ve klavyeler", lambda: self.ayar_ac("kcm_regionandlang"), halign=Gtk.Align.START),
+            bosluk=22)
+
+    def secim_yap(self, secim, is_, eski, bitince):
+        """Ayarı arka planda değiştirir. Olmazsa seçim eski yerine döner."""
+        secim.kilitle(True)
+
+        def bitti(sonuc, hata):
+            secim.kilitle(False)
+            if hata:
+                secim.sec(eski)
+                self.soyle(hata_yazisi(hata))
+            else:
+                bitince(sonuc)
+        arkada(is_, bitti)
+
+    def dil_secildi(self, ad, eski):
+        def bitti(_sonuc):
+            self.dil_degisti = ad != k.acik_dil()
+            metin = {"tr": "Dil, oturumu kapatıp yeniden açınca Türkçe olacak.",
+                     "en": "English starts after you log out and back in. "
+                           "Arristo'nun kendi pencereleri şimdilik yalnızca Türkçe."}[ad]
+            self.dil_notu.set_text(metin)
+            self.dil_notu.set_visible(self.dil_degisti)
+        self.secim_yap(self.dil_secimi, lambda: k.dil_sec(ad), eski, bitti)
+
+    def klavye_secildi(self, ad, eski):
+        def bitti(_sonuc):
+            self.baska_klavye.set_visible(False)
+            self.deneme.set_text("")
+            self.deneme.grab_focus()
+        self.secim_yap(self.klavye_secimi, lambda: k.klavye_sec(ad), eski, bitti)
+
+    # --- 3. Mod
+
+    def sayfa_mod(self):
+        self.mod_secimi = Secim(self.mod_secildi)
+        izgara = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True)
+        for i, (ad, isim, tema, alt) in enumerate(MODLAR):
+            icerik = dikey(self.mod_onizleme(ad, tema), yazi(isim, "kart-adi", margin_top=6), yazi(alt, "ayrinti"),
+                           bosluk=2)
+            izgara.attach(self.mod_secimi.ekle(ad, icerik, isim), i % 2, i // 2, 1, 1)
+        self.mod_notu = yazi("Modu istediğin an sağ üstteki düğmeden değiştirirsin.", "ayrinti")
+        return baslikli_sayfa("Görünümünü seç", "Her mod renkleri de bilgisayarın davranışını da değiştirir. "
+                              "Tıkla, hemen gör.", izgara, self.mod_notu, bosluk=16)
+
+    @staticmethod
+    def mod_onizleme(ad, tema):
+        """Modun duvar kağıdı, üst çubuğu ve dock'u ile küçük bir masaüstü."""
+        resim = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, height_request=104, can_shrink=True)
+        resim.set_filename(f"{PAYLASIM}/wallpapers/{tema}/contents/screenshot.jpg")
+        amblem = tema_simgesi("arristo" if ad == "standart" else f"arristo-{ad}", 20)
+        dock = yatay(amblem, bosluk=5, halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=7,
+                     css_classes=["mini-dock"])
+        for dosya in ("apps/system-software-install", "apps/system-file-manager", "apps/web-browser",
+                      "apps/applications-games", "places/user-trash"):
+            yol = f"{PAYLASIM}/icons/{tema}/scalable/{dosya}.svg"
+            if os.path.exists(yol):
+                dock.append(simge(yol, 18))
+        ust = Gtk.Box(valign=Gtk.Align.START, css_classes=["mini-ust"])
+        katman = Gtk.Overlay(child=resim, overflow=Gtk.Overflow.HIDDEN, css_classes=["onizleme"])
+        katman.add_overlay(ust)
+        katman.add_overlay(dock)
+        return katman
+
+    def mod_secildi(self, ad, eski):
+        self.mod_notu.set_text("Hazırlanıyor…")
+
+        def bitti(sonuc):
+            _etkin, eksik = sonuc
+            self.mod_notu.set_text(f"Bu bilgisayarda yapılamadı: {eksik}." if eksik else
+                                   "Hazır. Modu istediğin an sağ üstteki düğmeden değiştirirsin.")
+        self.secim_yap(self.mod_secimi, lambda: k.mod_sec(ad), eski, bitti)
+
+    # --- 4. Programlar
+
+    def sayfa_programlar(self):
+        self.kartlar = {}
+        bolumler = []
+        for baslik, secili in (("ÖNERİLENLER", True), ("İSTERSEN", False)):
+            izgara = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True)
+            liste = [p for p in k.PROGRAMLAR if p.secili == secili]
+            for i, p in enumerate(liste):
+                kart = ProgramKarti(p, self.ozet_yenile, lambda p=p: self.kur([p.kimlik]), self.artcraft_sayfasi)
+                kart.set_hexpand(True)
+                self.kartlar[p.kimlik] = kart
+                # Tek kalan son kart boşluk bırakmasın
+                izgara.attach(kart, i % 2, i // 2, 2 if i % 2 == 0 and i == len(liste) - 1 else 1, 1)
+            bolumler.append(dikey(yazi(baslik, "bolum"), izgara, bosluk=8))
+        self.ozet = yazi("", "ayrinti", hexpand=True, valign=Gtk.Align.CENTER)
+        self.kur_dugme = dugme("Kur", self.kur_basildi, "suggested-action", "ana")
+        cubuk = yatay(self.ozet, self.kur_dugme, bosluk=16, margin_start=24, margin_end=24, margin_top=10,
+                      margin_bottom=2)
+        kaydir = baslikli_sayfa("Programların", "İşaretli olanlar tek düğmeyle kurulur. "
+                                "Kurulurken sen devam edebilirsin.", *bolumler, bosluk=16, en=840)
+        return dikey(kaydir, Adw.Clamp(maximum_size=840, tightening_threshold=840, child=cubuk), bosluk=0)
+
+    def secilenler(self):
+        return [kimlik for kimlik, kart in self.kartlar.items() if kart.secili]
+
+    def olmayanlar(self):
+        return [kimlik for kimlik, d in self.sira.durum.items() if d.ad == "hata"]
+
+    def ozet_yenile(self):
+        """Alttaki satır: ne kadar inecek, yer var mı, internet var mı?"""
+        if not hasattr(self, "ozet"):
+            return
+        for s in ("uyari", "kotu"):
+            self.ozet.remove_css_class(s)
+        secilen = self.secilenler()
+        if self.sira.calisiyor:
+            biten, olmayan, toplam, _oran = self.sira.ozet()
+            if secilen:
+                self.dugme_koy(f"{len(secilen)} program ekle", True)
+            else:
+                self.dugme_koy("Durduruluyor…" if self.sira.iptal.is_set() else "Durdur",
+                               not self.sira.iptal.is_set(), one=False)
+            self.ozet.set_text(f"{toplam} programdan {biten} tanesi kuruldu. Beklemene gerek yok, devam edebilirsin.")
+            return
+        if not self.ag.get_network_available():
+            self.ozet.add_css_class("uyari")
+            self.ozet.set_text("İnternet bağlantısı yok. Sağ üstteki ağ simgesinden bağlan, sonra kur.")
+            self.dugme_koy("Kur", False)
+            return
+        if not secilen:
+            if olmayan := self.olmayanlar():
+                self.ozet.set_text(f"{len(olmayan)} program kurulamadı. Sebebi kartında yazıyor.")
+                self.dugme_koy("Tekrar dene", True)
+            else:
+                hepsi = any(d.ad == "kuruldu" for d in self.sira.durum.values())
+                self.ozet.set_text("Kurulu programlar menünde. İstersen başka program da seç."
+                                   if hepsi else "Kurmak istediklerini işaretle ya da Devam'a bas.")
+                self.dugme_koy("Kur", False)
+            return
+        inecek, gereken, bilinmeyen = k.yer_hesabi(secilen, self.boyut)
+        if self.bos_yer is not None and self.bos_yer < gereken:
+            self.ozet.add_css_class("uyari")
+            self.ozet.set_text(f"Diskte yer az: {k.boyut_yaz(self.bos_yer)} boş, seçtiklerin için yaklaşık "
+                               f"{k.boyut_yaz(gereken)} gerekiyor. Bazılarının işaretini kaldır.")
+            self.dugme_koy(f"{len(secilen)} programı kur", False)
+            return
+        if inecek:
+            metin = f"{'En az ' if bilinmeyen else 'Yaklaşık '}{k.boyut_yaz(inecek)} inecek, " \
+                    "ortak parçalar ilk seferde biraz daha ekler."
+        else:
+            metin = "Programlar internetten inecek."
+        self.ozet.set_text(metin)
+        self.dugme_koy(f"{len(secilen)} programı kur", True)
+
+    def dugme_koy(self, metin, acik, one=True):
+        self.kur_dugme.set_label(metin)
+        self.kur_dugme.set_sensitive(acik)
+        (self.kur_dugme.add_css_class if one else self.kur_dugme.remove_css_class)("suggested-action")
+
+    def kur_basildi(self):
+        if secilen := self.secilenler():
+            self.kur(secilen)
+        elif self.sira.calisiyor:
+            self.sira.durdur()
+            self.ozet_yenile()
+        else:
+            self.kur(self.olmayanlar())
+
+    def kur(self, kimlikler):
+        self.sira.ekle(kimlikler)
+        if not self.engel:  # kurulum bitene kadar bilgisayar uyumasın
+            self.engel = self.get_application().inhibit(self, Gtk.ApplicationInhibitFlags.SUSPEND,
+                                                        "Programlar kuruluyor")
+        self.ozet_yenile()
+        self.serit_yenile()
+
+    def durum_degisti(self, kimlik):
+        self.kartlar[kimlik].goster(self.sira.durum[kimlik])
+        self.serit_yenile()
+        self.ozet_yenile()
+        return GLib.SOURCE_REMOVE
+
+    def serit_yenile(self):
+        calisiyor = self.sira.calisiyor
+        self.serit.set_reveal_child(calisiyor and self.SAYFALAR[self.sayfa] != "programlar")
+        if calisiyor:
+            _b, _o, toplam, oran = self.sira.ozet()
+            p = self.sira.simdiki()
+            if p:
+                self.serit_yazi.set_text(f"{p.ad} kuruluyor ({self.sira.tur.index(p.kimlik) + 1}/{toplam})")
+            self.serit_cubuk.set_fraction(oran)
+
+    def sira_bitti(self):
+        if self.sira.calisiyor:  # bu arada yenisi eklendi
+            return GLib.SOURCE_REMOVE
+        uyg = self.get_application()
+        if self.engel:
+            uyg.uninhibit(self.engel)
+            self.engel = 0
+        self.programlari_sor()
+        self.serit_yenile()
+        self.ozet_yenile()
+        if self.SAYFALAR[self.sayfa] == "hazir":
+            self.hazir_yenile()
+        biten, olmayan, toplam, _ = self.sira.ozet()
+        if self.gizli:
+            if olmayan:
+                bildirim = Gio.Notification.new(f"{olmayan} program kurulamadı")
+                bildirim.set_body("Yeniden denemek için tıkla.")
+                bildirim.set_default_action("app.programlar")
+            else:
+                bildirim = Gio.Notification.new("Programların hazır")
+                bildirim.set_body(f"{biten} program kuruldu, menünde bulabilirsin.")
+            if biten or olmayan:
+                uyg.send_notification("karsilama", bildirim)
+            uyg.release()
+            if not olmayan:
+                self.destroy()
+            else:
+                # Hatalar kaybolmasın: bildirime tıklanınca aynı pencere gelsin, tıklanmazsa kapansın
+                self.gizli = False
+                GLib.timeout_add_seconds(600, lambda: self.get_visible() or self.destroy() or False)
+        elif self.SAYFALAR[self.sayfa] != "programlar" and toplam and (biten or olmayan):
+            self.soyle(f"{olmayan} program kurulamadı, Programların sayfasından tekrar deneyebilirsin." if olmayan
+                       else "Programların kuruldu, menünde bulabilirsin.")
+        return GLib.SOURCE_REMOVE
+
+    def ag_degisti(self):
+        self.ozet_yenile()
+        if self.ag.get_network_available() and not self.boyut and not self.sira.calisiyor:
+            self.programlari_sor()
+
+    def artcraft_sayfasi(self):
+        self.adres_ac(k.ARTCRAFT_SAYFASI)
+
+    # --- 5. Steam
+
+    def sayfa_steam(self):
+        adimlar = dikey(bosluk=14, valign=Gtk.Align.CENTER, hexpand=True)
+        for no, metin in enumerate(("Steam'i aç. İlk açılışta kendini günceller, birkaç dakika sürebilir.",
+                                    "Hesabınla giriş yap, yoksa oradan ücretsiz hesap oluştur.",
+                                    "Kütüphanenden bir oyun seçip Yükle'ye bas."), 1):
+            adimlar.append(yatay(yazi(str(no), "tuslar", valign=Gtk.Align.START), yazi(metin, hexpand=True), bosluk=12))
+        self.steam_dugme = dugme("Steam'i aç", self.steam_ac, "ana", halign=Gtk.Align.START, margin_top=4)
+        self.steam_durum = yatay(tema_simgesi("object-select-symbolic", 16), yazi("Steam'e giriş yapılmış.", "kucuk"),
+                                 bosluk=6, css_classes=["yuvarlak-yesil"], visible=False)
+        adimlar.append(yatay(self.steam_dugme, self.steam_durum, bosluk=14))
+        kart = yatay(simge("steam", 120), adimlar, bosluk=32, margin_top=4)
+        kart.add_css_class("kart")
+        kart.add_css_class("secilir")
+        return baslikli_sayfa(
+            "Oyunların için Steam", "Steam hazır kurulu geldi, sadece giriş yapman yeterli.", kart,
+            dikey(yazi("Windows oyunları da burada", "kart-adi"),
+                  yazi("Steam, Windows için yapılmış oyunları Proton ile açar. Proton, Steam'de baştan açık gelir; "
+                       "ayar yapman gerekmez, gerekince kendisi iner.", "ayrinti"), bosluk=4),
+            dikey(yazi("Epic ve GOG oyunların için", "kart-adi"),
+                  yazi("Heroic Games Launcher'ı aç ve oradaki hesaplarınla giriş yap.", "ayrinti"), bosluk=4),
+            bosluk=20, en=760)
+
+    def steam_bak(self):
+        self.steam_durum.set_visible(k.steam_girisi_var())
+
+    def steam_ac(self):
+        try:
+            Gio.DesktopAppInfo.new("steam.desktop").launch([], self.get_display().get_app_launch_context())
+        except (TypeError, GLib.Error):  # TypeError: Steam bulunamadı
+            self.soyle("Steam açılamadı. Menüden açmayı dene.")
+            return
+        self.soyle("Steam açılıyor, ilk seferde biraz bekletebilir.")
+
+    # --- 6. Hangi oyunlar çalışır?
+
+    def sayfa_oyunlar(self):
+        def sutun(resim, sinif, baslik, metin, *liste):
+            kutu = dikey(yatay(Gtk.Image(icon_name=resim, pixel_size=20, css_classes=[sinif]),
+                               yazi(baslik, "kart-adi"), bosluk=10),
+                         yazi(metin, "ayrinti"), bosluk=10, hexpand=True, css_classes=["kart", "secilir"])
+            for ad in liste:
+                kutu.append(yatay(Gtk.Image(icon_name=resim, pixel_size=12, css_classes=[sinif]), yazi(ad), bosluk=10))
+            return kutu
+        return baslikli_sayfa(
+            "Hangi oyunlar çalışır?", "Baştan bil ki sürpriz olmasın.",
+            yatay(sutun("object-select-symbolic", "yuvarlak-yesil", "Çoğu çalışır",
+                        "Hikâyeli ve tek kişilik oyunların büyük kısmı açılır. Hepsi için söz veremeyiz.",
+                        "Tek kişilik oyunlar", "Arkadaşla oynanan birçok oyun", "Eski oyunların çoğu"),
+                  sutun("window-close-symbolic", "yuvarlak-kirmizi", "Çalışmaz",
+                        "Bu oyunların hile koruması Linux'ta açılmalarına izin vermiyor. Bunu biz değiştiremeyiz.",
+                        "Valorant", "League of Legends", "Fortnite", "Call of Duty"),
+                  bosluk=14, homogeneous=True),
+            yatay(yazi("Oyun almadan önce ProtonDB'ye bak. Oyuncular orada hangi oyunun nasıl çalıştığını yazıyor.",
+                       "ayrinti", hexpand=True),
+                  dugme("ProtonDB'yi aç", lambda: self.adres_ac("https://www.protondb.com/")), bosluk=20),
+            bosluk=20)
+
+    # --- 7. Hazır
+
+    def sayfa_hazir(self):
+        izgara = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True)
+        for i, (resim, baslik, metin) in enumerate((
+                ("arristo", "Dock", "Alttaki çubuk. Baştaki logoya basınca bütün programların açılır."),
+                ("arristo-oyun", "Modlar", "Sağ üstteki düğme. Oyun, pil ya da sessizlik için tek tık."),
+                ("org.arristo.Kurucu", "Program Kur", "İnternetten indirdiğin programı çift tıkla, "
+                                                       "gerisini bu pencere halleder."),
+                ("org.arristo.Guncelleme", "Güncelleme", "Sistemini ve programlarını tek düğmeyle yeniler. "
+                                                          "Beğenmezsen önceki sürüme dönersin."))):
+            kart = yatay(tema_simgesi(resim, 52), dikey(yazi(baslik, "kart-adi"), yazi(metin, "ayrinti"), bosluk=3,
+                                                        hexpand=True, valign=Gtk.Align.CENTER), bosluk=16)
+            kart.add_css_class("kart")
+            kart.add_css_class("secilir")
+            izgara.attach(kart, i % 2, i // 2, 1, 1)
+        self.hazir_program = yazi("", "ayrinti")
+        self.hazir_dil = yazi("Dil seçimin, oturumu kapatıp yeniden açınca geçerli olacak.", "ayrinti", visible=False)
+        return baslikli_sayfa("Her şey hazır", "Arristo artık senin. Bunları bilmen yeterli.", izgara,
+                              dikey(self.hazir_program, self.hazir_dil, bosluk=6), bosluk=22)
+
+    def hazir_yenile(self):
+        self.hazir_dil.set_visible(self.dil_degisti)
+        kurulu = sum(d.ad == "kuruldu" for d in self.sira.durum.values())
+        olmayan = len(self.olmayanlar())
+        if self.sira.calisiyor:
+            metin = "Programların arka planda kurulmaya devam ediyor. Pencereyi kapatabilirsin, bitince haber veririm."
+        elif olmayan:
+            metin = f"{olmayan} program kurulamadı. Geri dönüp tekrar deneyebilir ya da Mağaza'dan kurabilirsin."
+        elif kurulu:
+            metin = "Kurduğun programlar menünde. Daha fazlası için dock'taki Mağaza'yı aç."
+        else:
+            metin = "Program kurmak istediğinde dock'taki Mağaza'yı aç."
+        self.hazir_program.set_text(metin)
+
+    # --- dışarı açılanlar
+
+    def adres_ac(self, adres):
+        def bitti(acici, sonuc):
+            try:
+                acici.launch_finish(sonuc)
+            except GLib.Error:
+                self.soyle("Tarayıcı açılamadı. Firefox hâlâ kuruluyor olabilir, biraz sonra dene.")
+        Gtk.UriLauncher.new(adres).launch(self, None, bitti)
+
+    def ayar_ac(self, sayfa):
+        try:
+            Gio.Subprocess.new(["systemsettings", sayfa], Gio.SubprocessFlags.NONE)
+        except GLib.Error:
+            self.soyle("Ayarlar açılamadı. Menüden Ayarlar'ı aç.")
+
+    # --- kapatma
+
+    def kapanirken(self, *_):
+        k.goruldu()  # kullanıcı kapattı, bir daha kendiliğinden açılmaz
+        if not self.sira.calisiyor:
+            return False
+        if not self.gizli:  # kurulum yarıda kalmasın: pencere gizlenir, iş sürer
+            self.gizli = True
+            uyg = self.get_application()
+            uyg.hold()
+            bildirim = Gio.Notification.new("Programların kuruluyor")
+            bildirim.set_body("Arka planda sürüyor, bitince haber veririm.")
+            uyg.send_notification("karsilama", bildirim)
+        self.set_visible(False)
+        return True
+
+    def geri_gel(self):
+        if self.gizli:
+            self.gizli = False
+            self.get_application().release()
+        self.present()
+
+
+class Karsilama(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Karsilama")
+
+    def do_startup(self):
+        Uygulama.do_startup(self)
+        GLib.set_application_name("Karşılama")
+        Gtk.Window.set_default_icon_name("org.arristo.Karsilama")
+        ak.onbellek_temizle()
+        saglayici = Gtk.CssProvider()
+        saglayici.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), saglayici, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        eylem = Gio.SimpleAction.new("programlar", None)
+        eylem.connect("activate", lambda *_: self.programlar())
+        self.add_action(eylem)
+
+    def do_activate(self):
+        # get_active_window gizli pencereyi vermez
+        pencere = next((p for p in self.get_windows() if isinstance(p, Pencere)), None) or self.pencere_ac()
+        pencere.geri_gel()
+
+    def pencere_ac(self):
+        return Pencere(self)
+
+    def programlar(self):
+        self.do_activate()
+        pencere = next(p for p in self.get_windows() if isinstance(p, Pencere))
+        pencere.sayfaya_git(Pencere.SAYFALAR.index("programlar"))
+
+
+def main(arg):
+    if arg[1:] == ["--ilk"]:
+        if k.goruldu_mu():
+            return 0
+        k.masaustunu_bekle()
+        if k.goruldu_mu():  # beklerken menüden açıp kapatmış olabilir
+            return 0
+    return Karsilama().run(arg[:1])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
