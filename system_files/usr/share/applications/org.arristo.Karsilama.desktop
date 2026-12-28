@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Karşılama
+Name[en]=Welcome
+GenericName=İlk adımlar
+GenericName[en]=First steps
+Comment=Dil, görünüm, programlar ve oyunlar için ilk adımlar
+Comment[en]=First steps for language, look, apps and games
+Exec=/usr/bin/arristo-karsilama
+Icon=org.arristo.Karsilama
+Terminal=false
+Categories=System;
+Keywords=karşılama;hoş geldin;ilk adımlar;başlangıç;kurulum;tanıtım;welcome;
+StartupNotify=true
+StartupWMClass=org.arristo.Karsilama
