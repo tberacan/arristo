@@ -30,7 +30,7 @@ def gez(m):
     for i in range(1, 4):
         m.tikla(1155, 777)
         m.cek(f"10-karsilama-{i}", 3)
-    m.ssh("pkill -f arristo-karsilama")
+    m.ssh("pkill -f [a]rristo-karsilama")
     m.tikla(740, 865, "right")
     m.cek("08-dock-sagtik", 1.5)
     m.tus("esc")
@@ -43,9 +43,9 @@ def gez(m):
     m.ac("dolphin /var/home/deneme/Belgeler/Renkli", "15-dolphin")
     m.ac("konsole", "16-konsole")
     m.ac("systemsettings kcm_about-distro", "17-hakkinda")
-    m.ssh("pkill -f kdialog; pkill -f bazzite-steam")
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; sleep 1; pkill -x steam; pkill zenity")
     # Dock'taki mağaza simgesi, kullanıcının yaptığı gibi
-    m.tikla(690, 865)
+    m.tikla(741, 865)
     m.git(800, 400)
     m.cek("18-magaza-0", 12)
     m.cek("18-magaza-1", 30)
@@ -54,7 +54,7 @@ def gez(m):
     m.ssh("arristo-dock eski; echo kod=$?; rm -f ~/.config/arristo/dock-*; sed -i /^dock$/d ~/.config/arristo/gorunum-parcalar; "
           "cat ~/.config/arristo/gorunum-parcalar", cikti="gecis-1.txt")
     m.cek("19-gecis-eski", 5)
-    m.ssh("XDG_CURRENT_DESKTOP=KDE timeout 80 /usr/libexec/arristo-gorunum; echo kod=$?; cat ~/.config/arristo/gorunum-parcalar; ls ~/.config/arristo",
+    m.ssh("pkill -f [l]ibexec/arristo-gorunum; sleep 2; XDG_CURRENT_DESKTOP=KDE timeout 80 /usr/libexec/arristo-gorunum; echo kod=$?; cat ~/.config/arristo/gorunum-parcalar; ls ~/.config/arristo",
           120, "gecis-2.txt")
     m.cek("19-gecis-yeni", 5)
     for mod in ("eco", "sneak", "oyun", "standart"):
