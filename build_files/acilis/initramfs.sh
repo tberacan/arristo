@@ -16,6 +16,7 @@ SART=(ostree systemd systemd-initrd plymouth drm kernel-modules rootfs-block fs-
 
 vazgec() {
     echo "UYARI: initramfs yenilenmedi, eskisi kaldı: $*"
+    echo "::warning::Açılış ekranında eski logo kalacak: $*"
     exit 0
 }
 

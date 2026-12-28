@@ -35,8 +35,11 @@ yaz() {
 # "Arristo (ostree:0)" -> "Arristo", "Arristo (ostree:1)" -> "Arristo (önceki sürüm)"
 # Arristo'dan önce kurulu başka bir sistem varsa onun adı değişmez.
 basliklar() {
-    local f yeni
-    for f in "$BOOT"/loader/entries/ostree-*.conf; do
+    local f yeni dizin
+    # "loader" bir bağlantıdır, ostree güncellerken başka klasöre çevirir. Baştan çözülür:
+    # araya güncelleme girerse eski kayıt yenisinin üstüne yazılamaz.
+    dizin="$(readlink -e "$BOOT/loader/entries")" || return 0
+    for f in "$dizin"/ostree-*.conf; do
         [[ -f "$f" ]] || continue
         grep -Eq '^title Arristo.* \(ostree:[0-9]+\)$' "$f" || continue
         yeni="$(sed -E \

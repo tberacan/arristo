@@ -17,7 +17,7 @@ SISTEM = KOK / "system_files"
 SES = SISTEM / "usr/libexec/arristo-ses"
 SESLER = SISTEM / "usr/share/sounds/arristo/stereo"
 HIZMETLER = SISTEM / "usr/lib/systemd/user"
-SURELER = {"acilis": (3.0, 4.0), "kapanis": (1.4, 1.7)}
+SURELER = {"acilis": (3.0, 9.0), "kapanis": (1.4, 2.1)}
 HIZ = 48000
 
 try:
@@ -39,7 +39,7 @@ class SesDosyalari(unittest.TestCase):
             i = ham.index(b"\x01vorbis")
             self.assertEqual(ham[i + 11], 2, "stereo olmalı")
             self.assertEqual(int.from_bytes(ham[i + 12:i + 16], "little"), HIZ)
-            self.assertLess(len(ham), 150_000)
+            self.assertLess(len(ham), 250_000)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg yok")
     def test_duzey_ve_uclar(self):
@@ -63,7 +63,7 @@ class SesDosyalari(unittest.TestCase):
             self.assertLess(rms - db(math.sqrt(sum(v * v for v in orta) / len(orta))), 3)
 
     def test_lisans(self):
-        self.assertIn("CC0-1.0", (SESLER.parent / "LISANS.txt").read_text(encoding="utf-8"))
+        self.assertIn("juanjo_sound", (SESLER.parent / "LISANS.txt").read_text(encoding="utf-8"))
 
 
 class Sahte(unittest.TestCase):

@@ -21,6 +21,7 @@ OLCUM = ("cat /proc/cmdline; sudo journalctl --list-boots --no-pager; systemd-an
          "systemd-analyze critical-chain plasmalogin.service --no-pager; systemctl show -P ConditionResult bazzite-iwd-migration; "
          "sudo journalctl -b -u bazzite-hardware-setup --no-pager | tail -30; systemctl --failed --no-pager; systemd-inhibit --list --no-pager; "
          "journalctl --user -b --no-pager | grep -i 'arristo-.*ses\\|acilis:\\|kapanis:'; echo ONCEKI; "
+         "sudo ls -la /boot/grub2 /boot/grub2/arristo /boot/loader/entries/; sudo grep -h ^title /boot/loader/entries/*.conf; sudo journalctl -b -u arristo-onyukleyici --no-pager; "
          "sudo journalctl -b -1 --no-pager | grep -i 'arristo-.*ses\\|acilis:\\|kapanis:'; wpctl status | head -40")
 
 

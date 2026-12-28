@@ -215,9 +215,12 @@ Hepsi sadece fareyle yapılacak:
 
 ### Faz 3: Açılış (Bera'nın isteği)
 
-- [ ] Kurulum ve açılış daha hızlı olsun. Önce ölç: testte ilk açılışta donanım hazırlığı ve bir yeniden başlatma yaklaşık 75 saniye sürüyor, sonraki açılış masaüstüne kadar yaklaşık 20 saniye
-- [ ] Kurulumda, açılış menüsünde ve açılışta sadece Arristo logosu ve adı görünsün, temel dağıtımın adı geçmesin ("Bazzite tabanlıdır" yalnız Hakkında'da kalır)
-- [ ] Açılışta ve kapanışta kısa, özgün bir ses. PS5 hissi versin ama onun sesi kopyalanmasın. Sneak modunda çalmaz
+- [~] İlk açılış hızlandı: araya giren yeniden başlatma kalktı (testte 107 saniyeden 32 saniyeye)
+- [ ] Kurulum süresi: önce gerçek bir kurulumun kaydı lazım (`testler/ekran/hiz.md`)
+- [~] Kurulumda, açılış menüsünde, açılışta, girişte ve kapanışta sadece Arristo adı ve logosu ("Bazzite tabanlıdır" yalnız Hakkında'da)
+- [~] Açılış ve kapanış sesi. Bera seçti: "Global Play", juanjo_sound. Koşulları `LISANS.txt` içinde, ses paketi olarak dağıtılamaz. Sneak'te çalmaz, Araçlar'dan kapatılır
+- [~] Giriş ekranı kullanıcının dilinde
+- `usr/lib/bootc/kargs.d/20-arristo-hiz.toml` silinmez: silinirse ayar kullanıcılardan da kalkar
 
 ### Sonrası için notlar
 

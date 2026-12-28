@@ -354,6 +354,9 @@ def komut_geri_don():
         durum = durum_oku()
         if not durum["geri_sirada"]:
             raise Hata("genel")
+        # Açılış menüsündeki adlar yenilensin. Olmazsa bir sonraki açılışta düzelir.
+        subprocess.run(["systemctl", "start", "--no-block", "arristo-onyukleyici.service"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             if ileri:
                 bekletmeyi_bitir()

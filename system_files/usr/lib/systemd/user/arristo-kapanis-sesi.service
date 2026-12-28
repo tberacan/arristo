@@ -4,6 +4,7 @@ Description=Arristo kapanış sesi
 # kapanma sinyali ondan sonra gelir. Kullanıcı çıkınca systemd bu hizmeti kendisi durdurur.
 After=plasma-workspace.target arristo-acilis-sesi.service
 ConditionPathExists=!%E/arristo/ses-kapali
+ConditionPathExists=/usr/share/sounds/arristo/stereo/kapanis.oga
 ConditionEnvironment=!XDG_CURRENT_DESKTOP=gamescope
 
 [Service]

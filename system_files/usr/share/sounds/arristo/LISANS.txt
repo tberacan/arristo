@@ -1,8 +1,11 @@
-Arristo açılış ve kapanış sesleri (acilis.oga, kapanis.oga)
+Arristo açılış ve kapanış sesleri
 
-Bu sesler Arristo için sıfırdan yapıldı. İçinde hazır kayıt, örnek ya da başka bir
-ürünün sesi yoktur. Üreten betik: araclar/ses/ses_uret.py
+acilis.oga   "Global Play", Console Start-up Sounds (Music Pack)
+kapanis.oga  aynı sesten Arristo için kesilip düzenlendi
 
-Lisans: CC0 1.0 (kamu malı). İstediğin gibi kullanabilir, değiştirebilir ve dağıtabilirsin.
-https://creativecommons.org/publicdomain/zero/1.0/deed.tr
-SPDX-License-Identifier: CC0-1.0
+Yapan: juanjo_sound (Michael Barker)
+Kaynak: https://juanjosound.itch.io/nostalgic-console-start-up-sounds
+
+Bu sesler özgür lisanslı değildir. Yapanın koşulları: daha büyük bir işin parçası olarak
+(oyun, film, gerçek bir açılış sesi gibi) ücretsiz kullanılabilir. Ayrı bir ses ya da ses
+paketi olarak dağıtılamaz, kendi sesinmiş gibi sunulamaz.
