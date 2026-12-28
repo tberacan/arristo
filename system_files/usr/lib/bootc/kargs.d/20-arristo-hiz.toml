@@ -1,0 +1,4 @@
+# Bazzite'ın ilk açılışta herkese eklediği ayar (Bluetooth oyun kolları için). Kurulumda hazır gelince
+# "Bilgisayarın hazırlanıyor" beklemesi ve ardından gelen yeniden başlatma gerekmez.
+# Bu dosyayı sonradan silme: güncellemede ayar kullanıcıdan da silinir ve geri eklenmez.
+kargs = ["bluetooth.disable_ertm=1"]

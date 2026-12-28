@@ -13,6 +13,11 @@ if yerel := os.environ.get("ARRISTO_PYTHON"):  # yalnızca geliştirirken
     sys.path.insert(0, yerel)
 
 import arristo_karsilama as k  # noqa: E402
+
+# Her oturum açılışında çalışır: daha önce görüldüyse pencere kütüphanelerini yüklemeden çık
+if __name__ == "__main__" and sys.argv[1:] == ["--ilk"] and k.goruldu_mu():
+    sys.exit(0)
+
 import arristo_kurulum as ak  # noqa: E402
 from arristo_ortak import Uygulama  # noqa: E402
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
