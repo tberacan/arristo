@@ -72,18 +72,15 @@ for modul in "${CTX}"/moduller/*.sh; do
 done
 
 ### Açılış ekranı: logo initramfs'in içinde olduğu için onu yeniden kurmak gerekiyor
-install -Dm0644 "${CTX}/acilis/watermark.png" /usr/share/plymouth/themes/spinner/watermark.png
-mapfile -t CEKIRDEK < <(find /usr/lib/modules -mindepth 2 -maxdepth 2 -name vmlinuz -printf '%h\n')
-[[ ${#CEKIRDEK[@]} -eq 1 ]]
-KVER="$(basename "${CEKIRDEK[0]}")"
-DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "${KVER}" --reproducible --add fido2 --force "/usr/lib/modules/${KVER}/initramfs.img"
-chmod 0600 "/usr/lib/modules/${KVER}/initramfs.img"
+# Tema 75-kimlik.sh içinde seçildi. Bütün modüllerden sonra çalışmalı, onların ayarlarını da içine alır.
+bash "${CTX}/acilis/initramfs.sh"
 
 ### Kontrol: bir şey eksikse derleme burada dursun
 grep -q '^PRETTY_NAME="Arristo"$' "${OS_RELEASE}"
-lsinitrd "/usr/lib/modules/${KVER}/initramfs.img" > /tmp/initramfs.txt
-grep -q 'ostree-prepare-root' /tmp/initramfs.txt
-grep -q 'plymouth/themes/spinner/watermark.png' /tmp/initramfs.txt
+for f in /usr/lib/modules/*/initramfs.img; do
+    lsinitrd "$f" > /tmp/initramfs.txt
+    grep -q 'ostree-prepare-root' /tmp/initramfs.txt
+done
 for f in /usr/bin/plasma-apply-lookandfeel /usr/share/plasma/plasmoids/org.kde.plasma.kickoff; do
     [[ -e "$f" ]] || echo "UYARI: $f bulunamadı"
 done

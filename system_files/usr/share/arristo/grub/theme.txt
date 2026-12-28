@@ -1,0 +1,55 @@
+# Arristo açılış menüsü: siyah zemin, ortada logo, altında seçenekler
+# Yazı tipi Noto Sans dosyasından grub-mkfont ile üretildi (SIL Open Font License 1.1).
+title-text: ""
+desktop-color: "#000000"
+terminal-font: "Arristo Regular 16"
+# Seçimden sonra ekran temizlensin, "e" ve "c" ile açılan düzenleyici tam ekran olsun
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+
++ image {
+    left = 50%-70
+    top = 50%-230
+    width = 140
+    height = 140
+    file = "logo.png"
+}
++ boot_menu {
+    left = 50%-230
+    top = 50%-40
+    width = 460
+    height = 230
+    item_font = "Arristo Regular 22"
+    selected_item_font = "Arristo Regular 22"
+    item_color = "#8FA3B5"
+    selected_item_color = "#FFFFFF"
+    item_height = 40
+    item_padding = 12
+    item_spacing = 8
+    item_icon_space = 0
+    icon_width = 0
+    icon_height = 0
+    scrollbar = false
+    selected_item_pixmap_style = "secili_*.png"
+}
++ label {
+    id = "__timeout__"
+    left = 0
+    top = 100%-110
+    width = 100%
+    align = "center"
+    font = "Arristo Regular 16"
+    color = "#8FA3B5"
+    text = "%d saniye sonra kendiliğinden açılır"
+}
++ label {
+    left = 0
+    top = 100%-80
+    width = 100%
+    align = "center"
+    font = "Arristo Regular 16"
+    color = "#5C6E7E"
+    text = "Yukarı ve aşağı tuşlarıyla seç, Enter ile aç"
+}
