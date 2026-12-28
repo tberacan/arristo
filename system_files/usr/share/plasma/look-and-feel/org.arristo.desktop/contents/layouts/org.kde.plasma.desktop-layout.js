@@ -36,6 +36,7 @@ if (applicationExists("org.mozilla.firefox.desktop")) {
 }
 baslaticilar.push("applications:steam.desktop");
 if (yeniDock) {
+    dock.opacity = "opaque";  // dock zeminini kendi çizer, bu başlatıcının arkasını kapatır
     // Başlatıcı, programlar ve çöp tek parçada. Açılamazsa arristo-dock eskisini kurar.
     var parca = dock.addWidget("org.arristo.dock");
     parca.currentConfigGroup = ["General"];

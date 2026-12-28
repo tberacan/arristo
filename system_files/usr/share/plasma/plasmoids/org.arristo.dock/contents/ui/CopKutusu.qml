@@ -20,6 +20,9 @@ Item {
     function bosalt() {
         calistirici.connectSource(bosaltKomutu);
     }
+    function kaldir(adres) {
+        calistirici.connectSource(Hesap.kaldirKomutu(adres));
+    }
     function at(adresler) {
         const komut = Hesap.copeAt(adresler);
         if (komut !== "") {
@@ -47,9 +50,9 @@ Item {
         engine: "executable"
         onNewData: (kaynak, veri) => {
             disconnectSource(kaynak);
-            // kdialog'da "Vazgeç" 1 döndürür, hata değildir
+            // kdialog'da "Vazgeç" 1 döndürür, hata değildir. arristo-kaldir sonucu kendi penceresinde söyler
             const kod = veri["exit code"];
-            if (kod !== 0 && !(kod === 1 && kaynak === cop.bosaltKomutu)) {
+            if (kod !== 0 && !(kod === 1 && kaynak === cop.bosaltKomutu) && !kaynak.startsWith("/usr/bin/arristo-kaldir ")) {
                 console.warn("org.arristo.dock: çöp işlemi olmadı (" + kod + "): " + veri["stderr"]);
             }
             cop.yenile();

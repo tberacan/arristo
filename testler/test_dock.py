@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -114,6 +115,12 @@ class Hesaplar(unittest.TestCase):
                          ["A && B", "-", "Yeni pencere", "Dock'ta tut", "-", "Kapat"])
         self.assertEqual(menu("{1: true, 10: true}", "[{ad: 'x'.repeat(80)}, {ad: ''}]")[1:], ["Adsız pencere", "-", "-", "Hepsini kapat"])
 
+    def test_kaldir_komutu(self):
+        self.assertEqual(self.kos('return kaldirKomutu("applications:a.desktop")'), "/usr/bin/arristo-kaldir 'applications:a.desktop'")
+        self.assertEqual(self.kos('return kaldirKomutu("file:///x/a.txt")'), "")
+        komut = self.kos("""return kaldirKomutu("applications:a'; touch kotu; '.desktop")""")
+        self.assertEqual(shlex.split(komut)[1:], ["applications:a'; touch kotu; '.desktop"])
+
     def test_cop_komutu_kabuga_sizmaz(self):
         komut = self.kos("""return copeAt(["file:///a'; touch kotu; '.txt", "https://x", "file:///$(id)"])""")
         s = subprocess.run(["bash", "-c", "kioclient() { printf '%s\\n' \"$@\"; }; " + komut], capture_output=True, text=True)
@@ -188,7 +195,7 @@ class Gecis(unittest.TestCase):
     def komut(self, ad, **ek):
         ortam = {**os.environ, "PATH": f"{self.ev}/bin:{os.environ['PATH']}", "HOME": str(self.ev), "XDG_CONFIG_HOME": str(self.ev / ".config"),
                  "DURUM": str(self.ev / "durum"), "ARRISTO_SISTEM": str(PAYLAS), "ARRISTO_OS_RELEASE": str(self.os_release),
-                 "ARRISTO_DOCK_SURE": "0.2", **ek}
+                 "ARRISTO_DOCK_SURE": "0.2", "ARRISTO_DOCK_BEKLEME": "0.3", **ek}
         s = subprocess.run([sys.executable, str(KOMUT), ad], env=ortam, capture_output=True, text=True, timeout=60)
         self.assertNotIn("Traceback", s.stderr)
         return s.returncode
@@ -215,6 +222,16 @@ class Gecis(unittest.TestCase):
                 once = self.dock()
                 self.assertEqual(self.komut("ilk"), 0)
                 self.assertEqual(self.dock(), once)
+
+    def test_paneller_yuklenmeden_sonuc_cikarilmaz(self):
+        dolu = (self.ev / "durum").read_text()
+        for komut in ("ilk", "denetle"):
+            self.yaz([])
+            self.assertEqual(self.komut(komut), 1)
+            self.assertFalse((self.ev / ".config/arristo/dock-denetim").exists())
+        (self.ev / "durum").write_text(dolu)
+        self.assertEqual(self.komut("ilk"), 0)
+        self.assertEqual(self.turler(), ["org.arristo.dock"])
 
     def test_acilmayan_dock_eskiyi_bozmaz(self):
         once = self.dock()
@@ -378,7 +395,7 @@ class Arayuz(unittest.TestCase):
         self.assertEqual(self.son(o), "YENI 3")
         o.git(self.X[2], self.Y)
         o.dugme(3)
-        self.assertEqual(self.son(o), "MENU Dosyalar|-|Yeni pencere|Dock'tan kaldır|-|Kapat")
+        self.assertEqual(self.son(o), "MENU Dosyalar|-|Yeni pencere|Dock'tan kaldır|Programı kaldır…|-|Kapat")
         self.temiz(o)
 
     def test_cop_menusu(self):

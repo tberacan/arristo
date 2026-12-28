@@ -171,7 +171,7 @@ function kisalt(yazi, uzunluk) {
 }
 
 // Sağ tık menüsü. {yazi, simge, isaretli, is} ya da {ayrac: true} listesi döner.
-function gorevMenusu(m, R, sira) {
+function gorevMenusu(m, R, sira, kaldir) {
     const ust = m.makeModelIndex(sira);
     const liste = pencereler(m, R, sira);
     const menu = [];
@@ -198,6 +198,9 @@ function gorevMenusu(m, R, sira) {
         } else {
             menu.push({ yazi: "Dock'ta tut", simge: "window-pin", is: () => m.requestAddLauncher(adres) });
         }
+        if (kaldir && kaldirKomutu(adres) !== "") {
+            menu.push({ yazi: "Programı kaldır…", simge: "edit-delete", is: () => kaldir(adres) });
+        }
     }
     if (liste.length > 0 && m.data(ust, R.IsClosable)) {
         menu.push({ ayrac: true });
@@ -217,6 +220,12 @@ function programMi(adres) {
 // Kabuğa giden tek değişken değer: tek tırnak içinde, içindeki tırnaklar kaçırılmış
 function kabukTirnagi(s) {
     return "'" + String(s).replace(/'/g, "'\\''") + "'";
+}
+
+// Onay penceresini açar. Kaldırılamayan programda pencere nedenini söyler.
+function kaldirKomutu(adres) {
+    const a = String(adres).split("?")[0];
+    return programMi(a) ? "/usr/bin/arristo-kaldir " + kabukTirnagi(a) : "";
 }
 
 function copeAt(adresler) {

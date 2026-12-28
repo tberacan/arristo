@@ -222,7 +222,7 @@ Item {
     function menuAc(no) {
         let ogeler;
         if (gorevMi(no)) {
-            ogeler = Hesap.gorevMenusu(kok.gorevler, roller, no - 1);
+            ogeler = Hesap.gorevMenusu(kok.gorevler, roller, no - 1, kok.cop ? kok.cop.kaldir : null);
         } else if (no === 0) {
             ogeler = [
                 { yazi: "Başlatıcıyı aç", simge: "arristo", is: () => kok.expanded = true },

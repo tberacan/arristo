@@ -26,6 +26,7 @@ SECIM = AYAR / "dock-secim"        # kullanıcı bilerek "eski" dediyse
 SORUNLU = AYAR / "dock-sorunlu"    # dock'un açılamadığı sürüm
 DENETIM = AYAR / "dock-denetim"    # en son çalıştığı görülen sürüm
 SURE = float(os.environ.get("ARRISTO_DOCK_SURE", 45))
+BEKLEME = float(os.environ.get("ARRISTO_DOCK_BEKLEME", 60))
 VARSAYILAN = ["applications:io.github.kolunmi.Bazaar.desktop", "applications:org.arristo.Dosyalar.desktop", "applications:steam.desktop"]
 
 
@@ -44,9 +45,12 @@ def plasma(islem, **veri):
         raise Hata(f"{islem}: {s.stderr.strip()}")
     try:
         cikti = json.loads(s.stdout)["data"][0]
-        return json.loads(cikti.split("SONUC:", 1)[1].splitlines()[0])
+        sonuc = json.loads(cikti.split("SONUC:", 1)[1].splitlines()[0])
     except (ValueError, KeyError, IndexError, TypeError) as h:
         raise Hata(f"{islem}: beklenmeyen yanıt: {s.stdout[:300]}") from h
+    if sonuc.get("durum") == "bekle":
+        raise Hata(f"{islem}: paneller henüz yüklenmedi")
+    return sonuc
 
 
 def surum():
@@ -83,7 +87,7 @@ def calisiyor_mu():
         y = plasma("yanit", soru=soru)
         if not y["adet"]:
             return None
-        if y["tamam"] == y["adet"]:
+        if y["tamam"]:  # takılı olmayan ekrandaki dock yanıt veremez, biri yeter
             return True
         if time.monotonic() > son:
             return False
@@ -104,8 +108,20 @@ def geri_don():
     haber_ver("Yeni dock bu sürümde açılamadı, eskisine dönüldü. Programların yerinde duruyor.")
 
 
+def bekleyerek(islev):
+    """Plasma henüz açılmadıysa ya da panelleri yüklemediyse bekleyip yeniden dener."""
+    son = time.monotonic() + BEKLEME
+    while True:
+        try:
+            return islev()
+        except Hata:
+            if time.monotonic() > son:
+                raise
+            time.sleep(min(1, BEKLEME / 5))
+
+
 def yeni(zorla):
-    durum = plasma("ekle", zorla=zorla)["durum"]
+    durum = bekleyerek(lambda: plasma("ekle", zorla=zorla))["durum"]
     if durum == "yok":
         return 0  # kullanıcının kendi düzeni var
     if durum == "eklenemedi":
@@ -136,15 +152,7 @@ def denetle():
         return 0 if oku(SORUNLU) == simdi else yeni(zorla=False)
     if oku(DENETIM) == simdi:
         return 0
-    for _ in range(60):
-        try:
-            sonuc = calisiyor_mu()
-            break
-        except Hata:
-            time.sleep(min(1, SURE / 5))  # Plasma henüz açılmadı
-    else:
-        return 1
-    if sonuc is False:
+    if bekleyerek(calisiyor_mu) is False:
         geri_don()
         return 1
     yaz(DENETIM, simdi)

@@ -16,14 +16,24 @@ def gez(m):
     m.cek("04-dock-ayrildi", 1.5)
     # Başlatıcı
     m.tus("meta_l")
-    m.cek("05-baslatici", 3)
+    m.cek("05-baslatici", 4)
+    m.tikla(430, 420, "right")
+    m.cek("05-baslatici-sagtik", 1.5)
+    m.tus("esc")
     for h in "dosya":
         m.tus(h)
     m.cek("06-baslatici-arama", 3)
     m.tus("esc")
     m.tus("esc")
     m.cek("07-baslatici-kapandi", 2)
-    m.ac("arristo-karsilama", "10-karsilama", 9)
+    # Karşılama kendiliğinden açık: ilk sayfaları gez, program kurmadan kapat
+    for i in range(1, 4):
+        m.tikla(1155, 777)
+        m.cek(f"10-karsilama-{i}", 3)
+    m.ssh("pkill -f arristo-karsilama")
+    m.tikla(740, 865, "right")
+    m.cek("08-dock-sagtik", 1.5)
+    m.tus("esc")
     for ad, komut in (("11-dosyalar", "arristo-dosyalar"), ("12-guncelleme", "arristo-guncelleme"),
                       ("13-kurucu", "arristo-kurucu"), ("14-araclar", "arristo-araclar")):
         m.ac(komut, ad)

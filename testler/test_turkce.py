@@ -117,6 +117,8 @@ class Calistirma(unittest.TestCase):
         self.assertEqual(a.degerlendir(wol, ac, 0, "Wake-on-LAN has been enabled.", "enable"), (True, ""))
         self.assertIn("Kablolu ağ", a.degerlendir(wol, ac, 0, "No active Ethernet interface found.", "disable")[1])
         self.assertFalse(a.degerlendir(wol, ac, 0, "", "disable")[0])
+        self.assertFalse(a.degerlendir(wol, ac, 1, "a password is required", "enable")[0])
+        self.assertFalse(a.degerlendir(wol, ac, 0, "", a.YARIM)[0])
         self.assertEqual(a.degerlendir(wol, ac, 1, "sudo: a password is required", "disable"),
                          (False, "Yönetici izni verilmedi."))
         ses, s = self.arac("restart-pipewire")

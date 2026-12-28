@@ -81,6 +81,10 @@ degistir(
     ("ERROR: Timed out stopping Steam. Stopping script...", "Steam kapanmadı. Steam'i kendin kapatıp tekrar dene."),
     ("ERROR: code=${err}; This is strange...", "Steam yeniden başlatılamadı (kod ${err}). Biraz sonra tekrar dene."),
 )
+degistir(
+    "usr/libexec/bazzite-hardware-setup",
+    ("Preparing System - Please wait, this may take a while", "Bilgisayarın hazırlanıyor, bu biraz sürebilir"),
+)
 # Yalnız NVIDIA sürümünde var
 degistir(
     "usr/libexec/ublue-nvidia-flatpak-runtime-notify",
@@ -99,6 +103,9 @@ degistir(
 degistir(
     UBLUE + "just/88-bazzite-webapps.just",
     ("notify-send --app-name=Bazzite", "notify-send --app-name=Arristo"),
+    # Eklenemese de "eklendi" yazıyordu
+    ('steamos-add-to-steam "$script_path"\n            echo "Added VacuumTube',
+     'steamos-add-to-steam "$script_path" && echo "Added VacuumTube'),
     ('"Steam shortcut added"', '"Steam\'e eklendi"'),
     ('"$service_name is now available in your Steam library."', '"$service_name artık Steam kütüphanende."'),
 )

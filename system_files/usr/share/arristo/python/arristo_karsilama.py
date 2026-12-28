@@ -228,7 +228,8 @@ PROGRAMLAR = (
     Program("Alpaca", "com.jeffser.Alpaca", "Bilgisayarında çalışan yapay zeka; modelleri sonra kendin seçersin",
             "alpaca"),
     Program("ArtCraft Launcher", ARTCRAFT,
-            "Adobe benzeri açık kaynak tasarım programları. Erken aşamada, hata çıkabilir; arayüzü İngilizce",
+            "Adobe benzeri açık kaynak tasarım programları. Erken aşamada, arayüzü İngilizce. Mağaza dışından gelir; "
+            "bütün dosyalarına erişebilir ve bilgisayarında program çalıştırabilir",
             "artcraft", kaynak="artcraft"),
 )
 
@@ -415,7 +416,7 @@ def artcraft_indir(dizin, iptal=None, ilerle=None, ac=_ac):
             if ilerle and boy:
                 ilerle(min(inen / boy, 1))
     if ozet.hexdigest() != beklenen:
-        raise ak.Hata("İnen dosya doğrulanamadı, güvenlik için kurulmadı. Biraz sonra tekrar dene.")
+        raise ak.Hata("İnen dosya bozuk çıktı, kurulmadı. Biraz sonra tekrar dene.")
     return hedef, surum
 
 

@@ -309,7 +309,7 @@ class ArtCraft(Temel):
 
     def test_ozet_tutmazsa_kurulmaz(self):
         self.ozet = "1" * 64
-        with self.assertRaisesRegex(ak.Hata, "doğrulanamadı"):
+        with self.assertRaisesRegex(ak.Hata, "bozuk çıktı"):
             k.artcraft_indir(self.d, ac=self.ag)
 
     def test_ozet_yoksa_sayfaya_yonlendirir(self):

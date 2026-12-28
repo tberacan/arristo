@@ -8,6 +8,7 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import org.kde.coreaddons as KCoreAddons
 import org.kde.plasma.private.kicker as Kicker
+import "kod/dock.js" as Hesap
 
 FocusScope {
     id: menu
@@ -44,7 +45,7 @@ FocusScope {
         arama.forceActiveFocus();
     }
     Component.onCompleted: {
-        programlariBul();
+        kokModel.refresh();  // autoPopulate kapalı, liste kendiliğinden dolmaz
         hazirla();
     }
     Connections {
@@ -450,10 +451,14 @@ FocusScope {
             console.warn("org.arristo.dock: menü yüklenemedi: " + parca.errorString());
             return;
         }
-        parca.createObject(menu, { visualParent: oge }).goster([
+        const ogeler = [
             m.launcherPosition(adres) !== -1
                 ? { yazi: "Dock'tan kaldır", simge: "window-unpin", is: () => m.requestRemoveLauncher(adres) }
                 : { yazi: "Dock'ta tut", simge: "window-pin", is: () => m.requestAddLauncher(adres) }
-        ]);
+        ];
+        if (kok.cop && Hesap.kaldirKomutu(adres) !== "") {
+            ogeler.push({ yazi: "Programı kaldır…", simge: "edit-delete", is: () => { kok.cop.kaldir(adres); kok.expanded = false; } });
+        }
+        parca.createObject(menu, { visualParent: oge }).goster(ogeler);
     }
 }

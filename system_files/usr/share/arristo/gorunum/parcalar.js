@@ -161,4 +161,5 @@ var parcalar = {
     }
 };
 
-print("SONUC:" + parcalar[PARCA]());
+// Plasma panelleri henüz yüklemediyse sonraki oturumda yeniden dene
+print("SONUC:" + (panels().length === 0 ? "bekle" : parcalar[PARCA]()));

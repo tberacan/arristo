@@ -127,6 +127,8 @@ var islemler = {
                     kalkan++;
                 }
             }
+            // Dock zeminini kendi çizer. Bu, başlatıcının arkasındaki yazıların görünmesini önler.
+            panel.opacity = "opaque";
             if (yer >= 0) {
                 d[i].parca.index = yer;
                 // Kullanıcının seçtiği yüksekliğe dokunma, yalnızca bizim eski ölçümüzü değiştir
@@ -164,6 +166,9 @@ var islemler = {
                 panel.addWidget(COP).index = yer;
             }
             yeni.remove();
+            if (panel.opacity === "opaque") {
+                panel.opacity = "adaptive";
+            }
             if (panel.height === 56) {
                 panel.height = Math.round(gridUnit * 3);
             }
@@ -172,4 +177,5 @@ var islemler = {
     }
 };
 
-print("SONUC:" + JSON.stringify(islemler[ISLEM]()));
+// Plasma adını panelleri yüklemeden önce alır. O anki boş listeden sonuç çıkarılmaz.
+print("SONUC:" + JSON.stringify(panels().length === 0 && !VERI.zorla ? { durum: "bekle" } : islemler[ISLEM]()));

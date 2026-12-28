@@ -143,7 +143,10 @@ ListeModeli { property bool autoPopulate; property var appletInterface; property
     property var hepsi: ListeModeli { ad: "program"; description: "KICKER_ALL_MODEL"; ogeler: [["Ayarlar", "preferences-system"], ["Discord", "discord"], ["Dosya Yöneticisi", "org.kde.dolphin"], ["Dosyalar", "system-file-manager"],
         ["Ekran Görüntüsü", "spectacle"], ["Firefox", "web-browser"], ["Fotoğraflar", "gwenview"], ["Hesap Makinesi", "accessories-calculator"], ["LibreOffice Writer", "libreoffice"], ["Lutris", "lutris"], ["Mağaza", "system-software-install"],
         ["Metin Düzenleyici", "kate"], ["Müzik", "multimedia-audio-player"], ["OBS Studio", "obs"], ["Posta", "internet-mail"], ["Steam", "applications-games"], ["Takvim", "office-calendar"], ["Terminal", "konsole"]] }
-    function modelForRow(i) { return hepsi; } }""",
+    // Gerçeği gibi: autoPopulate kapalıysa refresh() çağrılana kadar boştur
+    property bool dolu: autoPopulate
+    function refresh() { dolu = true; refreshed(); }
+    function modelForRow(i) { return dolu ? hepsi : null; } }""",
         "RunnerModel": """import QtQuick
 QtObject { id: r; property var appletInterface; property bool mergeResults; property string query; property bool querying: false
     property int count: 1

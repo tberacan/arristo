@@ -155,13 +155,13 @@ Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez. `[~]`
 
 ### Aşama 4: Programlar ve ilk açılış
 
-- [ ] Flathub programlarının otomatik kurulumu
+- [~] Flathub programlarının otomatik kurulumu
 - [~] Mağaza: dock'ta, Türkçe, tek düğmeyle kurulum
 - [~] Sürükle bırak kurulum penceresi (Flatpak, AppImage, .exe)
 - [~] Güncelleme penceresi: tek düğme, terminalsiz (Bera'nın öncelikli isteği)
 - [~] Terminal açılırsa bile Ctrl+C / Ctrl+V her yerdeki gibi çalışsın
 - [ ] Sanal makinede Windows ile ortak pano sorunsuz çalışsın
-- [ ] Karşılama ekranı
+- [~] Karşılama ekranı
 - [ ] Proton'un tüm oyunlarda açık gelmesi
 
 **Bitti sayılır:** Temiz kurulumdan sonra bütün programlar terminale dokunmadan yerinde.
@@ -200,12 +200,31 @@ Hepsi sadece fareyle yapılacak:
 
 **Bitti sayılır:** Linux bilmeyen biri tek başına kurup bir oyun açabildi.
 
-### Sıradaki faz için notlar
+### Faz 2: Masaüstü bizim olsun
 
-- [ ] Kendi başlatıcımız ve dock büyütme efekti (KDE parçasının kendi kopyamız gerekiyor)
-- [ ] Dosya simgesinde renkli nokta (C++ eklentisi)
-- [ ] Mod açıkken kullanıcının değiştirdiği duvar kağıdı, renk ve simge korunsun
-- [ ] Geri dönüşten sonra gece güncellemesi aynı bozuk sürümü yeniden kurmasın
-- [ ] Araçlar penceresi tamamen Türkçe olunca menüye gelsin
+`[~]`: yazıldı ve otomatik ekran testinde görüldü, Bera'nın bilgisayarında henüz denenmedi.
+
+- [~] Kendi başlatıcımız ve Mac gibi büyüyen dock (`org.arristo.dock`)
+- [~] Dosya simgesinde renkli nokta (C++ eklentisi)
+- [~] Karşılama ekranı ve programların kurulumu (ArtCraft isteğe bağlı, izinleri kartında yazar)
+- [~] Araçlar penceresi Türkçe
+- [~] Mod açıkken kullanıcının değiştirdiği duvar kağıdı, renk ve simge korunsun
+- [~] Geri dönüşten sonra gece güncellemesi aynı bozuk sürümü yeniden kurmasın
+- [~] Sağ tık > Programı kaldır
+
+### Faz 3: Açılış (Bera'nın isteği)
+
+- [ ] Kurulum ve açılış daha hızlı olsun. Önce ölç: testte ilk açılışta donanım hazırlığı ve bir yeniden başlatma yaklaşık 75 saniye sürüyor, sonraki açılış masaüstüne kadar yaklaşık 20 saniye
+- [ ] Kurulumda, açılış menüsünde ve açılışta sadece Arristo logosu ve adı görünsün, temel dağıtımın adı geçmesin ("Bazzite tabanlıdır" yalnız Hakkında'da kalır)
+- [ ] Açılışta ve kapanışta kısa, özgün bir ses. PS5 hissi versin ama onun sesi kopyalanmasın. Sneak modunda çalmaz
+
+### Sonrası için notlar
+
 - [ ] Programı Çöp Kutusu'na sürükleyerek kaldırma
+- [ ] Eski dock'a dönen kullanıcı için "yeni dock'a geç" düğmesi
 - [ ] Sneak'te kamerayı gerçekten kapatma
+- [ ] Yeni ISO ve NVIDIA sürümü
+
+### Otomatik ekran testi
+
+`test/` ile başlayan bir dala yollanan kod GitHub'da derlenir, sanal makinede açılır, fareyle gezilir. Görüntüler `ekran-sonuc` dalına yazılır. Adımlar: `testler/ekran/adimlar.py`. Yayınlamadan önce bu görüntülere bakılır.

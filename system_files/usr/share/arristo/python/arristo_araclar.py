@@ -53,6 +53,16 @@ class Izin:
     dugme: str = "Çalıştır"
 
 
+def _iki_kosul(program, cekirdek, var, yok):
+    """Hem program hem çekirdek ayarı aranır. Yalnız biri varsa kurulum yarım kalmıştır: iki düğme de açık kalır."""
+    return (f"n=0; {program} >/dev/null 2>&1 && n=1; rpm-ostree kargs 2>/dev/null | tr ' ' '\\n' | grep -qxF '{cekirdek}' "
+            f"&& n=$((n+2)); case $n in 3) echo {var};; 0) echo {yok};; *) echo {YARIM};; esac")
+
+
+YARIM = "yarim"
+# Sırada bir güncelleme değil de dönülecek eski sürüm varsa silme: geri dönüş kaybolur
+IPTAL = ("if rpm-ostree status --json | jq -e '.deployments[0] | .booted or .staged' >/dev/null; "
+         "then rpm-ostree cleanup -p; else echo GERI-SIRADA; exit 1; fi")
 ACKAPA = {"enable": "", "disable": ""}
 MEDYA = Izin("medya", kosul="steam-kurulu", dugme="Steam'e ekle", sonra="steam",
              basari=r"Added .* to Steam successfully")
@@ -62,12 +72,12 @@ IZINLI = {
     "update-bazzite": Izin("yonet", komut="arristo-guncelleme", dugme="Güncelleme penceresini aç"),
     "hide-grub": Izin("yonet", {"hide": "", "unhide": "", "show": ""}, basari=r"GRUB menu is now set"),
     "regenerate-grub": Izin("yonet", onay="Açılış menüsü yeniden hazırlanır. Bu bir iki dakika sürebilir, "
-                            "bitmeden bilgisayarı kapatma.", basari=r"(?m)^done$", sonra="bilgisayar"),
+                            "bitmeden bilgisayarı kapatma.", sonra="bilgisayar"),
     "Reboot to UEFI": Izin("yonet", onay="Bilgisayar hemen yeniden başlar ve BIOS/UEFI ayarları açılır. "
                            "Açık işlerini kaydet.", komut="systemctl reboot --firmware-setup",
                            dugme="Yeniden başlat ve aç"),
     "cancel-pending-deployment": Izin("yonet", onay="Yeniden başlatınca kurulacak olan güncelleme silinir. "
-                                      "Şu an kullandığın sürüm değişmez.", komut="rpm-ostree cleanup -p",
+                                      "Şu an kullandığın sürüm değişmez.", komut=IPTAL,
                                       dugme="İptal et"),
     "reset-bazzite": Izin("yonet", onay="Sisteme sonradan eklenen paketler kaldırılır. Dosyaların, oyunların ve "
                           "Mağaza'dan kurduğun programlar kalır.", komut="rpm-ostree reset", dugme="Paketleri kaldır",
@@ -108,7 +118,7 @@ IZINLI = {
         "virt-on": "Sanal makine programı (virt-manager) indirilir ve çekirdek ayarı değişir.",
         "virt-off": "Sanal makine programı kaldırılır. Oluşturduğun sanal makinelerin diskleri silinmez."},
         sonra="bilgisayar",
-        durum="flatpak info --system org.virt_manager.virt-manager >/dev/null 2>&1 && echo virt-on || echo virt-off"),
+        durum=_iki_kosul("flatpak info --system org.virt_manager.virt-manager", "kvm.ignore_msrs=1", "virt-on", "virt-off")),
     # Program kur
     "sunshine": Izin("program", {
         "enable": "", "portal": "", "uninstall": "Sunshine ve bütün ayarları silinir."},
@@ -116,7 +126,9 @@ IZINLI = {
     "lsfg-vk v2": Izin("program", {"install": "Kare üretme için Steam'de satılan Lossless Scaling programına sahip olman "
                                    "gerekir.", "uninstall": ""}),
     "opentabletdriver": Izin("program", {"install": "Sürücü indirilir ve çekirdek ayarı değişir.", "uninstall": ""},
-                             sonra="bilgisayar"),
+                             sonra="bilgisayar",
+                             durum=_iki_kosul("flatpak info net.opentabletdriver.OpenTabletDriver",
+                                              "modprobe.blacklist=hid_uclogic", "install", "uninstall")),
     "waydroid": Izin("program", {
         "init": "Android sistemi indirilir. Yaklaşık 1 GB'tır, internet hızına göre uzun sürebilir.",
         "reset": "Waydroid'deki bütün Android uygulamaları ve içlerindeki veriler silinir. Geri alınamaz."},
@@ -133,6 +145,7 @@ SONRA = {
 }
 
 HATALAR = (  # çıktıdaki iz -> kullanıcıya söylenecek
+    (r"GERI-SIRADA", "Bekleyen bir güncelleme yok. Yeniden başlatınca önceki sürüme dönülecek, o sürüm silinmedi."),
     (r"No active Ethernet interface", "Kablolu ağ bağlantısı bulunamadı. Ağ kablosunu takıp tekrar dene."),
     (r"a (?:password|terminal) is required|parola gerek|incorrect password|yanlış parola|askpass|not authorized"
      r"|authentication (?:failed|is required)|request dismissed", "Yönetici izni verilmedi."),
@@ -323,8 +336,8 @@ def degerlendir(arac, secenek, kod, cikti, durum=""):
     izin = arac.izin
     bilinen = {s.kimlik for s in arac.secenekler}
     if secenek.kimlik and durum and izin.durum_hemen and secenek.kimlik in DURUM_ADLARI:
-        # En güveniliri gerçek durum: Bazzite'ın bazı araçları hata olsa da 0 döndürüyor
-        tamam = durum == secenek.kimlik or (durum not in bilinen and kod == 0)
+        # Bazzite'ın bazı araçları hata olsa da 0 döndürüyor, bu yüzden gerçek durum da tutmalı
+        tamam = kod == 0 and (durum == secenek.kimlik or durum not in (*bilinen, YARIM))
     elif izin.basari:
         tamam = bool(re.search(izin.basari, cikti))
     else:
