@@ -118,7 +118,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 
 ## BÖLÜM 2: YOL HARİTASI
 
-Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez.
+Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez. `[~]`: yazıldı, gerçek sistemde henüz denenmedi.
 
 ### Aşama 0: Hazırlık
 
@@ -156,10 +156,10 @@ Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez.
 ### Aşama 4: Programlar ve ilk açılış
 
 - [ ] Flathub programlarının otomatik kurulumu
-- [ ] Mağaza: dock'ta, Türkçe, tek düğmeyle kurulum
-- [ ] Sürükle bırak kurulum penceresi (Flatpak, AppImage, .exe)
-- [ ] Güncelleme penceresi: tek düğme, terminalsiz (Bera'nın öncelikli isteği)
-- [ ] Terminal açılırsa bile Ctrl+C / Ctrl+V her yerdeki gibi çalışsın
+- [~] Mağaza: dock'ta, Türkçe, tek düğmeyle kurulum
+- [~] Sürükle bırak kurulum penceresi (Flatpak, AppImage, .exe)
+- [~] Güncelleme penceresi: tek düğme, terminalsiz (Bera'nın öncelikli isteği)
+- [~] Terminal açılırsa bile Ctrl+C / Ctrl+V her yerdeki gibi çalışsın
 - [ ] Sanal makinede Windows ile ortak pano sorunsuz çalışsın
 - [ ] Karşılama ekranı
 - [ ] Proton'un tüm oyunlarda açık gelmesi
@@ -199,3 +199,13 @@ Hepsi sadece fareyle yapılacak:
 - [ ] Lisans ve isim/marka kontrolü
 
 **Bitti sayılır:** Linux bilmeyen biri tek başına kurup bir oyun açabildi.
+
+### Sıradaki faz için notlar
+
+- [ ] Kendi başlatıcımız ve dock büyütme efekti (KDE parçasının kendi kopyamız gerekiyor)
+- [ ] Dosya simgesinde renkli nokta (C++ eklentisi)
+- [ ] Mod açıkken kullanıcının değiştirdiği duvar kağıdı, renk ve simge korunsun
+- [ ] Geri dönüşten sonra gece güncellemesi aynı bozuk sürümü yeniden kurmasın
+- [ ] Araçlar penceresi tamamen Türkçe olunca menüye gelsin
+- [ ] Programı Çöp Kutusu'na sürükleyerek kaldırma
+- [ ] Sneak'te kamerayı gerçekten kapatma

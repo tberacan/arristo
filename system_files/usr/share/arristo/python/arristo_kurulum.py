@@ -8,6 +8,7 @@ Güvenlik ilkeleri:
 import contextlib
 import dataclasses
 import datetime
+import hashlib
 import fcntl
 import gzip
 import json
@@ -272,11 +273,24 @@ def _tani(d, bas, boyut):
         if oyun := _onekten_bul(CALISMAZ, d.ad):
             d.tur = "baska"
             raise Hata(f"{oyun} burada çalışmaz, çünkü hile koruması Linux'ta açılmasına izin vermiyor.")
-        d.kaynak_kimlik = slug(d.ad)
+        # "setup.exe" gibi adlar her programda aynı. Yalnız adla eşleştirirsek ikinci oyun
+        # birincinin klasörüne kurulur. O yüzden yalnız birebir aynı dosya "aynı program" sayılır.
+        d.kaynak_kimlik = f"{slug(d.ad)}-{_icerik_ozeti(d.yol, boyut)}"
         _exe_simgesi(d)
     else:
         d.tur = "baska"
         _digerleri(d, bas, ad)
+
+
+def _icerik_ozeti(yol, boyut):
+    """Dosyanın başı, sonu ve boyutundan kısa bir özet. Büyük kurulumlarda da hızlıdır."""
+    ozet = hashlib.sha256(str(boyut).encode())
+    with open(yol, "rb") as f:
+        ozet.update(f.read(1 << 20))
+        if boyut > 1 << 20:
+            f.seek(-(1 << 20), os.SEEK_END)
+            ozet.update(f.read())
+    return ozet.hexdigest()[:16]
 
 
 def _digerleri(d, bas, ad):

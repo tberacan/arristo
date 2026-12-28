@@ -91,6 +91,7 @@ gizle bbrew.desktop
 gizle vim.desktop
 gizle fish.desktop
 gizle htop.desktop
+gizle btop.desktop
 gizle yad-settings.desktop
 
 ### Sağ tık > Yeni oluştur
@@ -135,7 +136,9 @@ portal_ceviri_okur() {
 }
 
 turkce_ad "$PORTAL" "Araçlar" "Sistem araçları" "Ek programlar, sistem ayarları ve sorun giderme"
-if bazzite_gecisini_cikar && portal_ceviri_okur; then
+# İçindeki ipucu pencereleri hâlâ İngilizce ve kendi güncelleme penceremizle çakışıyor.
+# Onlar da Türkçe olana kadar menüde görünmez: ARACLAR_ACIK=1 açar.
+if bazzite_gecisini_cikar && portal_ceviri_okur && [[ "${ARACLAR_ACIK:-0}" == 1 ]]; then
     echo "Araçlar menüde görünecek"
     portal_dosyasi="${UYG}/${PORTAL}"
     [[ ! -f "$portal_dosyasi" ]] || anahtar_yaz "$portal_dosyasi" NoDisplay false

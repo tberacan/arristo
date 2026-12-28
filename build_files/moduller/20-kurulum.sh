@@ -45,6 +45,19 @@ if not eklendi:
 yol.parent.mkdir(parents=True, exist_ok=True)
 yol.write_text("\n".join(sonuc) + "\n")
 PY
+# AppImage "çalıştırılabilir dosya" sayıldığı için KDE bizim pencereyi atlayıp dosyayı doğrudan
+# çalıştırmak istiyor. Bu bağı kaldırınca çift tıklama Program Kur'a gelir.
+python3 - /usr/share/mime/packages/freedesktop.org.xml <<'PY'
+import pathlib, re, sys
+yol = pathlib.Path(sys.argv[1])
+s = yol.read_text()
+for tur in ("application/vnd.appimage", "application/x-iso9660-appimage"):
+    def ayikla(m):
+        return re.sub(r'\s*<sub-class-of type="application/x-executable"\s*/>', "", m.group(0))
+    s, n = re.subn(rf'<mime-type type="{re.escape(tur)}">.*?</mime-type>', ayikla, s, flags=re.S)
+    print(f"{tur}: {n} tanım")
+yol.write_text(s)
+PY
 update-mime-database /usr/share/mime
 update-desktop-database /usr/share/applications
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true

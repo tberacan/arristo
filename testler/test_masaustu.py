@@ -334,11 +334,11 @@ class Modul(unittest.TestCase):
     def yaz(self, ad, icerik):
         (self.kok / "usr/share/applications" / ad).write_text(icerik)
 
-    def calistir(self, portal=None):
+    def calistir(self, portal=None, acik="0"):
         (self.kok / "usr/bin").mkdir(exist_ok=True)
         if portal is not None:
             (self.kok / "usr/bin/yafti_gtk.py").write_text(portal)
-        s = subprocess.run(["bash", str(MODUL)], env={**os.environ, "KOK": str(self.kok)}, capture_output=True, text=True)
+        s = subprocess.run(["bash", str(MODUL)], env={**os.environ, "KOK": str(self.kok), "ARACLAR_ACIK": acik}, capture_output=True, text=True)
         self.assertEqual(s.returncode, 0, s.stderr)
         return s.stdout
 
@@ -355,7 +355,7 @@ class Modul(unittest.TestCase):
         self.assertFalse((self.kok / "etc/skel/.config/autostart/bazzite-portal.desktop").exists())
 
     def test_portal_ceviri_okuyorsa_gorunur(self):
-        cikti = self.calistir("YOL = '/usr/share/yafti/locale'")
+        cikti = self.calistir("YOL = '/usr/share/yafti/locale'", acik="1")
         self.assertNotIn("çevrilmemiş", cikti)
         self.assertIn("NoDisplay=false", self.oku(self.PORTAL))
         self.assertIn("Name[tr]=Araçlar", self.oku(self.PORTAL))

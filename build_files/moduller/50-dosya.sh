@@ -14,10 +14,6 @@ chmod 0644 "${UYGULAMALAR}/org.arristo.Dosyalar.desktop" /etc/xdg/autostart/arri
     /usr/share/arristo/python/arristo_dosya.py
 chown root:root "${MENU}"
 
-# Menüde "Dolphin" yerine Türkçe ad. Program silinmez, klasörleri hâlâ o açar.
-DOLPHIN="${UYGULAMALAR}/org.kde.dolphin.desktop"
-sed -i '/^Name\[tr\]=/d' "${DOLPHIN}"
-sed -i '0,/^Name=/s||Name[tr]=Klasörler\nName=|' "${DOLPHIN}"
 
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 gtk-update-icon-cache -f /usr/share/icons/Arristo || true

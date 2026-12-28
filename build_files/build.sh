@@ -90,3 +90,11 @@ for w in appmenu panelspacer digitalclock systemtray kickoff icontasks trash; do
     bulunan="$(find /usr/share/plasma/plasmoids /usr/lib64/qt6/plugins/plasma/applets -maxdepth 1 -name "*plasma*.${w}*" 2>/dev/null || true)"
     [[ -n "${bulunan}" ]] || echo "UYARI: ${w} parçası bulunamadı"
 done
+
+### Paket listesi: dnf5 her çalıştığında rpm-ostree'nin kopyası yeniden bağlanmalı
+# Kaynak: bazzite/build_files/cleanup.sh
+for f in rpmdb.sqlite rpmdb.sqlite-shm rpmdb.sqlite-wal; do
+    if [[ -f "/usr/share/rpm/${f}" && -f "/usr/lib/sysimage/rpm-ostree-base-db/${f}" ]]; then
+        ln -f "/usr/share/rpm/${f}" "/usr/lib/sysimage/rpm-ostree-base-db/${f}"
+    fi
+done
