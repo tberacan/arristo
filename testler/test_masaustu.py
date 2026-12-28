@@ -312,8 +312,10 @@ class AraclarCevirisi(unittest.TestCase):
 
     def test_fazla_kimlik_yok(self):
         isler = {i["id"]: {s["id"] for s in i.get("options", [])} for e in self.kaynak["screens"] for i in e["actions"]}
-        self.assertEqual(set(self.tr["actions"]) - set(isler), set())
-        for kimlik, t in self.tr["actions"].items():
+        # "arristo-" ile başlayanlar kendi araçlarımız, Bazzite'ın listesinde olmaz
+        cevrilen = {k: t for k, t in self.tr["actions"].items() if not k.startswith("arristo-")}
+        self.assertEqual(set(cevrilen) - set(isler), set())
+        for kimlik, t in cevrilen.items():
             self.assertEqual(set(t.get("options", {})) - isler[kimlik], set(), kimlik)
 
 
