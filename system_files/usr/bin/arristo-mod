@@ -507,7 +507,8 @@ for (var i = 0; i < kaplar.length; i++) {
             p[j].writeConfig("mod", mod);
             p[j].reloadConfig();
         } else {
-            var simdi = String(p[j].readConfig("icon", ""));
+            // Dock varsayılan logoyu yazmaz, boş dönmesi "arristo" demektir
+            var simdi = String(p[j].readConfig("icon", p[j].type === "org.arristo.dock" ? "arristo" : ""));
             if (bizim.indexOf(simdi) >= 0 && simdi !== logo) {
                 p[j].writeConfig("icon", logo);
                 p[j].reloadConfig();

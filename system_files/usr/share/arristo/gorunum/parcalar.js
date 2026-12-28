@@ -32,12 +32,16 @@ function panelVar(tur) {
     return false;
 }
 
+// Sabit programların durduğu parça: bizim dock, yoksa Plasma'nınki. İkisi de "launchers" kullanır.
 function dockGorevleri() {
     var hepsi = panels();
-    for (var i = 0; i < hepsi.length; i++) {
-        var bulunan = hepsi[i].widgets("org.kde.plasma.icontasks");
-        if (bulunan.length > 0) {
-            return bulunan[0];
+    var turler = ["org.arristo.dock", "org.kde.plasma.icontasks"];
+    for (var t = 0; t < turler.length; t++) {
+        for (var i = 0; i < hepsi.length; i++) {
+            var bulunan = hepsi[i].widgets(turler[t]);
+            if (bulunan.length > 0) {
+                return bulunan[0];
+            }
         }
     }
     return null;

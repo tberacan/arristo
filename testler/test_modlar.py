@@ -484,7 +484,8 @@ var m1 = new Kap(1, "folder", {}); m1.wallpaperPlugin = "org.kde.image"; m1.ayar
 var m2 = new Kap(2, "folder", {}); m2.wallpaperPlugin = "org.kde.slideshow"; m2.ayar[W] = {Image: "file:///c.jpg"};
 var ust = new Kap(3, "panel", {}), dock = new Kap(4, "panel", {});
 ust.parcalar = [new Kap(5, "org.arristo.modlar", {}), new Kap(6, "org.kde.plasma.systemtray", {})];
-dock.parcalar = [new Kap(7, "org.kde.plasma.kickoff", {General: {icon: "arristo"}}), new Kap(8, "org.kde.plasma.icon", {General: {icon: "steam"}})];
+dock.parcalar = [new Kap(7, "org.kde.plasma.kickoff", {General: {icon: "arristo"}}), new Kap(8, "org.kde.plasma.icon", {General: {icon: "steam"}}),
+    new Kap(9, "org.arristo.dock", {}), new Kap(10, "org.arristo.dock", {General: {icon: "benim-simgem"}})];
 var cikti = [];
 function desktops() { return [m1, m2]; } function panels() { return [ust, dock]; } function print(x) { cikti.push(x); }
 """
@@ -500,11 +501,11 @@ function desktops() { return [m1, m2]; } function panels() { return [ust, dock];
                + f"eval({json.dumps(ad['PANEL_BETIGI'] % ('arristo-eco', 'eco'))});\n"
                + "console.log(JSON.stringify([m1.ayar[W].Image, m1.wallpaperPlugin, m2.wallpaperPlugin, m2.ayar[W].Image,"
                + " ust.parcalar[0].ayar.General.mod, ust.parcalar[0].yenilendi, dock.parcalar[0].ayar.General.icon,"
-               + " dock.parcalar[1].ayar.General.icon]));")
+               + " dock.parcalar[1].ayar.General.icon, dock.parcalar[2].ayar.General.icon, dock.parcalar[3].ayar.General.icon]));")
         s = subprocess.run(["node", "-e", kod], capture_output=True, text=True, timeout=30)
         self.assertEqual(s.returncode, 0, s.stderr)
         self.assertEqual(json.loads(s.stdout), ["file:///a'\"b.jpg", "org.kde.image", "org.kde.slideshow", "file:///c.jpg",
-                                                "eco", 1, "arristo-eco", "steam"])
+                                                "eco", 1, "arristo-eco", "steam", "arristo-eco", "benim-simgem"])
 
 
 class Varliklar(unittest.TestCase):

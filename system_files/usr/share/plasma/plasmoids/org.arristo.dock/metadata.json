@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Arristo" } ],
+        "Category": "Windows and Tasks",
+        "Description": "Başlatıcı, programlar ve çöp kutusu. Simgeler farenin altında büyür.",
+        "EnabledByDefault": true,
+        "Icon": "arristo",
+        "Id": "org.arristo.dock",
+        "License": "GPL-3.0-or-later",
+        "Name": "Arristo Dock",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu",
+        "org.kde.plasma.multitasking"
+    ]
+}

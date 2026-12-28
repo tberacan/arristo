@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <!-- Adı ve biçimi icontasks ile aynı: parcalar.js ve geri dönüş ikisini de okuyabilsin -->
+        <entry name="launchers" type="StringList">
+            <default>applications:io.github.kolunmi.Bazaar.desktop,applications:org.arristo.Dosyalar.desktop,applications:org.mozilla.firefox.desktop,applications:steam.desktop</default>
+        </entry>
+        <!-- Başlatıcının logosu, arristo-mod mod değişince buraya yazar -->
+        <entry name="icon" type="String">
+            <default>arristo</default>
+        </entry>
+        <!-- Farenin altındaki simge kaç piksel büyür, 0 kapatır -->
+        <entry name="buyume" type="Int">
+            <default>34</default>
+            <min>0</min>
+            <max>60</max>
+        </entry>
+        <!-- arristo-dock "yokla"ya yazar, çalışan dock "yanit"a aynısını yazar -->
+        <entry name="yokla" type="String">
+            <default></default>
+        </entry>
+        <entry name="yanit" type="String">
+            <default></default>
+        </entry>
+    </group>
+</kcfg>

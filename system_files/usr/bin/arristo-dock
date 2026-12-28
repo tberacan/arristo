@@ -1,0 +1,175 @@
+#!/usr/bin/python3
+"""Arristo dock'una geçer ya da eski dock'a döner.
+
+    arristo-dock yeni      Arristo dock'una geç
+    arristo-dock eski      Plasma'nın kendi dock'una dön
+    arristo-dock ilk       bir kerelik otomatik geçiş (oturum açılışında arristo-gorunum çağırır)
+    arristo-dock denetle   güncellemeden sonra dock açılıyor mu diye bak, açılmıyorsa eskisine dön
+
+Yeni dock çalıştığını kanıtlamadan eskisi kaldırılmaz: ona bir soru yazılır, çalışıyorsa
+aynı değeri geri yazar. Sabit programlar iki yönde de sırasıyla taşınır.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import zlib
+from pathlib import Path
+
+AYAR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "arristo"
+SISTEM = Path(os.environ.get("ARRISTO_SISTEM", "/usr/share"))
+BETIK = SISTEM / "arristo/gorunum/dock-gecis.js"
+PARCA = SISTEM / "plasma/plasmoids/org.arristo.dock"
+OS_RELEASE = Path(os.environ.get("ARRISTO_OS_RELEASE", "/usr/lib/os-release"))
+SECIM = AYAR / "dock-secim"        # kullanıcı bilerek "eski" dediyse
+SORUNLU = AYAR / "dock-sorunlu"    # dock'un açılamadığı sürüm
+DENETIM = AYAR / "dock-denetim"    # en son çalıştığı görülen sürüm
+SURE = float(os.environ.get("ARRISTO_DOCK_SURE", 45))
+VARSAYILAN = ["applications:io.github.kolunmi.Bazaar.desktop", "applications:org.arristo.Dosyalar.desktop", "applications:steam.desktop"]
+
+
+class Hata(Exception):
+    pass
+
+
+def plasma(islem, **veri):
+    kod = f"var ISLEM = {json.dumps(islem)}, VERI = {json.dumps(veri)};\n" + BETIK.read_text(encoding="utf-8")
+    try:
+        s = subprocess.run(["busctl", "--user", "--json=short", "--timeout=20", "call", "org.kde.plasmashell", "/PlasmaShell",
+                            "org.kde.PlasmaShell", "evaluateScript", "s", kod], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as h:
+        raise Hata(f"Plasma'ya ulaşılamadı: {h}") from h
+    if s.returncode:
+        raise Hata(f"{islem}: {s.stderr.strip()}")
+    try:
+        cikti = json.loads(s.stdout)["data"][0]
+        return json.loads(cikti.split("SONUC:", 1)[1].splitlines()[0])
+    except (ValueError, KeyError, IndexError, TypeError) as h:
+        raise Hata(f"{islem}: beklenmeyen yanıt: {s.stdout[:300]}") from h
+
+
+def surum():
+    """İmaj veya dock değişince değişir."""
+    ozet = 0
+    for f in (OS_RELEASE, *sorted(p for p in PARCA.rglob("*") if p.is_file())):
+        try:
+            ozet = zlib.crc32(f.read_bytes(), ozet)
+        except OSError:
+            pass
+    return f"{ozet:08x}"
+
+
+def oku(dosya):
+    try:
+        return dosya.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def yaz(dosya, metin):
+    AYAR.mkdir(parents=True, exist_ok=True)
+    dosya.write_text(metin + "\n", encoding="utf-8")
+
+
+def calisiyor_mu():
+    """True: yanıt verdi. False: süresinde vermedi. None: ortada dock yok."""
+    soru = f"{os.getpid()}-{time.time_ns()}"
+    if not plasma("yokla", soru=soru)["adet"]:
+        return None
+    son = time.monotonic() + SURE
+    while True:
+        time.sleep(min(1, SURE / 5))
+        y = plasma("yanit", soru=soru)
+        if not y["adet"]:
+            return None
+        if y["tamam"] == y["adet"]:
+            return True
+        if time.monotonic() > son:
+            return False
+
+
+def haber_ver(yazi):
+    try:
+        subprocess.run(["notify-send", "--app-name=Arristo", "--icon=arristo", "Dock", yazi], timeout=10, check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def geri_don():
+    print("arristo-dock: yeni dock yanıt vermedi, eskisine dönülüyor", file=sys.stderr)
+    plasma("geri", varsayilan=VARSAYILAN)
+    yaz(SORUNLU, surum())
+    haber_ver("Yeni dock bu sürümde açılamadı, eskisine dönüldü. Programların yerinde duruyor.")
+
+
+def yeni(zorla):
+    durum = plasma("ekle", zorla=zorla)["durum"]
+    if durum == "yok":
+        return 0  # kullanıcının kendi düzeni var
+    if durum == "eklenemedi":
+        raise Hata("dock panele eklenemedi")
+    if not calisiyor_mu():
+        geri_don()
+        return 1
+    plasma("tamamla")
+    SORUNLU.unlink(missing_ok=True)
+    SECIM.unlink(missing_ok=True)
+    yaz(DENETIM, surum())
+    return 0
+
+
+def ilk():
+    if oku(SECIM) == "eski":
+        return 0
+    if oku(SORUNLU) == surum():
+        return 1  # bu sürümde denendi, açılmadı; güncelleme gelince yeniden denenir
+    return yeni(zorla=False)
+
+
+def denetle():
+    if oku(SECIM) == "eski":
+        return 0
+    simdi = surum()
+    if oku(SORUNLU):
+        return 0 if oku(SORUNLU) == simdi else yeni(zorla=False)
+    if oku(DENETIM) == simdi:
+        return 0
+    for _ in range(60):
+        try:
+            sonuc = calisiyor_mu()
+            break
+        except Hata:
+            time.sleep(min(1, SURE / 5))  # Plasma henüz açılmadı
+    else:
+        return 1
+    if sonuc is False:
+        geri_don()
+        return 1
+    yaz(DENETIM, simdi)
+    return 0
+
+
+def main(arg):
+    komut = arg[0] if len(arg) == 1 else ""
+    try:
+        if komut == "yeni":
+            return yeni(zorla=True)
+        if komut == "eski":
+            plasma("geri", varsayilan=VARSAYILAN)
+            yaz(SECIM, "eski")
+            return 0
+        if komut == "ilk":
+            return ilk()
+        if komut == "denetle":
+            return denetle()
+    except (Hata, OSError) as h:
+        print(f"arristo-dock: {h}", file=sys.stderr)
+        return 1
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
