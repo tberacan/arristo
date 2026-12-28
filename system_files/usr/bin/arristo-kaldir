@@ -1,0 +1,153 @@
+#!/usr/bin/python3
+"""Bir programı onay alıp kaldırır.
+
+    arristo-kaldir <program>             onay penceresini açar
+    arristo-kaldir --sorgula <program>   pencere açmadan türünü yazar
+
+<program>: "x.desktop", "applications:x.desktop", tam yol ya da file:// adresi.
+Yazılan tür: flatpak-system, flatpak-user, arristo (kaldırılabilir);
+steam, kisayol, sistem, yok (kaldırılamaz).
+Çıkış kodu: 0 kaldırıldı ya da kaldırılabilir, 1 hata, 2 yanlış kullanım,
+3 kaldırılamaz, 4 kullanıcı vazgeçti.
+"""
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, "/usr/share/arristo/python")
+import arristo_kaldir as akl  # noqa: E402
+
+KALDIRILDI, HATA, KULLANIM, OLMAZ, VAZGECTI = range(5)
+
+
+def pencereyi_ac(program):
+    from arristo_ortak import Adw, Gtk, Uygulama
+    from gi.repository import Gio, GLib
+
+    class Kaldir(Uygulama):
+        def __init__(self):
+            # Aynı anda iki ayrı program için açılabilsin
+            super().__init__(application_id="org.arristo.Kaldir", flags=Gio.ApplicationFlags.NON_UNIQUE)
+            self.sonuc = VAZGECTI if program.kaldirilabilir else OLMAZ
+            self.mesgul = False
+
+        def pencere_ac(self):
+            Gtk.Window.set_default_icon_name("user-trash-full")
+            self.simge = Gtk.Image(pixel_size=72, margin_bottom=6)
+            if program.simge.startswith("/"):
+                self.simge.set_from_file(program.simge)
+            else:
+                self.simge.set_from_icon_name(program.simge or "application-x-executable")
+            self.baslik = self.yazi("buyuk-baslik")
+            self.metin = self.yazi("ikincil")
+            self.cubuk = Gtk.ProgressBar(margin_top=6, visible=False)
+            self.sol = Gtk.Button(hexpand=True)
+            self.sag = Gtk.Button(hexpand=True)
+            self.sag.add_css_class("destructive-action")
+            self.sol.connect("clicked", lambda _b: self.pencere.close())
+            self.sag.connect("clicked", lambda _b: self.sag_islev())
+            dugmeler = Gtk.Box(spacing=12, homogeneous=True, margin_top=12)
+            dugmeler.append(self.sol)
+            dugmeler.append(self.sag)
+            govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=4,
+                            margin_bottom=24, margin_start=28, margin_end=28)
+            for parca in (self.simge, self.baslik, self.metin, self.cubuk, dugmeler):
+                govde.append(parca)
+            cerceve = Adw.ToolbarView(content=govde)
+            cerceve.add_top_bar(Adw.HeaderBar(show_title=False))
+            self.pencere = Adw.ApplicationWindow(application=self, title="Programı kaldır", content=cerceve,
+                                                 default_width=420, resizable=False)
+            self.pencere.connect("close-request", lambda _p: self.mesgul)
+            if program.kaldirilabilir:
+                self.goster(f"{program.ad} kaldırılsın mı?", program.aciklama, "Vazgeç", "Kaldır", self.kaldir)
+            elif program.tur == "steam":
+                self.goster("Bu bir Steam oyunu", program.neden, "Vazgeç", "Steam'de kaldır", self.steam)
+                self.sag.remove_css_class("destructive-action")
+                self.sag.add_css_class("suggested-action")
+            else:
+                self.goster("Bu program kaldırılamaz", program.neden, "Tamam")
+            return self.pencere
+
+        @staticmethod
+        def yazi(sinif):
+            etiket = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=42)
+            etiket.add_css_class(sinif)
+            return etiket
+
+        def goster(self, baslik, metin, sol, sag=None, islev=None):
+            self.baslik.set_label(baslik)
+            self.metin.set_label(metin)
+            self.sol.set_label(sol)
+            self.sag.set_visible(bool(sag))
+            self.sag.set_label(sag or "")
+            self.sag_islev = islev
+            self.sol.grab_focus()
+
+        def nabiz(self):
+            self.cubuk.pulse()
+            return self.mesgul
+
+        def mesgul_yap(self, mesgul):
+            self.mesgul = mesgul
+            self.cubuk.set_visible(mesgul)
+            self.sol.set_sensitive(not mesgul)
+            self.sag.set_sensitive(not mesgul)
+            if mesgul:
+                GLib.timeout_add(120, self.nabiz)
+
+        def kaldir(self):
+            self.mesgul_yap(True)
+            self.metin.set_label("Kaldırılıyor…")
+
+            def calis():
+                hata = None
+                try:
+                    akl.kaldir(program)
+                except akl.ak.Hata as h:
+                    hata = str(h)
+                except Exception as h:  # pencere sonsuza kadar beklemesin
+                    print(f"arristo-kaldir: {h!r}", file=sys.stderr)
+                    hata = f"{program.ad} kaldırılamadı, bilgisayarı yeniden başlatıp tekrar dene."
+                GLib.idle_add(self.bitti, hata)
+            threading.Thread(target=calis, daemon=True).start()
+
+        def bitti(self, hata):
+            self.mesgul_yap(False)
+            if hata:
+                self.sonuc = HATA
+                self.goster("Kaldırılamadı", hata, "Kapat", "Tekrar dene", self.kaldir)
+                return
+            self.sonuc = KALDIRILDI
+            bildirim = Gio.Notification.new(f"{program.ad} kaldırıldı")
+            self.send_notification("kaldirildi", bildirim)
+            self.pencere.close()
+
+        def steam(self):
+            try:
+                subprocess.Popen(["xdg-open", f"steam://uninstall/{program.kimlik}"], start_new_session=True,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                self.goster("Steam açılamadı", "Steam'i menüden açıp oyunu oradan kaldır.", "Tamam")
+                return
+            self.pencere.close()
+
+    uygulama = Kaldir()
+    uygulama.run([])
+    return uygulama.sonuc
+
+
+def main(argv):
+    sorgula = argv[:1] == ["--sorgula"]
+    argv = argv[1:] if sorgula else argv
+    if len(argv) != 1 or argv[0].startswith("-"):
+        print(__doc__, file=sys.stderr)
+        return KULLANIM
+    program = akl.bul(argv[0])
+    if sorgula:
+        print(program.tur)
+        return KALDIRILDI if program.kaldirilabilir else OLMAZ
+    return pencereyi_ac(program)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -22,6 +22,25 @@ for f in "${UYGULAMALAR}"/*.desktop; do
     fi
 done
 
+# Geri dönülen sürüm gece yeniden kurulmasın: uupd çalışmadan önce yardımcıya sorulur,
+# gerekirse uupd'ye "sisteme dokunma" seçeneği verilir. Asıl komut uupd'nin kendi dosyasından alınır.
+UUPD=/usr/lib/systemd/system/uupd.service
+uupd_komutu="$(sed -n 's/^ExecStart=//p' "${UUPD}" || true)"
+if [[ "${uupd_komutu}" == /usr/bin/uupd* && "${uupd_komutu}" != *$'\n'* ]] &&
+    [[ "$(uupd --help 2>&1)" == *--disable-module-system* ]]; then
+    mkdir -p "${UUPD}.d"
+    # shellcheck disable=SC2016  # değişkeni systemd açacak
+    printf '%s\n' '[Service]' \
+        "ExecStartPre=-${YARDIMCI} otomatik" \
+        'EnvironmentFile=-/run/arristo/uupd.env' \
+        'ExecStart=' \
+        "ExecStart=${uupd_komutu}"' $ARRISTO_UUPD' > "${UUPD}.d/10-arristo.conf"
+    cat "${UUPD}.d/10-arristo.conf"
+    systemd-analyze verify "${UUPD}" || echo "UYARI: uupd.service denetlenemedi"
+else
+    echo "UYARI: uupd beklenenden farklı, geri dönülen sürüm gece yeniden kurulabilir"
+fi
+
 # Bunlar olmadan güncelleyici çalışmaz, derleme burada dursun
 for f in /usr/bin/bootc /usr/bin/pkexec /usr/bin/arristo-guncelleme "${YARDIMCI}"; do
     [[ -x "$f" ]]

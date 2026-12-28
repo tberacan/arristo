@@ -1,5 +1,5 @@
 #!/bin/bash
-# Masaüstü: program adları, gizlenen girişler ve "Araçlar" (Bazzite Portal)
+# Masaüstü: program adları, gizlenen girişler ve Araçlar penceresinin listesi
 # Eksik dosya derlemeyi durdurmaz, kayda "yok" veya "UYARI" yazılır.
 set -euo pipefail
 
@@ -105,7 +105,7 @@ sablon_ad MangoHud.desktop "MangoHud Ayarı..." "Hazır şablondan MangoHud ayar
 sablon_ad dxvk.desktop "DXVK Ayarı..." "Hazır şablondan DXVK ayar dosyası oluştur"
 sablon_ad vkBasalt.desktop "vkBasalt Ayarı..." "Hazır şablondan vkBasalt ayar dosyası oluştur"
 
-### Araçlar (Bazzite Portal)
+### Araçlar: listesi Bazzite Portal'dan gelir
 YAFTI="${KOK}/usr/share/yafti/yafti.yml"
 PORTAL=io.github.ublue_os.yafti_gtk.desktop
 
@@ -124,28 +124,11 @@ bazzite_gecisini_cikar() {
     ! grep -Eq 'brh rebase|rebase-bazzite' "$YAFTI"
 }
 
-# Portal çeviri dosyasını okuyabiliyor mu?
-portal_ceviri_okur() {
-    local f
-    for f in "${KOK}/usr/bin/yafti_gtk.py" "${KOK}"/usr/lib/python3*/site-packages/yafti*/*.py "${KOK}"/usr/share/yafti*/*.py; do
-        [[ -f "$f" ]] || continue
-        # Dilin adı değil, çeviri klasörü aranıyor
-        ! grep -Eq "yafti/locale|['\"]locale['\"]" "$f" || return 0
-    done
-    return 1
-}
-
-turkce_ad "$PORTAL" "Araçlar" "Sistem araçları" "Ek programlar, sistem ayarları ve sorun giderme"
-# İçindeki ipucu pencereleri hâlâ İngilizce ve kendi güncelleme penceremizle çakışıyor.
-# Onlar da Türkçe olana kadar menüde görünmez: ARACLAR_ACIK=1 açar.
-if bazzite_gecisini_cikar && portal_ceviri_okur && [[ "${ARACLAR_ACIK:-0}" == 1 ]]; then
-    echo "Araçlar menüde görünecek"
-    portal_dosyasi="${UYG}/${PORTAL}"
-    [[ ! -f "$portal_dosyasi" ]] || anahtar_yaz "$portal_dosyasi" NoDisplay false
-else
-    echo "UYARI: Portal Türkçe açılamıyor veya güvenli hale getirilemedi, menüde gizli kalıyor"
-    gizle "$PORTAL"
-fi
+# Portal'ın yerini kendi Türkçe penceremiz (org.arristo.Araclar) aldı, o da yafti.yml'i okur.
+# Portal çeviri dosyasını okumadığı için menüde görünmez.
+gizle "$PORTAL"
+gizle io.github.Xarishark.bazzite_portal.desktop
+bazzite_gecisini_cikar || echo "UYARI: Bazzite'a geçiren düğmeler yafti.yml'den çıkarılamadı"
 
 # Bazzite yeni madde eklerse derleme durmaz, kayıtta görünür
 if [[ -f "$YAFTI" ]]; then

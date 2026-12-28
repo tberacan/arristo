@@ -220,7 +220,9 @@ class AppImage(Temel):
         self.assertEqual(d.simge, b"")
         kimlik = ak.appimage_kur(d)
         metin = ak.masaustu_yolu(kimlik).read_text()
-        self.assertEqual(sum(s.startswith("Exec=") for s in metin.splitlines()), 1)
+        # biri programın kendisi, biri bizim "Kaldır" eylemimiz
+        exec_ = [s for s in metin.splitlines() if s.startswith("Exec=")]
+        self.assertEqual([s.startswith("Exec=/usr/bin/arristo-kaldir arristo-") for s in exec_], [False, True])
         komut = Gio.DesktopAppInfo.new_from_filename(str(ak.masaustu_yolu(kimlik))).get_commandline()
         _, argv = GLib.shell_parse_argv(komut)
         self.assertEqual(argv[-3:], ["a;b", "`x` $HOME", "%U"])

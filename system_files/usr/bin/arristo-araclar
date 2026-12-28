@@ -1,0 +1,308 @@
+#!/usr/bin/python3
+"""Araçlar: sistem bakımı, sorun giderme ve ince ayarlar, terminalsiz.
+
+    arristo-araclar                    pencereyi açar
+    arristo-araclar --arac <kimlik>    doğrudan o aracın sayfasını açar
+"""
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, "/usr/share/arristo/python")
+import arristo_araclar as a  # noqa: E402
+
+if sys.argv[1:] == ["--steam-simgeleri"]:
+    try:
+        masaustu = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit("Masaüstü klasörü bulunamadı.")
+    print(f"{a.steam_simgelerini_sil(masaustu)} kısayol silindi.")
+    sys.exit(0)
+
+from arristo_ortak import Adw, Gdk, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib, Pango  # noqa: E402
+
+CSS = "textview.kayit, textview.kayit text { background-color: #080b0f; color: #b9bfc6; }"
+
+
+def yazi(metin, *siniflar, **ozellik):
+    e = Gtk.Label(label=metin, wrap=True, xalign=0, wrap_mode=Pango.WrapMode.WORD_CHAR, **ozellik)
+    for s in siniflar:
+        e.add_css_class(s)
+    return e
+
+
+def sayfa(baslik, govde):
+    cerceve = Adw.ToolbarView(content=Gtk.ScrolledWindow(
+        hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(maximum_size=620, child=govde)))
+    cerceve.add_top_bar(Adw.HeaderBar())
+    return Adw.NavigationPage(title=baslik, child=cerceve)
+
+
+def govde_kutusu(aralik=14):
+    return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=aralik, margin_top=10, margin_bottom=28,
+                   margin_start=24, margin_end=24)
+
+
+def liste():
+    kutu = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+    kutu.add_css_class("boxed-list")
+    return kutu
+
+
+class AracSayfasi:
+    """Bir aracın açıklaması, şu anki durumu, düğmeleri ve sonucu."""
+
+    def __init__(self, uygulama, arac):
+        self.uyg, self.arac, self.durum, self.nabiz = uygulama, arac, "", 0
+        govde = govde_kutusu()
+        govde.append(yazi(arac.aciklama, "ikincil"))
+        self.durum_yazisi = yazi("", visible=False)
+        govde.append(self.durum_yazisi)
+        self.dugmeler = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=6)
+        self.dugme = {}
+        for s in arac.secenekler:
+            d = Gtk.Button(label=s.ad)
+            d.add_css_class("pill")
+            d.connect("clicked", lambda _d, s=s: self.basildi(s))
+            self.dugme[s.kimlik] = d
+            self.dugmeler.append(d)
+        govde.append(self.dugmeler)
+        self.cubuk = Gtk.ProgressBar(visible=False, margin_top=8)
+        govde.append(self.cubuk)
+        self.sonuc_basligi = yazi("", "heading", visible=False, margin_top=8)
+        self.sonuc = yazi("", "ikincil", visible=False)
+        govde.append(self.sonuc_basligi)
+        govde.append(self.sonuc)
+        self.ek = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        govde.append(self.ek)
+        self.kayit = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, top_margin=8, bottom_margin=8,
+                                  left_margin=10, right_margin=10, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        self.kayit.add_css_class("kayit")
+        self.ayrintilar = Gtk.Expander(label="Ayrıntılar", visible=False, margin_top=10, child=Gtk.ScrolledWindow(
+            child=self.kayit, height_request=180, margin_top=8, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        govde.append(self.ayrintilar)
+        self.sayfa = sayfa(arac.ad, govde)
+        self.dugmeleri_ayarla()
+        self.durumu_yenile()
+
+    def durumu_yenile(self):
+        if self.arac.durum_komutu:
+            self.uyg.arkada(lambda: a.durum_oku(self.arac), self.durum_geldi)
+
+    def durum_geldi(self, durum):
+        self.durum = durum or ""
+        ad = a.durum_adi(self.arac, self.durum)
+        self.durum_yazisi.set_label(f"Şu an: {ad}")
+        self.durum_yazisi.set_visible(bool(ad))
+        self.dugmeleri_ayarla()
+
+    def dugmeleri_ayarla(self):
+        """Zaten seçili olan seçenek basılamaz, tek seçenek kaldıysa mavi olur."""
+        acik = [k for k in self.dugme if not k or k != self.durum]
+        for k, d in self.dugme.items():
+            d.set_sensitive(k in acik and not self.uyg.mesgul)
+            (d.add_css_class if len(acik) == 1 and k in acik else d.remove_css_class)("suggested-action")
+
+    def basildi(self, secenek):
+        if self.uyg.mesgul:
+            return
+        if not secenek.onay:
+            self.baslat(secenek)
+            return
+        kutu = Adw.AlertDialog(heading=self.arac.ad, body=secenek.onay)
+        kutu.add_response("vazgec", "Vazgeç")
+        kutu.add_response("tamam", secenek.ad if len(secenek.ad) < 28 else "Devam et")
+        kutu.set_response_appearance("tamam", Adw.ResponseAppearance.DESTRUCTIVE)
+        kutu.set_default_response("vazgec")
+        kutu.set_close_response("vazgec")
+        kutu.connect("response", lambda _k, y: self.baslat(secenek) if y == "tamam" else None)
+        kutu.present(self.uyg.pencere)
+
+    def baslat(self, secenek):
+        if secenek.komut == "arristo-guncelleme":
+            self.uyg.guncellemeyi_ac()
+            return
+        self.uyg.mesgul = True
+        self.dugmeleri_ayarla()
+        self.kayit.get_buffer().set_text("")
+        while eski := self.ek.get_first_child():
+            self.ek.remove(eski)
+        self.sonuc_basligi.set_label("Yapılıyor…")
+        self.sonuc_basligi.set_visible(True)
+        self.sonuc.set_label("Bitene kadar bu pencereyi kapatma. Şifren sorulursa bu işlem içindir.")
+        self.sonuc.set_visible(True)
+        self.ayrintilar.set_visible(True)
+        self.cubuk.set_visible(True)
+        self.nabiz = GLib.timeout_add(120, lambda: self.cubuk.pulse() or GLib.SOURCE_CONTINUE)
+
+        def is_():
+            kod, cikti = a.calistir(secenek.komut, lambda s: GLib.idle_add(self.satir, s))
+            durum = a.durum_oku(self.arac)
+            return (*a.degerlendir(self.arac, secenek, kod, cikti, durum), cikti, durum)
+        self.uyg.arkada(is_, self.bitti)
+
+    def satir(self, metin):
+        t = self.kayit.get_buffer()
+        t.insert(t.get_end_iter(), metin + "\n")
+        self.kayit.scroll_to_iter(t.get_end_iter(), 0, False, 0, 0)
+        return GLib.SOURCE_REMOVE
+
+    def bitti(self, sonuc):
+        tamam, soz, cikti, durum = sonuc or (False, a.GENEL_HATA, "", self.durum)
+        GLib.source_remove(self.nabiz)
+        self.cubuk.set_visible(False)
+        self.uyg.mesgul = False
+        self.sonuc_basligi.set_label("Tamamlandı" if tamam else "Olmadı")
+        self.sonuc.set_label(soz)
+        self.sonuc.set_visible(bool(soz))
+        self.durum_geldi(durum)
+        if tamam and self.arac.kimlik == "get-logs":
+            self.baglantilari_goster(a.baglantilar(cikti))
+        elif tamam and self.arac.izin.sonra == "bilgisayar":
+            self.ek_dugme("Şimdi yeniden başlat", self.uyg.yeniden_baslat)
+        if not self.uyg.pencere.is_active():
+            b = Gio.Notification.new(f"{self.arac.ad}: {'tamamlandı' if tamam else 'olmadı'}")
+            b.set_body(soz)
+            self.uyg.send_notification("arac", b)
+
+    def ek_dugme(self, metin, islev):
+        d = Gtk.Button(label=metin, halign=Gtk.Align.START, margin_top=6)
+        d.connect("clicked", lambda _d: islev())
+        self.ek.append(d)
+
+    def baglantilari_goster(self, adresler):
+        if not adresler:
+            self.sonuc.set_label("Bağlantı alınamadı. Ayrıntılar bölümüne bak.")
+            return
+        self.sonuc.set_label("Kayıtların yüklendi. Yardım aldığın kişiye bu bağlantıları gönder:")
+        self.sonuc.set_visible(True)
+        self.ek.append(yazi("\n".join(adresler), selectable=True))
+
+        def kopyala():
+            Gdk.Display.get_default().get_clipboard().set("\n".join(adresler))
+            self.uyg.bildirimler.add_toast(Adw.Toast(title="Bağlantılar kopyalandı"))
+        self.ek_dugme("Bağlantıları kopyala", kopyala)
+
+
+class Araclar(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Araclar", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.add_main_option("arac", 0, GLib.OptionFlags.NONE, GLib.OptionArg.STRING, "Bu aracı aç", "KİMLİK")
+        self.pencere, self.mesgul, self.araclar, self.sayfalar = None, False, [], {}
+
+    def do_command_line(self, komut):
+        istenen = komut.get_options_dict().lookup_value("arac", None)
+        self.activate()
+        if istenen and not self.mesgul:
+            arac = next((x for x in self.araclar if x.kimlik == istenen.get_string()), None)
+            if arac:
+                self.araci_ac(arac)
+        return 0
+
+    def pencere_ac(self):
+        GLib.set_application_name("Araçlar")
+        Gtk.Window.set_default_icon_name("org.arristo.Araclar")
+        stil = Gtk.CssProvider()
+        stil.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), stil,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.araclar = a.araclar()
+        self.gezinti = Adw.NavigationView()
+        self.gezinti.add(self.ana_sayfa())
+        self.bildirimler = Adw.ToastOverlay(child=self.gezinti)
+        self.pencere = Adw.ApplicationWindow(application=self, title="Araçlar", default_width=640, default_height=680,
+                                             content=self.bildirimler)
+        self.pencere.connect("close-request", self.kapatiliyor)
+        return self.pencere
+
+    def ana_sayfa(self):
+        govde = govde_kutusu()
+        self.arama = Gtk.SearchEntry(placeholder_text="Araçlarda ara")
+        self.arama.connect("search-changed", self.arandi)
+        govde.append(self.arama)
+        self.bolum_listesi = liste()
+        for _kimlik, ad, aciklama, simge, icindekiler in a.bolumler(self.araclar):
+            s = self.satir(ad, aciklama, lambda ad=ad, i=icindekiler: self.bolumu_ac(ad, i))
+            s.add_prefix(Gtk.Image(icon_name=simge, pixel_size=24, margin_start=4, margin_end=4))
+            self.bolum_listesi.append(s)
+        govde.append(self.bolum_listesi)
+        self.bulunanlar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
+        govde.append(self.bulunanlar)
+        if not self.araclar:
+            self.bolum_listesi.set_visible(False)
+            govde.append(yazi("Araç listesi okunamadı. Sistemi güncelleyip tekrar dene.", "ikincil"))
+        return sayfa("Araçlar", govde)
+
+    @staticmethod
+    def satir(baslik, alt, tikla):
+        s = Adw.ActionRow(use_markup=False, title=baslik, subtitle=alt, activatable=True, subtitle_lines=3)
+        s.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        s.connect("activated", lambda _s: tikla())
+        return s
+
+    def arac_listesi(self, icindekiler):
+        kutu = liste()
+        for x in icindekiler:
+            kutu.append(self.satir(x.ad, x.aciklama, lambda x=x: self.araci_ac(x)))
+        return kutu
+
+    def arandi(self, _giris):
+        metin = self.arama.get_text().strip()
+        self.bolum_listesi.set_visible(not metin)
+        self.bulunanlar.set_visible(bool(metin))
+        while eski := self.bulunanlar.get_first_child():
+            self.bulunanlar.remove(eski)
+        if metin:
+            bulunan = a.ara(self.araclar, metin)
+            self.bulunanlar.append(self.arac_listesi(bulunan) if bulunan
+                                   else yazi("Buna uyan bir araç yok.", "ikincil"))
+
+    def bolumu_ac(self, ad, icindekiler):
+        govde = govde_kutusu()
+        govde.append(self.arac_listesi(icindekiler))
+        self.gezinti.push(sayfa(ad, govde))
+
+    def araci_ac(self, arac):
+        # Süren işin sayfasına geri dönülebilsin diye sayfalar saklanır
+        if not self.mesgul or arac.kimlik not in self.sayfalar:
+            self.sayfalar[arac.kimlik] = AracSayfasi(self, arac)
+        self.gezinti.push(self.sayfalar[arac.kimlik].sayfa)
+
+    def arkada(self, islev, bitince):
+        """İşi ayrı bir kolda yürütür, pencere donmaz. Beklenmeyen hatada None döner."""
+        def kol():
+            try:
+                sonuc = islev()
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-araclar: {h!r}", file=sys.stderr)
+                sonuc = None
+            GLib.idle_add(lambda: bitince(sonuc) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def ac(self, *komut):
+        try:
+            subprocess.Popen(komut, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        except OSError:
+            self.bildirimler.add_toast(Adw.Toast(title="Açılamadı, menüden dene."))
+
+    def guncellemeyi_ac(self):
+        self.ac("/usr/bin/arristo-guncelleme")
+
+    def yeniden_baslat(self):
+        kutu = Adw.AlertDialog(heading="Bilgisayar yeniden başlasın mı?", body="Açık işlerini kaydet.")
+        kutu.add_response("vazgec", "Vazgeç")
+        kutu.add_response("tamam", "Yeniden başlat")
+        kutu.set_close_response("vazgec")
+        kutu.connect("response", lambda _k, y: self.ac("systemctl", "reboot") if y == "tamam" else None)
+        kutu.present(self.pencere)
+
+    def kapatiliyor(self, _pencere):
+        if self.mesgul:
+            self.bildirimler.add_toast(Adw.Toast(title="İşlem sürüyor, bitince kapatabilirsin."))
+        return self.mesgul
+
+
+if __name__ == "__main__":
+    sys.exit(Araclar().run(sys.argv))

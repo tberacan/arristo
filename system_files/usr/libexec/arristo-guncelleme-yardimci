@@ -6,6 +6,11 @@ Yalnızca aşağıdaki sabit komutları kabul eder, başka hiçbir bilgi almaz:
   denetle   sistem güncellemesi var mı diye bakar
   guncelle  sistemi ve sistem geneli programları günceller
   geri-don  sonraki açılış için önceki sürümü seçer
+  otomatik  yalnız uupd.service kullanır: gece güncellemesi sisteme dokunsun mu?
+
+Geri dönülen (sorunlu) sürümün özeti GERI_KAYDI dosyasında durur. Daha yenisi çıkana
+ya da kullanıcı Güncelle'ye basana kadar gece güncellemesi sistemi atlar, programları
+güncellemeyi sürdürür.
 
 Çıktı satır satır JSON'dur, son satır "sonuc" kaydıdır.
 Çıkış kodu: 0 başarılı, 1 başarısız, 2 geçersiz kullanım.
@@ -15,6 +20,7 @@ import contextlib
 import fcntl
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -31,6 +37,9 @@ KILIT_DENEME = 3
 DISK_YOLU = "/sysroot"
 EN_AZ_BOS = 4 * 1024**3
 DENETLEME_SURESI = 180
+GERI_KAYDI = "/var/lib/arristo/geri-donus.json"
+# uupd.service.d/10-arristo.conf bu dosyayı okuyup uupd'ye ek seçenek olarak verir
+UUPD_ORTAMI = "/run/arristo/uupd.env"
 ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8", "HOME": "/root"}
 
 # bootc'nin ilerleme aşamaları: başlangıç ve uzunluk (0-1 arası)
@@ -126,7 +135,36 @@ def uyku_engeli():
 
 def girdi_ozeti(girdi):
     imaj = (girdi or {}).get("image") or {}
-    return {"surum": imaj.get("version") or "", "tarih": imaj.get("timestamp") or ""}
+    return {"surum": imaj.get("version") or "", "tarih": imaj.get("timestamp") or "",
+            "ozet": imaj.get("imageDigest") or ""}
+
+
+def kotu_surum():
+    """Geri dönülen sürümün özeti, yoksa boş."""
+    try:
+        with open(GERI_KAYDI, encoding="utf-8") as f:
+            ozet = json.load(f)["ozet"]
+        return ozet if isinstance(ozet, str) else ""
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def dosya_yaz(yol, metin):
+    os.makedirs(os.path.dirname(yol), mode=0o755, exist_ok=True)
+    with open(yol + ".yeni", "w", encoding="utf-8") as f:
+        f.write(metin)
+    os.replace(yol + ".yeni", yol)
+
+
+def bekletmeyi_bitir():
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(GERI_KAYDI)
+
+
+def yeni_ozet(cikti):
+    """bootc upgrade --check çıktısındaki sürüm özeti."""
+    bulunan = re.search(r"^\s*Digest:\s*(sha256:\w+)", cikti, re.M)
+    return bulunan.group(1) if bulunan else ""
 
 
 def durum_ozeti(ham):
@@ -135,7 +173,9 @@ def durum_ozeti(ham):
     kurulu, sahne, onceki = (durum.get(a) or {} for a in ("booted", "staged", "rollback"))
     k, o = girdi_ozeti(kurulu), girdi_ozeti(onceki)
     sirada = bool(durum.get("rollbackQueued"))
+    kotu = kotu_surum()
     return {
+        "bekletiliyor": bool(kotu) and kotu != k["ozet"] and not sirada,
         # downloadOnly: indirilmiş ama yeniden başlatınca uygulanmayacak demek
         "hazir": bool(sahne) and not sahne.get("downloadOnly", False),
         "indirilmis": bool(sahne) and bool(sahne.get("downloadOnly", False)),
@@ -245,6 +285,19 @@ def komut_denetle():
         return {**durum, "guncelleme_var": False}
     if durum["degistirilmis"]:
         raise Hata("degistirilmis")
+    cikti = bootc_denetle()
+    if "Update available for" in cikti:
+        # Geri dönülen sürümü yeni bir şeymiş gibi gösterme
+        var = not durum["bekletiliyor"] or yeni_ozet(cikti) != kotu_surum()
+    elif "No changes in" in cikti:
+        var = durum["indirilmis"]
+    else:
+        # Çıktı tanınmıyorsa "güncel" diye tahmin yürütme
+        raise Hata("genel")
+    return {**durum, "guncelleme_var": var}
+
+
+def bootc_denetle():
     try:
         s = subprocess.run([BOOTC, "upgrade", "--check"], stdin=subprocess.DEVNULL, env=ORTAM,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -257,14 +310,7 @@ def komut_denetle():
     yaz("kayit", metin=s.stdout.strip())
     if s.returncode != 0:
         raise Hata(hata_kodu(s.stdout))
-    if "Update available for" in s.stdout:
-        var = True
-    elif "No changes in" in s.stdout:
-        var = durum["indirilmis"]
-    else:
-        # Çıktı tanınmıyorsa "güncel" diye tahmin yürütme
-        raise Hata("genel")
-    return {**durum, "guncelleme_var": var}
+    return s.stdout
 
 
 def bos_yer_yeterli():
@@ -283,6 +329,7 @@ def komut_guncelle():
             raise Hata("disk")
         yaz("asama", asama="sistem")
         calistir([BOOTC, "upgrade", "--quiet"], ilerleme=True)
+        bekletmeyi_bitir()  # kullanıcı bilerek güncelledi
         programlar_tamam = True
         if os.path.exists(FLATPAK):
             yaz("asama", asama="programlar")
@@ -302,11 +349,48 @@ def komut_geri_don():
             return durum
         if not durum["geri_var"]:
             raise Hata("onceki_yok")
+        kotu, ileri = durum["kurulu"], durum["eski_surumde"]
         calistir([BOOTC, "rollback"])
         durum = durum_oku()
         if not durum["geri_sirada"]:
             raise Hata("genel")
+        try:
+            if ileri:
+                bekletmeyi_bitir()
+            elif kotu["ozet"]:
+                dosya_yaz(GERI_KAYDI, json.dumps(kotu, ensure_ascii=False) + "\n")
+        except OSError as e:  # geri dönüş hazır, kayıt yazılamadı diye başarısız sayma
+            yaz("kayit", metin=f"Otomatik güncelleme bekletilemedi: {e}")
         return durum
+
+
+def sistemi_atla():
+    """Gece güncellemesi sistemi atlasın mı? Emin olunamazsa ve kayıt varsa atlar."""
+    kotu = kotu_surum()
+    try:
+        durum = durum_oku()
+        if durum["geri_sirada"]:
+            return True  # yeniden başlatma bekleniyor, güncelleme geri dönüşü iptal ederdi
+        if not kotu:
+            return False
+        if durum["kurulu"]["ozet"] == kotu:
+            bekletmeyi_bitir()  # kullanıcı o sürüme bilerek geçmiş
+            return False
+        # Geri dönülen sürüm diskte durdukça bootc onun için "No changes in" yazar
+        cikti = bootc_denetle()
+        yeni = yeni_ozet(cikti)
+        if "Update available for" in cikti and yeni and yeni != kotu:
+            bekletmeyi_bitir()
+            return False
+    except Hata as e:
+        yaz("kayit", metin=f"Denetlenemedi ({e.kod})")
+    return bool(kotu)
+
+
+def komut_otomatik():
+    atla = sistemi_atla()
+    dosya_yaz(UUPD_ORTAMI, "ARRISTO_UUPD=--disable-module-system\n" if atla else "")
+    return {"sistem_atlandi": atla}
 
 
 KOMUTLAR = {
@@ -315,16 +399,18 @@ KOMUTLAR = {
     "guncelle": komut_guncelle,
     "geri-don": komut_geri_don,
 }
+SERVIS_KOMUTLARI = {"otomatik": komut_otomatik}  # polkit izni yok, systemd çalıştırır
 
 
 def main(argv):
-    if len(argv) != 2 or argv[1] not in KOMUTLAR:
+    komutlar = {**KOMUTLAR, **SERVIS_KOMUTLARI}
+    if len(argv) != 2 or argv[1] not in komutlar:
         print("Kullanım: arristo-guncelleme-yardimci " + "|".join(KOMUTLAR), file=sys.stderr)
         return 2
     os.umask(0o022)
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     try:
-        yaz("sonuc", tamam=True, **KOMUTLAR[argv[1]]())
+        yaz("sonuc", tamam=True, **komutlar[argv[1]]())
         return 0
     except Hata as e:
         yaz("sonuc", tamam=False, hata=e.kod)

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Araçlar
+GenericName=Sistem araçları
+Comment=Sorun giderme, ince ayarlar ve ek programlar
+Exec=/usr/bin/arristo-araclar
+Icon=org.arristo.Araclar
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.arristo.Araclar
+Categories=System;Settings;
+Keywords=araç;onar;sorun;bakım;ses;steam;grub;bios;açılış;ayar;portal;

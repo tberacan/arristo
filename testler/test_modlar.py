@@ -234,6 +234,106 @@ class Gecisler(Ortam):
         self.assertEqual(self.d["logo"], "start-here")
 
 
+class KullanicininSecimi(Ortam):
+    """Mod açıkken Ayarlar'dan yapılan değişiklik korunur."""
+    GORUNUM = {"kdeglobals/General/ColorScheme": "Yeni Şema", "kdeglobals/Icons/Theme": "Breeze"}
+
+    def kur(self, **d):
+        super().kur(semalar=[*dunya()["semalar"], "Yeni Şema"], **d)
+
+    def degistir(self, resim="file:///home/b/yeni.jpg", masa=0, eklenti="org.kde.image", **ayar):
+        d = self.d
+        d["ayar"].update(ayar)
+        if resim:
+            d["masalar"][masa].update(eklenti=eklenti, resim=resim)
+        self.koy(d)
+
+    def test_giriste_ustune_yazilmaz_cikinca_kalir(self):
+        for ad in MODLAR[1:]:
+            with self.subTest(mod=ad):
+                self.kur()
+                self.mod(ad)
+                self.degistir(**self.GORUNUM)
+                secilen = self.d
+                for _ in range(2):
+                    self.mod("giris")
+                    d = self.d
+                    self.assertEqual(d["masalar"], secilen["masalar"])
+                    for k, v in self.GORUNUM.items():
+                        self.assertEqual(d["ayar"][k], v)
+                self.mod("standart")
+                d = self.d
+                self.assertEqual(d["masalar"][0]["resim"], "file:///home/b/yeni.jpg")
+                self.assertEqual(d["masalar"][1], dunya()["masalar"][1])  # öteki ekran eski haline döner
+                for k, v in self.GORUNUM.items():
+                    self.assertEqual(d["ayar"][k], v)
+                self.assertEqual(self.kayit(), {"kendi": {}, "eksik": []})
+
+    def test_baska_moda_gecince_gorunum_gelir_cikinca_yeni_secim_doner(self):
+        self.mod("eco")
+        self.degistir(**self.GORUNUM)
+        self.mod("oyun")
+        self.moddaki("oyun")
+        self.mod("standart")
+        self.assertEqual(self.d["masalar"][0]["resim"], "file:///home/b/yeni.jpg")
+        self.assertEqual(self.d["ayar"]["kdeglobals/General/ColorScheme"], "Yeni Şema")
+        self.assertEqual(self.d["ayar"]["kdeglobals/General/AccentColor"], "200,100,50")
+
+    def test_eski_duvar_kagidini_geri_secerse_de_kalir(self):
+        self.mod("eco")
+        self.degistir(resim=dunya()["masalar"][0]["resim"])
+        self.mod("giris")
+        self.assertEqual(self.d["masalar"][0]["resim"], dunya()["masalar"][0]["resim"])
+        self.assertEqual(self.d["ayar"]["kdeglobals/Icons/Theme"], "ArristoEco")
+
+    def test_slayt_gosterisi(self):
+        self.mod("sneak")
+        self.degistir(resim="file:///usr/share/wallpapers/ArristoSneak/", eklenti="org.kde.slideshow")
+        self.mod("giris")
+        self.assertEqual(self.d["masalar"][0]["eklenti"], "org.kde.slideshow")
+        self.mod("standart")
+        self.assertEqual(self.d["masalar"][0]["eklenti"], "org.kde.slideshow")
+        self.assertNotIn("Sneak", self.d["masalar"][0]["resim"])
+
+    def test_yalnizca_vurgu_rengi(self):
+        self.mod("oyun")
+        self.degistir(resim=None, **{"kdeglobals/General/AccentColor": "1,2,3"})
+        self.mod("giris")
+        self.assertEqual(self.d["ayar"]["kdeglobals/General/AccentColor"], "1,2,3")
+        self.mod("standart")
+        ayar = self.d["ayar"]
+        self.assertEqual((ayar["kdeglobals/General/ColorScheme"], ayar["kdeglobals/General/AccentColor"]), ("Kendi Şemam", "1,2,3"))
+
+    def test_uygulanamayan_gorunum_secim_sanilmaz(self):
+        (self.bin / "plasma-apply-colorscheme").unlink()
+        self.assertIn("renkleri değiştirme", self.mod("eco")[1])
+        (self.bin / "plasma-apply-colorscheme").symlink_to(self.k / "sahte.py")
+        self.mod("giris")
+        self.moddaki("eco")
+
+    def test_yeni_takilan_ekran_modun_duvar_kagidini_alir(self):
+        self.mod("eco")
+        d = self.d
+        d["masalar"].append({"id": 12, "eklenti": "org.kde.image", "resim": "file:///usr/share/wallpapers/Arristo/"})
+        self.koy(d)
+        self.mod("giris")
+        self.moddaki("eco")
+
+    def test_masaustu_bastan_kurulursa_mod_yeniden_gelir(self):
+        self.mod("eco")
+        d = self.d
+        d["ayar"].update({"kdeglobals/General/ColorScheme": "Arristo", "kdeglobals/Icons/Theme": "Arristo"})
+        d["masalar"] = [{"id": 99, "eklenti": "org.kde.image", "resim": "file:///usr/share/wallpapers/Arristo/"}]
+        self.koy(d)
+        isaret = self.k / "ayar/arristo/gorunum-surumu"
+        isaret.write_text("2")
+        os.utime(isaret, (2**31, 2**31))
+        self.mod("giris")
+        self.moddaki("eco")
+        self.mod("standart")
+        self.assertEqual(self.d["ayar"]["kdeglobals/General/ColorScheme"], "Kendi Şemam")
+
+
 class Dayaniklilik(Ortam):
     def test_her_eksik_arac(self):
         for ad in KOMUTLAR:

@@ -224,12 +224,15 @@ class Guncelleme(Uygulama):
     def geri_don_sor(self):
         onceki = g.surum_yaz(self.sonuc.get("onceki"))
         hangi = f" ({onceki})" if onceki else ""
+        # Zaten eski sürümdeyse "önceki" kayıt daha yenidir, onun için bekletme olmaz
+        sonrasi = "" if self.sonuc.get("eski_surumde") else (
+            "\n\nŞu anki sürüm kendiliğinden yeniden kurulmaz. Ondan daha yenisi çıkınca "
+            "güncellemeler kendiliğinden sürer.")
         kutu = Adw.AlertDialog(
             heading="Önceki sürüme dönülsün mü?",
             body=f"Bilgisayar yeniden başlayınca önceki Arristo sürümü{hangi} açılır. "
                  "Dosyaların, oyunların ve programların yerinde kalır. "
-                 "Bekleyen bir güncelleme varsa iptal olur.\n\n"
-                 "Arristo daha sonra kendini yine en yeni sürüme güncelleyebilir.")
+                 "Bekleyen bir güncelleme varsa iptal olur." + sonrasi)
         kutu.add_response("vazgec", "Vazgeç")
         kutu.add_response("don", "Önceki sürüme dön")
         kutu.set_response_appearance("don", Adw.ResponseAppearance.DESTRUCTIVE)
