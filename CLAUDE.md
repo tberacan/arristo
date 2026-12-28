@@ -158,6 +158,9 @@ Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez.
 - [ ] Flathub programlarının otomatik kurulumu
 - [ ] Mağaza: dock'ta, Türkçe, tek düğmeyle kurulum
 - [ ] Sürükle bırak kurulum penceresi (Flatpak, AppImage, .exe)
+- [ ] Güncelleme penceresi: tek düğme, terminalsiz (Bera'nın öncelikli isteği)
+- [ ] Terminal açılırsa bile Ctrl+C / Ctrl+V her yerdeki gibi çalışsın
+- [ ] Sanal makinede Windows ile ortak pano sorunsuz çalışsın
 - [ ] Karşılama ekranı
 - [ ] Proton'un tüm oyunlarda açık gelmesi
 

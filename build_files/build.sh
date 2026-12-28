@@ -84,6 +84,13 @@ gtk-update-icon-cache -f /usr/share/icons/Arristo || true
 ### İlk açılışta tarayıcı
 systemctl enable arristo-programlar.service
 
+### Ekiplerin modülleri: build_files/moduller içindeki her dosya sırayla çalışır
+for modul in "${CTX}"/moduller/*.sh; do
+    [[ -f "${modul}" ]] || continue
+    echo "== Modül: $(basename "${modul}")"
+    CTX="${CTX}" bash "${modul}"
+done
+
 ### Açılış ekranı: logo initramfs'in içinde olduğu için onu yeniden kurmak gerekiyor
 install -Dm0644 "${CTX}/acilis/watermark.png" /usr/share/plymouth/themes/spinner/watermark.png
 mapfile -t CEKIRDEK < <(find /usr/lib/modules -mindepth 2 -maxdepth 2 -name vmlinuz -printf '%h\n')
