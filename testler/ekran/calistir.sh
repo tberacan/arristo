@@ -3,6 +3,12 @@
 set -euxo pipefail
 IMAJ="$1"
 mkdir -p cikti && chmod 777 cikti
+# GitHub makinesinde ekran kartı yok: sanal kart yükle, Mesa üstünde yazılımla çizer
+sudo apt-get update -qq && sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" || true
+sudo modprobe vgem || true
+sudo modprobe vkms || true
+sudo chmod 666 /dev/dri/* || true
+ls -la /dev/dri || echo "UYARI: sanal ekran kartı yok"
 sudo podman run -d --name arristo --systemd=always --privileged --shm-size=1g \
     -v "$PWD/cikti:/cikti" -v "$PWD/testler:/test:ro" "$IMAJ" /sbin/init
 sleep 20
