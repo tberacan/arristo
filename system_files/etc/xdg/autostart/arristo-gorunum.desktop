@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Arristo görünümü
+Comment=Arristo masaüstünü hazırlar
+Exec=/usr/libexec/arristo-gorunum
+OnlyShowIn=KDE;
+NoDisplay=true

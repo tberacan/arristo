@@ -1,0 +1,49 @@
+// Arristo masaüstü düzeni: üstte ince çubuk, altta küçük dock
+
+// Üst çubuk
+var ust = new Panel;
+ust.location = "top";
+ust.height = Math.round(gridUnit * 1.7);
+ust.lengthMode = "fill";
+ust.floating = false;
+ust.addWidget("org.kde.plasma.appmenu");
+ust.addWidget("org.kde.plasma.panelspacer");
+var saat = ust.addWidget("org.kde.plasma.digitalclock");
+saat.currentConfigGroup = ["Appearance"];
+saat.writeConfig("showDate", true);
+saat.writeConfig("dateDisplayFormat", 1);
+ust.addWidget("org.kde.plasma.panelspacer");
+ust.addWidget("org.kde.plasma.systemtray");
+
+// Dock
+var dock = new Panel;
+dock.location = "bottom";
+dock.height = Math.round(gridUnit * 3);
+dock.alignment = "center";
+dock.lengthMode = "fit";
+dock.floating = true;
+dock.hiding = "dodgewindows";
+var menu = dock.addWidget("org.kde.plasma.kickoff");
+menu.currentConfigGroup = ["General"];
+menu.writeConfig("icon", "arristo");
+menu.writeConfig("favoritesDisplay", 0);
+menu.writeConfig("applicationsDisplay", 0);
+menu.currentConfigGroup = ["Shortcuts"];
+menu.writeConfig("global", "Alt+F1");
+var gorevler = dock.addWidget("org.kde.plasma.icontasks");
+gorevler.currentConfigGroup = ["General"];
+gorevler.writeConfig("launchers", [
+    "applications:io.github.kolunmi.Bazaar.desktop",
+    "preferred://filemanager",
+    "preferred://browser",
+    "applications:steam.desktop"
+]);
+dock.addWidget("org.kde.plasma.trash");
+
+// Duvar kağıdı, masaüstünde simge yok
+var masalar = desktopsForActivity(currentActivity());
+for (var i = 0; i < masalar.length; i++) {
+    masalar[i].wallpaperPlugin = "org.kde.image";
+    masalar[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    masalar[i].writeConfig("Image", "file:///usr/share/wallpapers/Arristo/");
+}

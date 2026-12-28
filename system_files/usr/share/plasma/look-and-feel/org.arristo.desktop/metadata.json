@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.arristo.desktop",
+    "Name": "Arristo",
+    "Description": "Arristo masaüstü",
+    "Category": "",
+    "License": "GPL-3.0-or-later",
+    "Version": "0.1",
+    "Authors": [ { "Name": "Arristo" } ]
+  },
+  "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=Arristo programlarını kur
+Wants=network-online.target
+After=network-online.target bazzite-flatpak-manager.service
+ConditionPathExists=!/var/lib/arristo/programlar-1
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/arristo-programlar
+Restart=on-failure
+RestartSec=60
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

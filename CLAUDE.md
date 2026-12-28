@@ -24,6 +24,12 @@ Kurulduğu anda oyun oynamaya hazır, sapsade görünen, terminal bilmeyen birin
 4. **Bozulmaz.** Kötü bir güncellemeden sonra açılış menüsünden önceki sürüme dönülebilir.
 5. **Dürüst ol.** Çalışmayan oyunu çalışıyor gibi gösterme. Denenmemiş bir şeye "tamam" deme.
 
+6. **Her şey Türkçe.** Bera'nın kırmızı çizgisi. Türkçe seçildiğinde kurulumdan kapanışa kadar kullanıcının gördüğü hiçbir ekran İngilizce kalmaz: kurulum, giriş, menüler, ayarlar, mağaza, bildirimler, hata pencereleri, bizim yazdığımız her şey.
+   - Çevirisi eksik olan sistem parçaları çevrilir, çevrilemeyenler kendi ekranımızla değiştirilir veya gizlenir (ör. Bazzite Portal ve duyuru penceresi).
+   - Hazır gelen programlar seçilirken Türkçe desteği aranır ve Türkçe başlatılır.
+   - Bize ait olmayan bir programda çeviri yoksa bunu gizleme, listele.
+   - Varsayılanlar: Türkçe, Türkçe Q, Europe/Istanbul. Kurulumda başka dil seçilebilir.
+
 ### Teknik temel
 
 - **Temel:** Bazzite, KDE Plasma sürümü (Fedora Atomic / bootc).
@@ -45,6 +51,15 @@ Kurulduğu anda oyun oynamaya hazır, sapsade görünen, terminal bilmeyen birin
 - Tek vurgu rengi. Neon ve gösterge kalabalığı yok.
 - Logo, simge ve duvar kağıtları özgün olacak. Apple veya BlackBerry logosu, simgesi, fontu kullanılmaz.
 
+### Modlar
+
+Üst bardan tek tıkla değişir. Renk, duvar kağıdı ve logo moda göre değişir.
+
+- **Standart:** Dengeli güç profili. Mavi, mavi logo.
+- **Eco:** Güç tasarrufu profili, kısık ekran, animasyon kapalı. Yeşil logo, simgeler ve paneller yeşil.
+- **Sneak:** Ses, mikrofon, kamera ve bildirimler kapalı, ekran karanlık. Siyah logo, siyah tema, simgeler gri. Adını olduğundan fazla gösterme: internet izini gizlemez, bunu arayüzde açıkça yaz.
+- **Oyun:** Performans profili, rahatsız etme açık, arka plan işleri duraklar. Kırmızı logo, simgeler ve paneller kırmızı.
+
 ### Programlar
 
 | İhtiyaç | Program | Nasıl gelir |
@@ -57,6 +72,8 @@ Kurulduğu anda oyun oynamaya hazır, sapsade görünen, terminal bilmeyen birin
 | Müzik | Spotify | Flathub |
 | Yerel yapay zeka | Alpaca | Flathub, ilk açılışta isteğe bağlı |
 
+- **ArtCraft Launcher** (Adobe benzeri açık kaynak programlar: PhotoCraft, VectorCraft, FilmCraft...) hazır gelir. Kaynak: https://github.com/storytold/craft-launcher (MIT / Apache-2.0). Flatpak sürümü kullanılır, çünkü .rpm ve .deb kurulumu salt okunur sistemimize uymaz. Programların kendisi erken aşamada, bunu kullanıcıya açıkça söyle.
+- Logo: Bera'nın Aristoteles amblemi, yazısız. Renk paleti: siyah, çelik, BlackBerry mavisi (#1A77D9).
 - Flathub programları ISO'ya gömülmez, ilk açılışta internetten otomatik kurulur. Böylece ISO küçük kalır ve Discord, Spotify gibi kapalı programları biz dağıtmış olmayız.
 - Yapay zeka modelleri büyüktür, otomatik indirilmez. İlk açılış ekranı donanıma uygun bir model önerir.
 
@@ -106,7 +123,7 @@ Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez.
 ### Aşama 0: Hazırlık
 
 - [x] Sistemin adını seç: Arristo
-- [ ] GitHub hesabı aç
+- [x] GitHub hesabı aç
 - [ ] VirtualBox kur, BIOS'ta SVM Mode'un açık olduğunu kontrol et
 - [ ] 100 GB boş alan ayır
 
@@ -115,15 +132,15 @@ Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez.
 ### Aşama 1: Boş ama bizim olan sistem
 
 - [x] Temeli Bazzite yap, sistem adını değiştir
-- [ ] `arristo` adında repo aç, dosyaları yükle
-- [ ] İlk derlemeyi çalıştır
+- [x] `arristo` adında repo aç, dosyaları yükle
+- [x] İlk derlemeyi çalıştır
 
 **Bitti sayılır:** GitHub'da yeşil tik var.
 
 ### Aşama 2: İlk ISO
 
-- [ ] AMD/Intel sürümünün ISO'sunu çıkar
-- [ ] Sanal makineye kur (EFI açık, 8 GB RAM, 80 GB disk)
+- [x] AMD/Intel sürümünün ISO'sunu çıkar
+- [x] Sanal makineye kur (EFI açık, 8 GB RAM, 80 GB disk)
 - [ ] Snapshot al
 
 **Bitti sayılır:** Sistem sanal makinede kendi adıyla açılıyor.
@@ -156,7 +173,9 @@ Hepsi sadece fareyle yapılacak:
 - [ ] İkinci disk ekleme
 - [ ] Önceki sürüme dönme
 
-**Bitti sayılır:** Beşi de terminal olmadan yapıldı.
+- [ ] Türkçe taraması: bütün ekranlar gezilir, kalan İngilizce yazılar listelenip düzeltilir
+
+**Bitti sayılır:** Hepsi terminal olmadan yapıldı ve ekranda İngilizce kalmadı.
 
 ### Aşama 6: Gerçek donanım ve oyun
 

@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# İlk açılışta tarayıcıyı mağazadan kurar. Diğer programlar karşılama ekranıyla gelecek.
+set -euo pipefail
+ISARET=/var/lib/arristo/programlar-1
+[[ -f "$ISARET" ]] && exit 0
+flatpak remote-add --if-not-exists --system flathub /etc/flatpak/remotes.d/flathub.flatpakrepo
+flatpak config --system --set languages "tr;en"
+flatpak install --system --noninteractive --or-update flathub org.mozilla.firefox
+mkdir -p "$(dirname "$ISARET")"
+touch "$ISARET"
