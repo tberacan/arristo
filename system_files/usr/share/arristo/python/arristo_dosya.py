@@ -1,0 +1,488 @@
+"""Dosya renkleri ve disk listesi: pencere, sağ tık menüsü ve testler burayı kullanır.
+
+Renk, dosyanın user.xdg.tags özniteliğinde durur; Dolphin ve Baloo da bunu okur.
+Bu modülde pencere kodu yoktur, testler ekransız çalışabilir.
+"""
+import errno
+import os
+import re
+import sqlite3
+import tempfile
+from collections import namedtuple
+from contextlib import closing
+from pathlib import Path
+from urllib.parse import quote, urlencode
+
+ETIKET = "user.xdg.tags"
+KLASOR_DOSYASI = ".directory"
+
+Renk = namedtuple("Renk", "kimlik ad klasor_simgesi nokta_simgesi")
+RENKLER = [
+    Renk("kirmizi", "Kırmızı", "folder-red", "arristo-renk-kirmizi"),
+    Renk("turuncu", "Turuncu", "folder-orange", "arristo-renk-turuncu"),
+    Renk("sari", "Sarı", "folder-yellow", "arristo-renk-sari"),
+    Renk("yesil", "Yeşil", "folder-green", "arristo-renk-yesil"),
+    Renk("mavi", "Mavi", "folder-blue", "arristo-renk-mavi"),
+    Renk("mor", "Mor", "folder-violet", "arristo-renk-mor"),
+    Renk("gri", "Gri", "folder-grey", "arristo-renk-gri"),
+]
+RENK = {r.kimlik: r for r in RENKLER}
+RENK_ADI = {r.ad: r for r in RENKLER}
+
+
+class RenkHatasi(Exception):
+    """Mesajı olduğu gibi kullanıcıya gösterilir."""
+
+
+def _hata_cevir(hata):
+    if hata.errno in (errno.ENOTSUP, errno.EOPNOTSUPP):
+        return RenkHatasi(
+            "Bu disk renkleri saklayamıyor. USB belleklerin çoğu böyledir, "
+            "dosyayı bilgisayara kopyalarsan renk verebilirsin."
+        )
+    if hata.errno in (errno.EACCES, errno.EPERM):
+        return RenkHatasi("Bu öğeyi değiştirme iznin yok, rengi değişmedi.")
+    if hata.errno == errno.EROFS:
+        return RenkHatasi("Bu disk salt okunur, renk verilemiyor.")
+    if hata.errno in (errno.ENOENT, errno.ENOTDIR):
+        return RenkHatasi("Bu öğe artık yerinde yok.")
+    if hata.errno in (errno.ENOSPC, errno.E2BIG, errno.EDQUOT):
+        return RenkHatasi("Diskte yer kalmadığı için renk kaydedilemedi.")
+    return RenkHatasi("Renk kaydedilemedi, birazdan tekrar dene.")
+
+
+# --- Etiketler ---------------------------------------------------------------
+
+
+def etiketleri_oku(yol):
+    try:
+        ham = os.getxattr(yol, ETIKET)
+    except OSError:
+        return []
+    return [e.strip() for e in os.fsdecode(ham).split(",") if e.strip()]
+
+
+def rengi_oku(yol):
+    """Öğenin rengi (Renk) ya da None."""
+    for etiket in etiketleri_oku(yol):
+        if etiket in RENK_ADI:
+            return RENK_ADI[etiket]
+    return None
+
+
+def _etiketleri_yaz(yol, etiketler):
+    try:
+        if etiketler:
+            os.setxattr(yol, ETIKET, os.fsencode(",".join(etiketler)))
+            return
+        try:
+            os.removexattr(yol, ETIKET)
+        except OSError as h:
+            if h.errno != errno.ENODATA:
+                raise
+    except OSError as h:
+        raise _hata_cevir(h) from h
+
+
+def renk_ver(yol, kimlik):
+    """kimlik None ise rengi kaldırır. Kullanıcının başka etiketleri korunur.
+
+    Dönen değer: klasör simgesi boyanamadıysa False.
+    """
+    digerleri = [e for e in etiketleri_oku(yol) if e not in RENK_ADI]
+    yeni = RENK[kimlik] if kimlik else None
+    _etiketleri_yaz(yol, digerleri + ([yeni.ad] if yeni else []))
+    if not os.path.isdir(yol):
+        return True
+    try:
+        klasoru_boya(yol, yeni)
+    except OSError:
+        return False
+    return True
+
+
+# --- .directory: klasör simgesi ----------------------------------------------
+
+
+class Ayar:
+    """KDE ayar dosyasını, dokunmadığı satırları bozmadan değiştirir."""
+
+    def __init__(self, metin=""):
+        self.satirlar = metin.splitlines()
+
+    def _bolum(self, ad):
+        """Bölümün (ilk satır, son satır + 1) aralığı ya da None."""
+        bas = None
+        for i, satir in enumerate(self.satirlar):
+            s = satir.strip()
+            if s.startswith("[") and s.endswith("]"):
+                if bas is not None:
+                    return bas, i
+                if s == f"[{ad}]":
+                    bas = i + 1
+        return None if bas is None else (bas, len(self.satirlar))
+
+    def bolum_var(self, ad):
+        return self._bolum(ad) is not None
+
+    def _satir(self, bolum, anahtar):
+        aralik = self._bolum(bolum)
+        for i in range(*aralik) if aralik else ():
+            if self.satirlar[i].partition("=")[0].strip() == anahtar and "=" in self.satirlar[i]:
+                return i
+        return None
+
+    def al(self, bolum, anahtar):
+        i = self._satir(bolum, anahtar)
+        return None if i is None else self.satirlar[i].partition("=")[2].strip()
+
+    def yaz(self, bolum, anahtar, deger):
+        yeni = f"{anahtar}={deger}"
+        i = self._satir(bolum, anahtar)
+        if i is not None:
+            self.satirlar[i] = yeni
+            return
+        aralik = self._bolum(bolum)
+        if aralik is None:
+            if self.satirlar and self.satirlar[-1].strip():
+                self.satirlar.append("")
+            self.satirlar += [f"[{bolum}]", yeni]
+            return
+        son = aralik[1]
+        while son > aralik[0] and not self.satirlar[son - 1].strip():
+            son -= 1
+        self.satirlar.insert(son, yeni)
+
+    def sil(self, bolum, anahtar):
+        i = self._satir(bolum, anahtar)
+        if i is not None:
+            del self.satirlar[i]
+
+    def bos(self):
+        return not any(s.strip() and not s.strip().startswith("[") for s in self.satirlar)
+
+    def metin(self):
+        return "\n".join(self.satirlar) + "\n"
+
+
+def _metin_oku(yol):
+    try:
+        return Path(yol).read_text(encoding="utf-8", errors="surrogateescape")
+    except FileNotFoundError:
+        return ""
+
+
+def _yerine_koy(yol, metin):
+    """Yarım dosya kalmasın diye yanına yazıp üstüne taşır."""
+    izin = os.stat(yol).st_mode & 0o777 if os.path.exists(yol) else 0o644
+    fd, gecici = tempfile.mkstemp(prefix=".arristo-", dir=os.path.dirname(yol))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", errors="surrogateescape") as f:
+            f.write(metin)
+        os.chmod(gecici, izin)
+        os.replace(gecici, yol)
+    except BaseException:
+        os.unlink(gecici)
+        raise
+
+
+def klasoru_boya(klasor, renk):
+    """Klasör simgesini renge boyar; renk None ise eski simgeyi geri koyar."""
+    yol = os.path.join(klasor, KLASOR_DOSYASI)
+    if os.path.islink(yol):
+        raise OSError(errno.EPERM, "bağlantıya dokunulmuyor", yol)
+    ayar = Ayar(_metin_oku(yol))
+    bolum = "Desktop Entry"
+    simge = ayar.al(bolum, "Icon")
+    onceki_renk = RENK.get(ayar.al(bolum, "X-Arristo-Renk") or "")
+    # Kullanıcı arada kendi simgesini seçtiyse o artık bizim değil
+    bizim = bool(onceki_renk and simge == onceki_renk.klasor_simgesi)
+    if renk is None:
+        if onceki_renk is None:
+            return
+        if bizim:
+            eski = ayar.al(bolum, "X-Arristo-OncekiSimge")
+            if eski:
+                ayar.yaz(bolum, "Icon", eski)
+            else:
+                ayar.sil(bolum, "Icon")
+        ayar.sil(bolum, "X-Arristo-OncekiSimge")
+        ayar.sil(bolum, "X-Arristo-Renk")
+        if ayar.bos():
+            os.unlink(yol)
+            return
+    else:
+        if not bizim:
+            if simge:
+                ayar.yaz(bolum, "X-Arristo-OncekiSimge", simge)
+            else:
+                ayar.sil(bolum, "X-Arristo-OncekiSimge")
+        ayar.yaz(bolum, "Icon", renk.klasor_simgesi)
+        ayar.yaz(bolum, "X-Arristo-Renk", renk.kimlik)
+    _yerine_koy(yol, ayar.metin())
+
+
+# --- Renkli öğelerin listesi ---------------------------------------------------
+
+
+def veri_klasoru():
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+
+
+def ayar_klasoru():
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+
+
+def _disk_takili_degil(yol):
+    """Yol, şu an takılı olmayan bir diskin üstündeyse True."""
+    m = re.match(r"(/run/media/[^/]+/[^/]+|/media/[^/]+/[^/]+|(?:/var)?/mnt/[^/]+)(/|$)", yol)
+    return bool(m) and not os.path.ismount(m.group(1))
+
+
+class Dizin:
+    """Renk verilmiş öğelerin küçük listesi. Doğrusu her zaman dosyadaki etikettir."""
+
+    def __init__(self, yol=None):
+        self.yol = Path(yol) if yol else veri_klasoru() / "arristo/etiketler.sqlite3"
+
+    def _ac(self):
+        self.yol.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(2):
+            db = sqlite3.connect(self.yol, timeout=5)
+            try:
+                db.execute("CREATE TABLE IF NOT EXISTS ogeler (yol BLOB PRIMARY KEY, renk TEXT NOT NULL)")
+                return db
+            except sqlite3.OperationalError:
+                db.close()
+                raise
+            except sqlite3.DatabaseError:
+                # Bozulmuş liste: dosyalardaki etiketlerden yeniden kurulabilir
+                db.close()
+                self.yol.unlink()
+        raise sqlite3.DatabaseError("liste açılamadı")
+
+    def guncelle(self, yollar):
+        """Verilen yolların şu anki rengini listeye işler."""
+        with closing(self._ac()) as db, db:
+            for yol in yollar:
+                gercek = os.path.realpath(yol)
+                renk = rengi_oku(gercek)
+                if renk:
+                    db.execute("INSERT OR REPLACE INTO ogeler VALUES (?, ?)", (os.fsencode(gercek), renk.kimlik))
+                else:
+                    db.execute("DELETE FROM ogeler WHERE yol = ?", (os.fsencode(gercek),))
+
+    def listele(self, kimlik=None):
+        """[(yol, kimlik)]; kaybolan ve rengi değişen öğeleri düzelterek döner."""
+        with closing(self._ac()) as db:
+            kayitlar = [(os.fsdecode(y), r) for y, r in db.execute("SELECT yol, renk FROM ogeler")]
+        sonuc, duzelt = [], []
+        for yol, kayitli in kayitlar:
+            renk = rengi_oku(yol)
+            if renk is None and _disk_takili_degil(yol):
+                continue
+            if renk is None or renk.kimlik != kayitli:
+                duzelt.append(yol)
+            if renk and kimlik in (None, renk.kimlik):
+                sonuc.append((yol, renk.kimlik))
+        if duzelt:
+            self.guncelle(duzelt)
+        return sorted(sonuc, key=lambda o: os.path.basename(o[0]).casefold())
+
+    def tara(self, kok, en_fazla=200_000):
+        """Taşınan ya da Dolphin'den etiketlenen öğeleri bulur. Gizli klasörlere girmez."""
+        bulunan, sayac, siradaki = [], 0, [os.path.realpath(kok)]
+        while siradaki and sayac < en_fazla:
+            try:
+                with os.scandir(siradaki.pop()) as girdiler:
+                    for g in girdiler:
+                        if g.name.startswith(".") or g.is_symlink():
+                            continue
+                        sayac += 1
+                        if rengi_oku(g.path):
+                            bulunan.append(g.path)
+                        if g.is_dir(follow_symlinks=False):
+                            siradaki.append(g.path)
+            except OSError:
+                continue
+        if bulunan:
+            self.guncelle(bulunan)
+        return len(bulunan)
+
+
+# --- Dolphin -------------------------------------------------------------------
+
+
+def adres(yol):
+    return "file://" + quote(os.fsencode(os.path.abspath(yol)))
+
+
+def arama_adresi(aranan, kok):
+    """Dolphin'in dosya adına göre arama sayfası (Baloo dizini gerekmez)."""
+    return "filenamesearch:/?" + urlencode(
+        {"search": aranan, "url": adres(kok), "title": f"Arama: {aranan}"}, quote_via=quote
+    )
+
+
+GORUNUM_OZNITELIGI = "user.kde.fm.viewproperties#1"
+
+
+def dolphin_etiketleri_goster():
+    """Dolphin'de simgelerin altında etiket adını bir kez açar.
+
+    Dolphin bu ayarı sistem genelinden okumadığı için kullanıcı klasörüne yazılır.
+    Kullanıcı sonradan kapatırsa bir daha açılmaz. Değiştirdiyse True döner.
+    """
+    isaret = ayar_klasoru() / "arristo/dosya-surumu"
+    if isaret.exists():
+        return False
+    klasor = veri_klasoru() / "dolphin/view_properties/global"
+    klasor.mkdir(parents=True, exist_ok=True)
+    dosya = klasor / KLASOR_DOSYASI
+    ayar, oznitelikte = Ayar(_metin_oku(dosya)), False
+    if not ayar.bolum_var("Dolphin") and not ayar.bolum_var("Settings"):
+        try:
+            ayar, oznitelikte = Ayar(os.fsdecode(os.getxattr(klasor, GORUNUM_OZNITELIGI))), True
+        except OSError:
+            pass
+    roller = [r for r in (ayar.al("Dolphin", "VisibleRoles") or "").split(",") if r]
+    degisti = "Icons_tags" not in roller
+    if degisti:
+        if not any(r.startswith("Icons_") for r in roller):
+            roller.append("Icons_text")
+        roller.append("Icons_tags")
+        if ayar.al("Dolphin", "Version") is None:
+            ayar.yaz("Dolphin", "Version", "4")
+        ayar.yaz("Dolphin", "VisibleRoles", ",".join(roller))
+        if oznitelikte:
+            os.setxattr(klasor, GORUNUM_OZNITELIGI, os.fsencode(ayar.metin()))
+        else:
+            _yerine_koy(str(dosya), ayar.metin())
+    isaret.parent.mkdir(parents=True, exist_ok=True)
+    isaret.write_text("1\n", encoding="utf-8")
+    return degisti
+
+
+# --- Diskler ---------------------------------------------------------------------
+
+Baglama = namedtuple("Baglama", "kaynak yer")
+DISK_YERLERI = ("/run/media/", "/media/", "/mnt/", "/var/mnt/")
+GIZLI_ADLAR = re.compile(
+    r"(EFI|ESP|EFI System Partition|SYSTEM|SYSTEM_DRV|Recovery|WINRE.*|Windows RE tools|"
+    r"System Reserved|Sistem Ayrıldı|Microsoft reserved partition|PBR Image|boot)", re.I
+)
+
+
+def baglamalar(metin=None):
+    """/proc/self/mountinfo içindeki gerçek diskler."""
+    if metin is None:
+        metin = Path("/proc/self/mountinfo").read_text(encoding="utf-8", errors="surrogateescape")
+    sonuc = []
+    for satir in metin.splitlines():
+        sol, _, sag = satir.partition(" - ")
+        sol, sag = sol.split(), sag.split()
+        if len(sol) < 5 or len(sag) < 2 or not sag[1].startswith("/dev/"):
+            continue
+        if re.match(r"/dev/(loop|zram|sr|fuse)", sag[1]):
+            continue
+        yer = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), sol[4])
+        sonuc.append(Baglama(sag[1], yer))
+    return sonuc
+
+
+def kaynak_bul(liste, yol):
+    """Yolun üstünde durduğu diskin aygıtı (en uzun eşleşen bağlama)."""
+    en_iyi = None
+    for b in liste:
+        kok = b.yer.rstrip("/") + "/"
+        if (yol.rstrip("/") + "/").startswith(kok) and (en_iyi is None or len(b.yer) >= len(en_iyi.yer)):
+            en_iyi = b
+    return en_iyi.kaynak if en_iyi else None
+
+
+class Disk:
+    def __init__(self, ad, yol=None, kaynak=None, cikar=False, nesne=None, sistem=False):
+        self.ad, self.yol, self.kaynak = ad, yol, kaynak
+        self.cikar, self.nesne, self.sistem = cikar, nesne, sistem
+        self.bos = self.toplam = None
+
+    def olc(self):
+        """Boş yeri ölçer. Sistem diskinde / değil gerçek disk ölçülür (ostree'de / hep dolu görünür)."""
+        yer = self.yol
+        if self.sistem:
+            yer = next((y for y in ("/sysroot", "/var") if os.path.isdir(y)), "/")
+        try:
+            d = os.statvfs(yer)
+        except (OSError, TypeError):
+            return self
+        self.bos, self.toplam = d.f_bavail * d.f_frsize, d.f_blocks * d.f_frsize
+        return self
+
+    @property
+    def dolu_oran(self):
+        return 1 - self.bos / self.toplam if self.toplam else 0.0
+
+    @property
+    def dolmak_uzere(self):
+        return self.dolu_oran >= 0.9
+
+    @property
+    def yazi(self):
+        if self.yol is None:
+            return "Açmak için tıkla"
+        if not self.toplam:
+            return "Boş yer bilinmiyor"
+        return f"{boyut(self.bos)} boş, toplam {boyut(self.toplam)}"
+
+
+def boyut(bayt):
+    for birim, bolen in (("TB", 10**12), ("GB", 10**9), ("MB", 10**6)):
+        if bayt >= bolen:
+            sayi = bayt / bolen
+            yazi = f"{sayi:.1f}" if sayi < 10 else f"{sayi:.0f}"
+            return f"{yazi.removesuffix('.0').replace('.', ',')} {birim}"
+    return "0 MB"
+
+
+def disk_adi(ad, cikar):
+    """Etiketsiz disklere anlaşılır ad verir (ör. '64 GB Birim', 'a1b2-c3d4')."""
+    ad = (ad or "").strip()
+    adsiz = (
+        not ad
+        or re.fullmatch(r"[\d.,]+\s*[kKMGT]i?B\s*\S*", ad)
+        or re.fullmatch(r"[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}|[0-9A-Fa-f]{16}|[0-9A-Fa-f-]{36}", ad)
+    )
+    if adsiz:
+        return "USB bellek" if cikar else "Disk"
+    return ad
+
+
+def diskleri_sec(liste, adaylar, ev):
+    """Sistem diski + adaylar; aynı diski bir kez gösterir.
+
+    liste: baglamalar(); adaylar: VolumeMonitor'dan gelen Disk'ler.
+    """
+    ev = os.path.realpath(ev)
+    sistem = kaynak_bul(liste, "/sysroot") or kaynak_bul(liste, "/var") or kaynak_bul(liste, "/")
+    ev_diski = kaynak_bul(liste, ev)
+    sonuc = [Disk("Sistem diski", "/", sistem, sistem=True)]
+    if ev_diski and ev_diski != sistem:
+        sonuc.append(Disk("Kişisel dosyalar", ev, ev_diski))
+    # EFI gibi sistem parçaları açılışta bağlanır, onları da gizle
+    gorulen = {b.kaynak for b in liste if not b.yer.startswith(DISK_YERLERI)}
+    gorulen |= {sistem, ev_diski}
+    for d in adaylar:
+        d.kaynak = (kaynak_bul(liste, os.path.realpath(d.yol)) if d.yol else None) or d.kaynak
+        if d.kaynak in gorulen and d.kaynak is not None:
+            continue
+        if GIZLI_ADLAR.fullmatch((d.ad or "").strip()) or re.match(r"/dev/(loop|zram)", d.kaynak or ""):
+            continue
+        gorulen.add(d.kaynak)
+        d.ad = disk_adi(d.ad, d.cikar)
+        sonuc.append(d)
+    # Açılışta /mnt altına bağlanan diskleri VolumeMonitor göstermeyebilir
+    for b in liste:
+        if b.kaynak not in gorulen and b.yer.startswith(DISK_YERLERI):
+            gorulen.add(b.kaynak)
+            sonuc.append(Disk(disk_adi(os.path.basename(b.yer), False), b.yer, b.kaynak))
+    return sonuc
