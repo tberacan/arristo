@@ -1,0 +1,10 @@
+# Yalnız ekran testi içindir, yayınlanmaz: deneme kullanıcısı, otomatik giriş ve SSH ekler.
+ARG IMAJ
+FROM ${IMAJ}
+RUN useradd -m -G wheel deneme && echo 'deneme:deneme' | chpasswd \
+ && echo 'deneme ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/deneme && chmod 0440 /etc/sudoers.d/deneme \
+ && for d in plasmalogin sddm; do mkdir -p /etc/$d.conf.d; printf '[Autologin]\nUser=deneme\nSession=plasma\n' > /etc/$d.conf.d/90-deneme.conf; cp /etc/$d.conf.d/90-deneme.conf /etc/$d.conf; done \
+ && mkdir -p /etc/ssh/sshd_config.d && printf 'PasswordAuthentication yes\n' > /etc/ssh/sshd_config.d/01-deneme.conf \
+ && systemctl enable sshd.service && systemctl disable arristo-programlar.service \
+ && mkdir -p /var/home/deneme/.config && printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' > /var/home/deneme/.config/kscreenlockerrc \
+ && chown -R deneme:deneme /var/home/deneme

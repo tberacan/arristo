@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Arristo'yu QEMU'da açar, fare ve klavyeyle gezer, ekran görüntüsü alır. Sonuçlar cikti/ klasörüne."""
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+
+CIKTI, EN, BOY = "cikti", 1600, 900
+os.makedirs(CIKTI, exist_ok=True)
+
+
+class Makine:
+    def __init__(self, disk):
+        kvm = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.W_OK) else ["-cpu", "max"]
+        self.basla = time.time()
+        self.surec = subprocess.Popen(
+            ["qemu-system-x86_64", "-machine", "q35", *kvm, "-smp", "4", "-m", "8G", "-display", "none",
+             "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
+             "-drive", "if=pflash,format=raw,file=vars.fd",
+             "-drive", f"file={disk},format=raw,if=virtio,cache=unsafe",
+             "-device", f"virtio-vga,xres={EN},yres={BOY}", "-device", "qemu-xhci", "-device", "usb-tablet",
+             "-device", "usb-kbd", "-device", "ich9-intel-hda", "-device", "hda-output",
+             "-nic", "user,model=virtio,hostfwd=tcp:127.0.0.1:2222-:22",
+             "-serial", f"file:{CIKTI}/seri.log", "-qmp", "unix:qmp.sock,server,nowait"])
+        for _ in range(50):
+            try:
+                self.s = socket.socket(socket.AF_UNIX)
+                self.s.connect("qmp.sock")
+                break
+            except OSError:
+                time.sleep(.2)
+        self.f = self.s.makefile("rw")
+        self.f.readline()
+        self.qmp("qmp_capabilities")
+
+    def qmp(self, ad, **arg):
+        self.f.write(json.dumps({"execute": ad, "arguments": arg}) + "\n")
+        self.f.flush()
+        while True:
+            c = json.loads(self.f.readline())
+            if "return" in c or "error" in c:
+                return c
+
+    def cek(self, ad, bekle=0):
+        time.sleep(bekle)
+        c = self.qmp("screendump", filename=os.path.abspath(f"{CIKTI}/{ad}.png"), format="png")
+        print(f"[{time.time() - self.basla:6.1f} sn] {ad}", c.get("error", ""), flush=True)
+
+    def git(self, x, y):
+        self.qmp("input-send-event", events=[
+            {"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / EN)}},
+            {"type": "abs", "data": {"axis": "y", "value": int(y * 32767 / BOY)}}])
+
+    def sur(self, x0, y0, x1, y1, adim=20):
+        for i in range(adim + 1):
+            self.git(x0 + (x1 - x0) * i / adim, y0 + (y1 - y0) * i / adim)
+            time.sleep(.02)
+
+    def tikla(self, x, y, dugme="left"):
+        self.git(x, y)
+        time.sleep(.3)
+        for basili in (True, False):
+            self.qmp("input-send-event", events=[{"type": "btn", "data": {"down": basili, "button": dugme}}])
+            time.sleep(.08)
+
+    def tus(self, *tuslar):
+        self.qmp("send-key", keys=[{"type": "qcode", "data": t} for t in tuslar])
+        time.sleep(.12)
+
+    def ssh(self, komut, sure=90, cikti=None):
+        """Komutu oturumun ortamında çalıştırır."""
+        on = ("export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; "
+              "while IFS= read -r s; do case $s in WAYLAND_DISPLAY=*|DISPLAY=*|XAUTHORITY=*|LANG=*|XDG_*=*) export \"$s\";; esac; "
+              "done < <(systemctl --user show-environment); ")
+        try:
+            r = subprocess.run(["sshpass", "-p", "deneme", "ssh", "-p", "2222", "-o", "StrictHostKeyChecking=no",
+                                "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=5",
+                                "deneme@127.0.0.1", on + komut], capture_output=True, text=True, timeout=sure)
+            metin, kod = r.stdout + r.stderr, r.returncode
+        except subprocess.TimeoutExpired as h:
+            metin, kod = f"SÜRE DOLDU {h.stdout!r}", 124
+        if cikti:
+            with open(f"{CIKTI}/{cikti}", "w") as f:
+                f.write(metin)
+        return kod, metin
+
+    def ac(self, komut, ad, bekle=8):
+        """Pencereyi açar, görüntüsünü alır, kapatır."""
+        self.ssh(f"systemd-run --user --collect --unit=t-{ad} {komut}", cikti=f"{ad}.txt")
+        self.cek(ad, bekle)
+        self.ssh(f"journalctl --user -u t-{ad} --no-pager -o cat | tail -40", cikti=f"{ad}.txt")
+        self.ssh(f"systemctl --user stop t-{ad}")
+        time.sleep(1.5)
+
+
+def main():
+    m = Makine(sys.argv[1])
+    try:
+        hazir = False
+        for i in range(60):
+            m.cek(f"00-acilis-{i:02d}", 2)
+            if i > 5 and m.ssh("busctl --user status org.kde.plasmashell >/dev/null", 12)[0] == 0:
+                hazir = True
+                break
+        print("Masaüstü hazır:", hazir, f"{time.time() - m.basla:.0f} sn", flush=True)
+        import adimlar
+        adimlar.gez(m)
+    finally:
+        for komut, ad in (("journalctl --user --no-pager -b", "oturum.log"), ("sudo journalctl --no-pager -b", "sistem.log"),
+                          ("systemd-analyze; systemd-analyze blame | head -40; systemd-analyze critical-chain --no-pager", "acilis-suresi.txt"),
+                          ("systemctl --failed --no-pager; systemctl --user --failed --no-pager; coredumpctl list --no-pager", "basarisiz.txt"),
+                          ("cat ~/.config/plasma-org.kde.plasma.desktop-appletsrc; grep -r . ~/.config/arristo | head -60", "ayarlar.txt")):
+            m.ssh(komut, 60, ad)
+        m.qmp("system_powerdown")
+        for i in range(8):
+            m.cek(f"99-kapanis-{i}", 1.2)
+        m.surec.kill()
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    main()

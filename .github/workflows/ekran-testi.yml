@@ -21,7 +21,7 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           df -h /
       - name: Derle
-        run: sudo podman build -t localhost/arristo:deneme .
+        run: sudo podman build -t localhost/arristo:deneme --format docker .
       - name: Masaüstünü aç ve görüntüle
         run: bash testler/ekran/calistir.sh localhost/arristo:deneme
       - name: Sonuçları ekran-sonuc dalına yaz
