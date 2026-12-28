@@ -1,0 +1,604 @@
+#!/usr/bin/python3
+"""Arristo modları: standart, eco, sneak, oyun.
+
+    arristo-mod standart|eco|sneak|oyun   moda geç
+    arristo-mod durum                     etkin modu yaz (varsa yapılamayanlarla)
+    arristo-mod giris                     oturum açılışında etkin modu yeniden uygula
+
+Kural: bir ayar ilk kez değiştirilmeden önce kullanıcının kendi değeri saklanır,
+o ayara dokunmayan bir moda geçilince geri konur. Okunamayan ayara hiç dokunulmaz,
+çünkü geri konamaz. Yönetici izni istemez, eksik araç diğer ayarları durdurmaz.
+"""
+import fcntl
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+AYAR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "arristo"
+MOD_DOSYASI = AYAR / "mod"
+KAYIT_DOSYASI = AYAR / "mod-kayit.json"
+MODLAR = {"standart": "Arristo", "eco": "ArristoEco", "sneak": "ArristoSneak", "oyun": "ArristoOyun"}
+MOD_GORUNUMLERI = {ad for mod, ad in MODLAR.items() if mod != "standart"}
+DUVAR = "/usr/share/wallpapers/"
+YOK = "__yok__"
+
+
+class Yapilamadi(Exception):
+    """Mesajı arayüzde "Bu bilgisayarda yapılamadı: ..." satırında görünür."""
+
+
+def calistir(*komut, sure=10):
+    yol = shutil.which(komut[0]) or shutil.which(komut[0], path="/usr/libexec")
+    if not yol:
+        raise Yapilamadi(f"{komut[0]} yok")
+    try:
+        s = subprocess.run([yol, *komut[1:]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=sure, env={**os.environ, "LC_ALL": "C.UTF-8", "LANGUAGE": "C"})
+    except (OSError, subprocess.TimeoutExpired) as h:
+        raise Yapilamadi(f"{komut[0]}: {h}") from h
+    cikti = s.stdout.decode(errors="replace").strip()
+    if s.returncode:
+        raise Yapilamadi(f"{' '.join(komut[:3])}: {s.stderr.decode(errors='replace').strip() or cikti}")
+    return cikti
+
+
+# --- Yardımcılar ------------------------------------------------------------
+
+def ayar_oku(dosya, grup, anahtar):
+    deger = calistir("kreadconfig6", "--file", dosya, "--group", grup, "--key", anahtar, "--default", YOK)
+    return None if deger == YOK else deger
+
+
+def ayar_yaz(dosya, grup, anahtar, deger):
+    """deger None ise anahtarı siler. --notify açık programlara haber verir."""
+    son = ["--delete"] if deger is None else ["--", deger]
+    calistir("kwriteconfig6", "--file", dosya, "--group", grup, "--key", anahtar, "--notify", *son)
+
+
+def dbus(yol, *komut):
+    """yol: "--user" veya "--system". Parola penceresi hiçbir zaman açılmaz."""
+    cikti = calistir("busctl", yol, "--json=short", "--timeout=8", "--allow-interactive-authorization=no", *komut)
+    if not cikti:
+        return None
+    try:
+        return json.loads(cikti)["data"]
+    except (ValueError, KeyError, TypeError) as h:
+        raise Yapilamadi(f"busctl yanıtı anlaşılamadı: {cikti[:80]}") from h
+
+
+def plasma_betigi(betik):
+    yanit = dbus("--user", "call", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell",
+                 "evaluateScript", "s", betik)
+    return yanit[0] if yanit else ""
+
+
+def yaz(dosya, metin):
+    AYAR.mkdir(parents=True, exist_ok=True)
+    gecici = dosya.with_name(f".{dosya.name}.yeni")
+    gecici.write_text(metin, encoding="utf-8")
+    gecici.replace(dosya)
+
+
+# --- Ayarlar ----------------------------------------------------------------
+
+class Ayar:
+    ad = ""       # kayıttaki adı
+    insan = ""    # yapılamazsa kullanıcıya gösterilen adı
+    modlar = ()   # bu ayarı değiştiren modlar
+
+    def oku(self):
+        """Kullanıcının şu anki değeri. Kaydedilebilir (JSON) olmalı."""
+        raise NotImplementedError
+
+    def birlestir(self, eski, simdi):
+        """Kayıt zaten varsa ilk saklanan değer geçerlidir."""
+        return eski
+
+    def uygula(self, mod, kendi):
+        raise NotImplementedError
+
+    def geri(self, kendi):
+        """Kullanıcının değerini geri koyar. Sonraya kalan bir şey varsa onu döndürür."""
+        raise NotImplementedError
+
+    def artik(self):
+        """Kayıt kaybolmuşsa moddan kalma görünümün yerine konacak değer."""
+        return None
+
+
+class Ses(Ayar):
+    """Sneak: bağlı bütün hoparlör ve mikrofonlar susturulur."""
+    ad, insan, modlar = "ses", "ses ve mikrofonu kapatma", ("sneak",)
+
+    @staticmethod
+    def aygitlar():
+        """{kalıcı ad: (wpctl kimliği, tür)}"""
+        try:
+            nesneler = json.loads(calistir("pw-dump"))
+        except (Yapilamadi, ValueError):
+            return {"@DEFAULT_AUDIO_SINK@": ("@DEFAULT_AUDIO_SINK@", "cikis"),
+                    "@DEFAULT_AUDIO_SOURCE@": ("@DEFAULT_AUDIO_SOURCE@", "mikrofon")}
+        sonuc = {}
+        for n in nesneler:
+            p = (n.get("info") or {}).get("props") or {}
+            sinif = str(p.get("media.class", ""))
+            if sinif.startswith(("Audio/Sink", "Audio/Source", "Audio/Duplex")) and p.get("node.name"):
+                sonuc[p["node.name"]] = (str(n["id"]), "mikrofon" if sinif.startswith("Audio/Source") else "cikis")
+        return sonuc
+
+    @staticmethod
+    def sessiz_mi(kimlik):
+        return "MUTED" in calistir("wpctl", "get-volume", kimlik)
+
+    def oku(self):
+        if not shutil.which("wpctl"):
+            raise Yapilamadi("wpctl yok")
+        sonuc = {}
+        for ad, (kimlik, tur) in self.aygitlar().items():
+            try:
+                sonuc[ad] = {"sessiz": self.sessiz_mi(kimlik), "tur": tur}
+            except Yapilamadi:
+                pass  # örneğin mikrofonu olmayan bilgisayar
+        return sonuc
+
+    def birlestir(self, eski, simdi):
+        return {**simdi, **eski}
+
+    def uygula(self, mod, kendi):
+        acik = []
+        for ad, (kimlik, _) in self.aygitlar().items():
+            try:
+                calistir("wpctl", "set-mute", kimlik, "1")
+                if self.sessiz_mi(kimlik):
+                    continue
+            except Yapilamadi:
+                pass
+            if ad in kendi:
+                acik.append(ad)
+        if acik:
+            raise Yapilamadi(f"susmayan: {', '.join(acik)}")
+
+    def geri(self, kendi):
+        aygitlar, kalan, hata = self.aygitlar(), {}, None
+        for ad, deger in kendi.items():
+            if ad in aygitlar:
+                try:
+                    calistir("wpctl", "set-mute", aygitlar[ad][0], "1" if deger["sessiz"] else "0")
+                except Yapilamadi as h:
+                    hata = h
+            elif deger["tur"] == "cikis" and not deger["sessiz"]:
+                # Sneak'te çıkarılan kulaklık geri takılınca sessiz kalmasın.
+                # Mikrofon için bunu yapmıyoruz: haberi olmadan açılmasındansa kapalı kalsın.
+                kalan[ad] = deger
+        if hata:
+            raise hata
+        return kalan or None
+
+
+class Bildirim(Ayar):
+    ad, insan, modlar = "bildirim", "bildirimleri susturma", ("sneak", "oyun")
+    YER = ("plasmanotifyrc", "DoNotDisturb", "Until")
+
+    def oku(self):
+        return {"kadar": ayar_oku(*self.YER)}
+
+    def uygula(self, mod, kendi):
+        # Plasma'nın kendi düğmesi de "kapatılana kadar" için bir yıl sonrasını yazar
+        t = datetime.now() + timedelta(days=365)
+        ayar_yaz(*self.YER, f"{t.year},{t.month},{t.day},{t.hour},{t.minute},{t.second}")
+
+    def geri(self, kendi):
+        ayar_yaz(*self.YER, kendi["kadar"])
+
+
+class Parlaklik(Ayar):
+    """Eco ve Sneak ekranı kısar, hiçbir zaman parlatmaz."""
+    ad, insan, modlar = "parlaklik", "ekranı kısma", ("eco", "sneak")
+    TAVAN = {"eco": 0.5, "sneak": 0.2}
+    HIZMET, YOL = "org.kde.ScreenBrightness", "/org/kde/ScreenBrightness"
+
+    def ozellik(self, ekran, ad):
+        return dbus("--user", "get-property", self.HIZMET, f"{self.YOL}/{ekran}", f"{self.HIZMET}.Display", ad)
+
+    def oku(self):
+        sonuc = {}
+        for ekran in dbus("--user", "get-property", self.HIZMET, self.YOL, self.HIZMET, "DisplaysDBusNames") or []:
+            try:
+                simdi, en_cok = int(self.ozellik(ekran, "Brightness")), int(self.ozellik(ekran, "MaxBrightness"))
+            except (Yapilamadi, TypeError, ValueError):
+                continue
+            try:
+                etiket = str(self.ozellik(ekran, "Label"))
+            except Yapilamadi:
+                etiket = ""
+            if en_cok > 0:
+                sonuc[ekran] = {"simdi": simdi, "en_cok": en_cok, "etiket": etiket}
+        if not sonuc:
+            raise Yapilamadi("parlaklığı ayarlanabilen ekran yok")
+        return sonuc
+
+    def birlestir(self, eski, simdi):
+        # display0 başka bir ekrana verilmiş olabilir, etikete de bak
+        ayni = {e: d for e, d in eski.items() if e not in simdi or simdi[e]["etiket"] == d["etiket"]}
+        return {**simdi, **ayni}
+
+    def ayarla(self, ekran, deger):
+        dbus("--user", "call", self.HIZMET, f"{self.YOL}/{ekran}", f"{self.HIZMET}.Display",
+             "SetBrightness", "iu", str(deger), "0")
+
+    def uygula(self, mod, kendi):
+        for ekran, d in self.oku().items():
+            if ekran in kendi:
+                hedef = max(1, min(kendi[ekran]["simdi"], round(d["en_cok"] * self.TAVAN[mod])))
+                if hedef != d["simdi"]:
+                    self.ayarla(ekran, hedef)
+
+    def geri(self, kendi):
+        try:
+            bagli = self.oku()
+        except Yapilamadi:
+            return kendi
+        kalan = {}
+        for ekran, d in kendi.items():
+            if ekran in bagli and bagli[ekran]["etiket"] == d["etiket"]:
+                self.ayarla(ekran, d["simdi"])
+            elif ekran not in bagli:
+                kalan[ekran] = d
+        return kalan or None
+
+
+class Guc(Ayar):
+    ad, insan, modlar = "guc", "güç profili", ("eco", "oyun")
+    HIZMETLER = (("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles"),
+                 ("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles"))
+    HEDEF = {"eco": "power-saver", "oyun": "performance"}
+
+    def cagir(self, islem, *son):
+        for i, (hizmet, yol) in enumerate(self.HIZMETLER):
+            try:
+                return dbus("--system", islem, hizmet, yol, hizmet, *son)
+            except Yapilamadi:
+                if i == len(self.HIZMETLER) - 1:
+                    raise
+
+    def oku(self):
+        profil = self.cagir("get-property", "ActiveProfile")
+        if not isinstance(profil, str) or not profil:
+            raise Yapilamadi("güç profili okunamadı")
+        return profil
+
+    def profiller(self):
+        return {p["Profile"]["data"] for p in self.cagir("get-property", "Profiles") or [] if "Profile" in p}
+
+    def ayarla(self, profil):
+        if self.oku() != profil:
+            self.cagir("set-property", "ActiveProfile", "s", profil)
+            if self.oku() != profil:
+                raise Yapilamadi(f"{profil} profiline geçilemedi")
+
+    def uygula(self, mod, kendi):
+        if self.HEDEF[mod] not in self.profiller():
+            self.ayarla(kendi)  # önceki moddan kalan profilde takılı kalmasın
+            raise Yapilamadi(f"{self.HEDEF[mod]} profili yok")
+        self.ayarla(self.HEDEF[mod])
+
+    def geri(self, kendi):
+        self.ayarla(kendi)
+
+
+class Animasyon(Ayar):
+    ad, insan, modlar = "animasyon", "animasyonları kapatma", ("eco",)
+    YER = ("kdeglobals", "KDE", "AnimationDurationFactor")
+
+    def oku(self):
+        return {"hiz": ayar_oku(*self.YER)}
+
+    def uygula(self, mod, kendi):
+        ayar_yaz(*self.YER, "0")
+
+    def geri(self, kendi):
+        ayar_yaz(*self.YER, kendi["hiz"])
+
+
+class DosyaTarama(Ayar):
+    ad, insan, modlar = "dosya_tarama", "dosya taramasını durdurma", ("oyun",)
+
+    def oku(self):
+        try:
+            durum = calistir("balooctl6", "status").lower()
+        except Yapilamadi:
+            return "kapali"  # tarayıcı yok ya da çalışmıyor: durduracak bir şey de yok
+        if "suspended" in durum:
+            return "durmus"
+        return "kapali" if "disabled" in durum or "not running" in durum else "calisiyor"
+
+    def uygula(self, mod, kendi):
+        if kendi == "calisiyor" and self.oku() == "calisiyor":
+            calistir("balooctl6", "suspend")
+
+    def geri(self, kendi):
+        if kendi == "calisiyor" and self.oku() == "durmus":
+            calistir("balooctl6", "resume")
+
+
+class Renk(Ayar):
+    ad, insan, modlar = "renk", "renkleri değiştirme", ("eco", "sneak", "oyun")
+
+    def oku(self):
+        sema = ayar_oku("kdeglobals", "General", "ColorScheme") or "Arristo"
+        return {"sema": "Arristo" if sema in MOD_GORUNUMLERI else sema,
+                "vurgu": ayar_oku("kdeglobals", "General", "AccentColor"),
+                "duvardan": ayar_oku("kdeglobals", "General", "accentColorFromWallpaper")}
+
+    @staticmethod
+    def sec(sema):
+        calistir("plasma-apply-colorscheme", sema, sure=20)
+        if ayar_oku("kdeglobals", "General", "ColorScheme") != sema:
+            raise Yapilamadi(f"{sema} renkleri uygulanamadı")
+
+    def uygula(self, mod, kendi):
+        # Kullanıcının seçtiği vurgu rengi modun rengini bastırmasın
+        if kendi["vurgu"] is not None:
+            ayar_yaz("kdeglobals", "General", "AccentColor", None)
+        if kendi["duvardan"] is not None:
+            ayar_yaz("kdeglobals", "General", "accentColorFromWallpaper", "false")
+        self.sec(MODLAR[mod])
+
+    def geri(self, kendi):
+        if kendi["vurgu"] is not None:
+            ayar_yaz("kdeglobals", "General", "AccentColor", kendi["vurgu"])
+        if kendi["duvardan"] is not None:
+            ayar_yaz("kdeglobals", "General", "accentColorFromWallpaper", kendi["duvardan"])
+        try:
+            self.sec(kendi["sema"])
+        except Yapilamadi:
+            self.sec("Arristo")  # kullanıcının şeması bu arada silinmiş olabilir
+
+    def artik(self):
+        return self.oku() if ayar_oku("kdeglobals", "General", "ColorScheme") in MOD_GORUNUMLERI else None
+
+
+class Simge(Ayar):
+    ad, insan, modlar = "simge", "simgeleri değiştirme", ("eco", "sneak", "oyun")
+    YER = ("kdeglobals", "Icons", "Theme")
+
+    def oku(self):
+        tema = ayar_oku(*self.YER) or "Arristo"
+        return "Arristo" if tema in MOD_GORUNUMLERI else tema
+
+    def sec(self, tema):
+        if ayar_oku(*self.YER) == tema:
+            return
+        try:
+            calistir("plasma-changeicons", tema, sure=20)
+        except Yapilamadi:
+            pass
+        if ayar_oku(*self.YER) != tema:
+            # KIconLoader'ın yaptığını elle yap: ayarı yaz, açık programlara duyur
+            ayar_yaz(*self.YER, tema)
+            for grup in range(6):
+                dbus("--user", "emit", "/KIconLoader", "org.kde.KIconLoader", "iconChanged", "i", str(grup))
+
+    def uygula(self, mod, kendi):
+        self.sec(MODLAR[mod])
+
+    def geri(self, kendi):
+        self.sec(kendi)
+
+    def artik(self):
+        return "Arristo" if ayar_oku(*self.YER) in MOD_GORUNUMLERI else None
+
+
+class DuvarKagidi(Ayar):
+    ad, insan, modlar = "duvar", "duvar kağıdını değiştirme", ("eco", "sneak", "oyun")
+    OKU = """var s = [], m = desktops();
+for (var i = 0; i < m.length; i++) {
+    var d = m[i], e = {id: d.id, eklenti: String(d.wallpaperPlugin)};
+    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    e.resim = String(d.readConfig("Image", ""));
+    s.push(e);
+}
+print(JSON.stringify(s));"""
+    # Resim, eklenti org.kde.image iken yazılır; slayt gösterisi gibi eklentiler sonra geri seçilir
+    GERI = """var k = %s, m = desktops();
+for (var i = 0; i < m.length; i++) {
+    var d = m[i], e = k[0];
+    for (var j = 0; j < k.length; j++) if (k[j].id === d.id) e = k[j];
+    d.wallpaperPlugin = "org.kde.image";
+    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    d.writeConfig("Image", e.resim);
+    if (e.eklenti !== "org.kde.image") d.wallpaperPlugin = e.eklenti;
+}"""
+
+    @staticmethod
+    def moddan_mi(resim):
+        return any(f"/wallpapers/{ad}" in resim for ad in MOD_GORUNUMLERI)
+
+    def ham(self):
+        try:
+            masalar = json.loads(plasma_betigi(self.OKU))
+        except (ValueError, TypeError) as h:
+            raise Yapilamadi("duvar kağıdı okunamadı") from h
+        if not masalar:
+            raise Yapilamadi("masaüstü bulunamadı")
+        return masalar
+
+    def oku(self):
+        masalar = self.ham()
+        for m in masalar:
+            if not m["resim"] or self.moddan_mi(m["resim"]):
+                m["resim"] = f"file://{DUVAR}Arristo/"
+        return masalar
+
+    def uygula(self, mod, kendi):
+        yol = DUVAR + MODLAR[mod]
+        try:
+            calistir("plasma-apply-wallpaperimage", yol, sure=20)
+        except Yapilamadi:
+            plasma_betigi(self.GERI % json.dumps([{"id": -1, "eklenti": "org.kde.image", "resim": f"file://{yol}/"}]))
+
+    def geri(self, kendi):
+        plasma_betigi(self.GERI % json.dumps(kendi))
+
+    def artik(self):
+        return self.oku() if any(self.moddan_mi(m["resim"]) for m in self.ham()) else None
+
+
+AYARLAR = (Ses(), Bildirim(), Parlaklik(), Guc(), Animasyon(), DosyaTarama(), Simge(), DuvarKagidi(), Renk())
+
+# Dock'taki logo yalnızca hâlâ Arristo logosuysa değişir, kullanıcının seçtiği simgeye dokunulmaz.
+# Üst çubuktaki mod parçasına da yeni mod haber verilir.
+PANEL_BETIGI = """var logo = "%s", mod = "%s", bizim = ["arristo", "arristo-eco", "arristo-sneak", "arristo-oyun"];
+var kaplar = panels().concat(desktops());
+for (var i = 0; i < kaplar.length; i++) {
+    var p = kaplar[i].widgets();
+    for (var j = 0; j < p.length; j++) {
+        p[j].currentConfigGroup = ["General"];
+        if (p[j].type === "org.arristo.modlar") {
+            p[j].writeConfig("mod", mod);
+            p[j].reloadConfig();
+        } else {
+            var simdi = String(p[j].readConfig("icon", ""));
+            if (bizim.indexOf(simdi) >= 0 && simdi !== logo) {
+                p[j].writeConfig("icon", logo);
+                p[j].reloadConfig();
+            }
+        }
+    }
+}"""
+
+
+# --- Geçiş ------------------------------------------------------------------
+
+def etkin_mod():
+    try:
+        mod = MOD_DOSYASI.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return "standart"
+    return mod if mod in MODLAR else "standart"
+
+
+def kayit_oku():
+    try:
+        k = json.loads(KAYIT_DOSYASI.read_text(encoding="utf-8"))
+        return {"kendi": dict(k["kendi"]), "eksik": [str(e) for e in k["eksik"]]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"kendi": {}, "eksik": []}
+
+
+def kayit_yaz(kayit):
+    yaz(KAYIT_DOSYASI, json.dumps(kayit, ensure_ascii=False, indent=1) + "\n")
+
+
+def gecis(mod):
+    kayit, eksik, atla, bozuk = kayit_oku(), [], set(), set()
+    kendi = kayit["kendi"]
+
+    def dene(ayar, is_):
+        try:
+            return is_()
+        except Yapilamadi as h:
+            neden = str(h)
+        except (KeyError, TypeError, AttributeError, ValueError, IndexError) as h:
+            neden = f"beklenmeyen yanıt: {h!r}"
+            bozuk.add(ayar.ad)
+        print(f"arristo-mod: {ayar.insan}: {neden}", file=sys.stderr)
+        if ayar.insan not in eksik:
+            eksik.append(ayar.insan)
+        atla.add(ayar.ad)
+        return None
+
+    # 1. Önce kullanıcının değerlerini diske yaz: yarıda kesilse bile geri dönülebilsin
+    for a in AYARLAR:
+        if mod in a.modlar:
+            simdi = dene(a, a.oku)
+            if a.ad not in atla:
+                kendi[a.ad] = dene(a, lambda: a.birlestir(kendi[a.ad], simdi)) if a.ad in kendi else simdi
+        elif a.ad not in kendi and (artik := dene(a, a.artik)) is not None:
+            kendi[a.ad] = artik
+    kayit_yaz(kayit)
+    yaz(MOD_DOSYASI, mod + "\n")
+
+    # 2. Uygula ya da geri koy
+    for a in AYARLAR:
+        if a.ad not in kendi or a.ad in atla:
+            continue
+        if mod in a.modlar:
+            dene(a, lambda: a.uygula(mod, kendi[a.ad]))
+        else:
+            kalan = dene(a, lambda: a.geri(kendi[a.ad]))
+            if a.ad in atla:
+                continue  # geri konamadı, kayıt dursun, sonra yine denenir
+            if kalan is None:
+                del kendi[a.ad]
+            else:
+                kendi[a.ad] = kalan
+
+    for ad in bozuk:
+        kendi.pop(ad, None)  # okunamayan kayıt sonsuza kadar hata vermesin
+
+    # 3. Logo ve üst çubuk
+    panel = Ayar()
+    panel.ad, panel.insan = "panel", "dock'taki logoyu değiştirme"
+    dene(panel, lambda: plasma_betigi(PANEL_BETIGI % ("arristo" if mod == "standart" else f"arristo-{mod}", mod)))
+    kayit["eksik"] = eksik
+    kayit_yaz(kayit)
+
+
+def durum_yaz():
+    print(etkin_mod())
+    if eksik := kayit_oku()["eksik"]:
+        print("eksik: " + ", ".join(eksik))
+
+
+def bekle(kosul, saniye):
+    son = time.monotonic() + saniye
+    while not kosul() and time.monotonic() < son:
+        time.sleep(1)
+
+
+def basarili(*komut):
+    try:
+        calistir(*komut)
+        return True
+    except Yapilamadi:
+        return False
+
+
+def giris():
+    """Güç profili gibi açılışta sıfırlanan ayarları etkin moda getirir."""
+    if etkin_mod() == "standart" and not kayit_oku()["kendi"]:
+        return
+    bekle(lambda: basarili("busctl", "--user", "status", "org.kde.plasmashell"), 60)
+    time.sleep(float(os.environ.get("ARRISTO_GIRIS_BEKLE", 3)))
+    # Görünüm sürümü yükseldiyse masaüstü baştan kuruluyor, mod ondan sonra gelsin
+    bekle(lambda: not basarili("pgrep", "-u", str(os.getuid()), "-f", "/usr/libexec/arristo-gorunum"), 120)
+
+
+def main(arg):
+    if len(arg) != 1 or arg[0] not in (*MODLAR, "durum", "giris"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    if arg[0] == "durum":
+        durum_yaz()
+        return 0
+    if arg[0] == "giris":
+        giris()
+    AYAR.mkdir(parents=True, exist_ok=True)
+    with open(AYAR / ".mod-kilit", "w") as kilit:
+        fcntl.flock(kilit, fcntl.LOCK_EX)  # iki hızlı tıklama sırayla işlensin
+        if arg[0] != "giris":
+            gecis(arg[0])
+        elif etkin_mod() != "standart" or kayit_oku()["kendi"]:
+            gecis(etkin_mod())
+    durum_yaz()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
