@@ -229,7 +229,8 @@ class Guncelleme(Uygulama):
             body=f"Bilgisayar yeniden başlayınca önceki Arristo sürümü{hangi} açılır. "
                  "Dosyaların, oyunların ve programların yerinde kalır. "
                  "Bekleyen bir güncelleme varsa iptal olur.\n\n"
-                 "Arristo daha sonra kendini yine en yeni sürüme güncelleyebilir.")
+                 "Şu anki sürüm kendiliğinden yeniden kurulmaz. Ondan daha yenisi çıkınca "
+                 "güncellemeler kendiliğinden sürer.")
         kutu.add_response("vazgec", "Vazgeç")
         kutu.add_response("don", "Önceki sürüme dön")
         kutu.set_response_appearance("don", Adw.ResponseAppearance.DESTRUCTIVE)

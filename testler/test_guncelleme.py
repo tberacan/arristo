@@ -47,7 +47,8 @@ if a[:1] == ["status"]:
 elif a == ["upgrade", "--check"]:
     if hata: print(hata, file=sys.stderr); sys.exit(1)
     if oku("anlasilmaz"): print("???"); sys.exit(0)
-    print("Update available for: docker://ghcr.io/ornek/arristo:latest\\n  Version: 45.20261227"
+    print("Update available for: docker://ghcr.io/ornek/arristo:latest\\n  Version: 45.20261227\\n"
+          "  Digest: sha256:" + oku("yeni_ozet", "20261227")
           if oku("yeni") else "No changes in: docker://ghcr.io/ornek/arristo:latest")
 elif a[:2] == ["upgrade", "--quiet"]:
     fd = int(a[a.index("--progress-fd") + 1])
@@ -103,6 +104,7 @@ l = SourceFileLoader("yardimci", sys.argv[1])
 m = importlib.util.module_from_spec(importlib.util.spec_from_loader("yardimci", l)); l.exec_module(m)
 m.BOOTC, m.FLATPAK, m.INHIBIT = d + "/bootc", d + "/flatpak", d + "/yok"
 m.KILIT, m.KILIT_DENEME, m.DISK_YOLU, m.EN_AZ_BOS = d + "/kilit", 1, d, 0
+m.GERI_KAYDI, m.UUPD_ORTAMI = d + "/durum/geri.json", d + "/calisma/uupd.env"
 kod = m.main(sys.argv[1:])
 if os.path.exists(os.path.join(d, "kod_boz")): kod = 9
 sys.exit(kod)
@@ -285,6 +287,73 @@ class GeriDonTesti(SahteliTest):
         self.assertEqual(self.cagrilar(), ["systemctl reboot"])
         self.ayar(yeniden_hata="1")
         self.assertFalse(g.yeniden_baslat(self.olay))
+
+
+class GeceGuncellemesiTesti(SahteliTest):
+    """Geri dönülen sürüm uupd ile yeniden kurulmamalı."""
+
+    def gece(self):
+        s = g.yardimci_calistir("otomatik", self.olay)
+        self.assertTrue(s["tamam"], self.olaylar)
+        self.assertEqual("--disable-module-system" in (self.d / "calisma/uupd.env").read_text(),
+                         s["sistem_atlandi"])
+        return s["sistem_atlandi"]
+
+    def geri_don_ve_yeniden_baslat(self):
+        self.ayar(kurulu="20261220", onceki="20261214")
+        self.assertTrue(g.geri_don(self.olay)["tamam"])
+        self.assertTrue(self.gece())  # daha yeniden başlatılmadı, sıradaki dönüş bozulmasın
+        (self.d / "geri_sirada").unlink()
+        self.ayar(kurulu="20261214", onceki="20261220")
+
+    def test_normalde_karismaz(self):
+        self.assertFalse(self.gece())
+
+    def test_kotu_surum_atlanir_yenisi_cikinca_surer(self):
+        self.geri_don_ve_yeniden_baslat()
+        self.assertTrue(self.gece())
+        e = g.sonuc_ekrani(g.denetle(self.olay))
+        self.assertEqual((e.baslik, e.eylem), ("Önceki sürümü kullanıyorsun", "guncelle"))
+        self.ayar(yeni="1", yeni_ozet="20261220")  # diskten silinmiş aynı sürüm
+        self.assertTrue(self.gece())
+        self.assertEqual(g.sonuc_ekrani(g.denetle(self.olay)).baslik, "Önceki sürümü kullanıyorsun")
+        self.ayar(yeni_ozet="20261227")
+        self.assertEqual(g.sonuc_ekrani(g.denetle(self.olay)).baslik, "Güncelleme var")
+        self.assertFalse(self.gece())
+        self.assertFalse((self.d / "durum/geri.json").exists())
+
+    def test_cevrimdisiyken_bekletme_surer(self):
+        self.geri_don_ve_yeniden_baslat()
+        self.ayar(bootc_hata="dial tcp: no such host")
+        self.assertTrue(self.gece())
+        (self.d / "bootc_hata").unlink()
+        self.ayar(durum_bozuk="1")
+        self.assertTrue(self.gece())
+
+    def test_kullanici_guncelleyince_biter(self):
+        self.geri_don_ve_yeniden_baslat()
+        self.ayar(bootc_hata="no such host")
+        g.guncelle(self.olay)
+        self.assertTrue((self.d / "durum/geri.json").exists())
+        (self.d / "bootc_hata").unlink()
+        self.assertTrue(g.guncelle(self.olay)["tamam"])
+        self.assertFalse(self.gece())
+
+    def test_ileri_donus_eski_surumu_kotu_saymaz(self):
+        self.geri_don_ve_yeniden_baslat()
+        self.assertTrue(g.geri_don(self.olay)["tamam"])
+        self.assertFalse((self.d / "durum/geri.json").exists())
+
+    def test_basarisiz_geri_donus_kayit_birakmaz(self):
+        self.ayar(onceki="20261201", geri_etkisiz="1")
+        g.geri_don(self.olay)
+        self.assertFalse((self.d / "durum/geri.json").exists())
+
+    def test_bozuk_kayit(self):
+        (self.d / "durum").mkdir()
+        for icerik in ("", "[]", '{"ozet": 3}'):
+            (self.d / "durum/geri.json").write_text(icerik)
+            self.assertFalse(self.gece())
 
 
 class YardimciTesti(unittest.TestCase):

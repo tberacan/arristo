@@ -827,6 +827,9 @@ def _menu_yaz(kimlik, kayit, girdi=None):
         satirlar.append("MimeType=" + ";".join(girdi["turler"]) + ";")
     kategoriler = girdi.get("kategoriler") or ["Utility"]
     satirlar.append("Categories=" + ";".join(kategoriler) + ";")
+    # Menüde ve dock'ta sağ tıklayınca çıkar
+    satirlar += ["Actions=kaldir;", "", "[Desktop Action kaldir]", "Name=Kaldır", "Icon=user-trash",
+                 f"Exec=/usr/bin/arristo-kaldir {masaustu_yolu(kimlik).name}"]
     _atomik_yaz(masaustu_yolu(kimlik), ("\n".join(satirlar) + "\n").encode())
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", "-q", str(veri() / "applications")],

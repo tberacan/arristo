@@ -8,6 +8,8 @@
 Kural: bir ayar ilk kez değiştirilmeden önce kullanıcının kendi değeri saklanır,
 o ayara dokunmayan bir moda geçilince geri konur. Okunamayan ayara hiç dokunulmaz,
 çünkü geri konamaz. Yönetici izni istemez, eksik araç diğer ayarları durdurmaz.
+Mod açıkken kullanıcının seçtiği duvar kağıdı, renk ve simge onun yeni değeri sayılır:
+aynı modda ona dokunulmaz, moddan çıkınca da o kalır.
 """
 import fcntl
 import json
@@ -22,6 +24,7 @@ from pathlib import Path
 AYAR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "arristo"
 MOD_DOSYASI = AYAR / "mod"
 KAYIT_DOSYASI = AYAR / "mod-kayit.json"
+SIFIRLAMA_ISARETI = AYAR / "gorunum-surumu"  # arristo-gorunum masaüstünü baştan kurunca yazar
 MODLAR = {"standart": "Arristo", "eco": "ArristoEco", "sneak": "ArristoSneak", "oyun": "ArristoOyun"}
 MOD_GORUNUMLERI = {ad for mod, ad in MODLAR.items() if mod != "standart"}
 DUVAR = "/usr/share/wallpapers/"
@@ -109,6 +112,14 @@ class Ayar:
     def artik(self):
         """Kayıt kaybolmuşsa moddan kalma görünümün yerine konacak değer."""
         return None
+
+
+class Gorunum(Ayar):
+    """Kullanıcının mod açıkken Ayarlar'dan değiştirebildiği görünüm ayarları."""
+
+    def yeni_secim(self, eski):
+        """Şu anki değer hiçbir modun değilse kullanıcının yeni değeri, yoksa None."""
+        raise NotImplementedError
 
 
 class Ses(Ayar):
@@ -326,7 +337,7 @@ class DosyaTarama(Ayar):
             calistir("balooctl6", "resume")
 
 
-class Renk(Ayar):
+class Renk(Gorunum):
     ad, insan, modlar = "renk", "renkleri değiştirme", ("eco", "sneak", "oyun")
 
     def oku(self):
@@ -334,6 +345,19 @@ class Renk(Ayar):
         return {"sema": "Arristo" if sema in MOD_GORUNUMLERI else sema,
                 "vurgu": ayar_oku("kdeglobals", "General", "AccentColor"),
                 "duvardan": ayar_oku("kdeglobals", "General", "accentColorFromWallpaper")}
+
+    def yeni_secim(self, eski):
+        sema = ayar_oku("kdeglobals", "General", "ColorScheme") or "Arristo"
+        vurgu = ayar_oku("kdeglobals", "General", "AccentColor")
+        duvardan = ayar_oku("kdeglobals", "General", "accentColorFromWallpaper")
+        yeni = dict(eski)
+        if sema not in MOD_GORUNUMLERI:
+            yeni["sema"] = sema
+        # Modlar vurgu rengini siler. Yeniden varsa kullanıcı seçmiştir.
+        vurgu_secildi = vurgu is not None or duvardan == "true"
+        if vurgu_secildi:
+            yeni.update(vurgu=vurgu, duvardan=duvardan)
+        return yeni if vurgu_secildi or sema not in MOD_GORUNUMLERI else None
 
     @staticmethod
     def sec(sema):
@@ -363,13 +387,17 @@ class Renk(Ayar):
         return self.oku() if ayar_oku("kdeglobals", "General", "ColorScheme") in MOD_GORUNUMLERI else None
 
 
-class Simge(Ayar):
+class Simge(Gorunum):
     ad, insan, modlar = "simge", "simgeleri değiştirme", ("eco", "sneak", "oyun")
     YER = ("kdeglobals", "Icons", "Theme")
 
     def oku(self):
         tema = ayar_oku(*self.YER) or "Arristo"
         return "Arristo" if tema in MOD_GORUNUMLERI else tema
+
+    def yeni_secim(self, eski):
+        tema = ayar_oku(*self.YER) or "Arristo"
+        return None if tema in MOD_GORUNUMLERI else tema
 
     def sec(self, tema):
         if ayar_oku(*self.YER) == tema:
@@ -394,7 +422,7 @@ class Simge(Ayar):
         return "Arristo" if ayar_oku(*self.YER) in MOD_GORUNUMLERI else None
 
 
-class DuvarKagidi(Ayar):
+class DuvarKagidi(Gorunum):
     ad, insan, modlar = "duvar", "duvar kağıdını değiştirme", ("eco", "sneak", "oyun")
     OKU = """var s = [], m = desktops();
 for (var i = 0; i < m.length; i++) {
@@ -427,6 +455,22 @@ for (var i = 0; i < m.length; i++) {
         if not masalar:
             raise Yapilamadi("masaüstü bulunamadı")
         return masalar
+
+    def yeni_secim(self, eski):
+        eskiler, yeniler = {m["id"]: m for m in eski}, {}
+        for m in self.ham():
+            moddan = self.moddan_mi(m["resim"])
+            if moddan and m["eklenti"] == "org.kde.image":
+                continue
+            standart = not m["resim"] or f"{DUVAR}Arristo/" in m["resim"]
+            if m["id"] not in eskiler and standart:
+                continue  # yeni takılan ekran ya da baştan kurulan masaüstü, seçim değil
+            if moddan or not m["resim"]:
+                m["resim"] = eskiler.get(m["id"], {}).get("resim") or f"file://{DUVAR}Arristo/"
+            yeniler[m["id"]] = m
+        if not yeniler:
+            return None
+        return [yeniler.pop(m["id"], m) for m in eski] + list(yeniler.values())
 
     def oku(self):
         masalar = self.ham()
@@ -486,18 +530,30 @@ def etkin_mod():
 def kayit_oku():
     try:
         k = json.loads(KAYIT_DOSYASI.read_text(encoding="utf-8"))
-        return {"kendi": dict(k["kendi"]), "eksik": [str(e) for e in k["eksik"]]}
+        return {"kendi": dict(k["kendi"]), "eksik": [str(e) for e in k["eksik"]],
+                "uygulanan": [str(e) for e in k.get("uygulanan") or []]}
     except (OSError, ValueError, KeyError, TypeError):
-        return {"kendi": {}, "eksik": []}
+        return {"kendi": {}, "eksik": [], "uygulanan": []}
 
 
 def kayit_yaz(kayit):
-    yaz(KAYIT_DOSYASI, json.dumps(kayit, ensure_ascii=False, indent=1) + "\n")
+    yaz(KAYIT_DOSYASI, json.dumps({k: v for k, v in kayit.items() if v or k != "uygulanan"},
+                                  ensure_ascii=False, indent=1) + "\n")
+
+
+def masaustu_sifirlandi():
+    """Son geçişten sonra masaüstü baştan kurulduysa görünüm kullanıcının seçimi değildir."""
+    try:
+        return SIFIRLAMA_ISARETI.stat().st_mtime > MOD_DOSYASI.stat().st_mtime
+    except OSError:
+        return False
 
 
 def gecis(mod):
     kayit, eksik, atla, bozuk = kayit_oku(), [], set(), set()
     kendi = kayit["kendi"]
+    ayni_mod, birakilan = mod == etkin_mod(), set()
+    secimlere_bak = not masaustu_sifirlandi()
 
     def dene(ayar, is_):
         try:
@@ -515,6 +571,15 @@ def gecis(mod):
 
     # 1. Önce kullanıcının değerlerini diske yaz: yarıda kesilse bile geri dönülebilsin
     for a in AYARLAR:
+        if secimlere_bak and isinstance(a, Gorunum) and a.ad in kendi:
+            secim = dene(a, lambda: a.yeni_secim(kendi[a.ad]))
+            # Mod o ayarı hiç uygulayamadıysa eski değer duruyordur, seçim sayılmaz
+            if secim is not None and (a.ad in kayit["uygulanan"] or secim != kendi[a.ad]):
+                kendi[a.ad] = secim
+                if ayni_mod and mod in a.modlar:
+                    birakilan.add(a.ad)
+        if a.ad in atla or a.ad in birakilan:
+            continue
         if mod in a.modlar:
             simdi = dene(a, a.oku)
             if a.ad not in atla:
@@ -526,7 +591,7 @@ def gecis(mod):
 
     # 2. Uygula ya da geri koy
     for a in AYARLAR:
-        if a.ad not in kendi or a.ad in atla:
+        if a.ad not in kendi or a.ad in atla or a.ad in birakilan:
             continue
         if mod in a.modlar:
             dene(a, lambda: a.uygula(mod, kendi[a.ad]))
@@ -547,6 +612,8 @@ def gecis(mod):
     panel.ad, panel.insan = "panel", "dock'taki logoyu değiştirme"
     dene(panel, lambda: plasma_betigi(PANEL_BETIGI % ("arristo" if mod == "standart" else f"arristo-{mod}", mod)))
     kayit["eksik"] = eksik
+    kayit["uygulanan"] = [a.ad for a in AYARLAR
+                          if isinstance(a, Gorunum) and mod in a.modlar and a.ad in kendi and a.ad not in atla]
     kayit_yaz(kayit)
 
 
