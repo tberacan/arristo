@@ -54,7 +54,8 @@ def gez(m):
     m.ssh("arristo-dock eski; echo kod=$?; rm -f ~/.config/arristo/dock-*; sed -i /^dock$/d ~/.config/arristo/gorunum-parcalar; "
           "cat ~/.config/arristo/gorunum-parcalar", cikti="gecis-1.txt")
     m.cek("19-gecis-eski", 5)
-    m.ssh("pkill -f [l]ibexec/arristo-gorunum; sleep 2; XDG_CURRENT_DESKTOP=KDE timeout 80 /usr/libexec/arristo-gorunum; echo kod=$?; cat ~/.config/arristo/gorunum-parcalar; ls ~/.config/arristo",
+    m.ssh("pkill -f [l]ibexec/arristo-gorunum; sleep 2")
+    m.ssh("XDG_CURRENT_DESKTOP=KDE timeout 80 /usr/libexec/arristo-gorunum; echo kod=$?; cat ~/.config/arristo/gorunum-parcalar; ls ~/.config/arristo",
           120, "gecis-2.txt")
     m.cek("19-gecis-yeni", 5)
     for mod in ("eco", "sneak", "oyun", "standart"):
