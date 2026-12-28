@@ -8,13 +8,14 @@
 #   parcalar.js dosyasına aynı adla bir işlev ekle.
 set -u
 ANA_SURUM=1
-PARCALAR=(ustbar modlar dosyalar)
+PARCALAR=(ustbar modlar dosyalar dock)
 
 AYAR="${XDG_CONFIG_HOME:-$HOME/.config}"
 VERI="${XDG_DATA_HOME:-$HOME/.local/share}"
 SISTEM="${ARRISTO_SISTEM:-/usr/share}"
 FLATPAK="${ARRISTO_FLATPAK:-/var/lib/flatpak/exports/share/applications}"
 BEKLEME="${ARRISTO_BEKLEME:-10}"
+DOCK="${ARRISTO_DOCK:-/usr/bin/arristo-dock}"
 ISARET="$AYAR/arristo/gorunum-surumu"
 YAPILAN="$AYAR/arristo/gorunum-parcalar"
 
@@ -118,11 +119,14 @@ for parca in "${PARCALAR[@]}"; do
     case "$parca" in
         ustbar|modlar) [[ -d "$SISTEM/plasma/plasmoids/org.arristo.$parca" ]] || continue ;;
         dosyalar) [[ -f "$SISTEM/applications/org.arristo.Dosyalar.desktop" ]] || continue ;;
+        dock) [[ -x "$DOCK" && -d "$SISTEM/plasma/plasmoids/org.arristo.dock" ]] || continue ;;
     esac
     kalan+=("$parca")
 done
 
 if (( kurulu >= ANA_SURUM && ${#kalan[@]} == 0 )) && yapildi_mi tarayici; then
+    # Güncelleme geldiyse dock hâlâ açılıyor mu diye bir kez bakar, açılmıyorsa eskisini kurar
+    [[ ! -x "$DOCK" ]] || "$DOCK" denetle
     exit 0
 fi
 
@@ -139,10 +143,16 @@ if (( kurulu < ANA_SURUM )); then
 fi
 
 for parca in "${kalan[@]}"; do
-    parca_uygula "$parca"
+    if [[ "$parca" == dock ]]; then
+        # Yeni dock çalıştığını kanıtlamadan eskisi kaldırılmaz, bu yüzden kendi komutu var
+        if "$DOCK" ilk; then yapildi dock; fi
+    else
+        parca_uygula "$parca"
+    fi
     # Plasma panel sırasını kaydedebilsin
     sleep "${ARRISTO_ARA:-1}"
 done
 
+[[ ! -x "$DOCK" ]] || "$DOCK" denetle
 tarayiciyi_ekle
 exit 0
