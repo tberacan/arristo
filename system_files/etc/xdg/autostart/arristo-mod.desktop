@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Arristo modu
+Comment=Son seçilen modu yeniden uygular
+Exec=/usr/bin/arristo-mod giris
+OnlyShowIn=KDE;
+NoDisplay=true

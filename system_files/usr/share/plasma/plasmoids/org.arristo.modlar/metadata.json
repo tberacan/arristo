@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Arristo" } ],
+        "Category": "System Information",
+        "Description": "Standart, Eco, Sneak ve Oyun modları arasında geçiş",
+        "EnabledByDefault": true,
+        "Icon": "arristo",
+        "Id": "org.arristo.modlar",
+        "License": "GPL-3.0-or-later",
+        "Name": "Arristo Modları",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

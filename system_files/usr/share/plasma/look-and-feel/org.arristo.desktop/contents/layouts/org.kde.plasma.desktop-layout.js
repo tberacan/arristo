@@ -14,6 +14,7 @@ saat.currentConfigGroup = ["Appearance"];
 saat.writeConfig("showDate", true);
 saat.writeConfig("dateDisplayFormat", 1);
 ust.addWidget("org.kde.plasma.panelspacer");
+ust.addWidget("org.arristo.modlar");
 ust.addWidget("org.kde.plasma.systemtray");
 
 // Dock
