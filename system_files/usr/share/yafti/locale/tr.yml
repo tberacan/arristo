@@ -21,6 +21,14 @@ screens:
     description: "Sorunları bulup düzeltmeye yarayan araçlar"
 
 actions:
+  "arristo-ses":  # Bazzite'ta yok, kendi aracımız
+    title: "Açılış ve kapanış sesi"
+    description: "Bilgisayar açılınca ve kapanırken kısa bir ses çalar. Sistem sesinin düzeyine uyar, Sneak modunda çalmaz."
+    options:
+      "enable":
+        label: "Aç"
+      "disable":
+        label: "Kapat"
   "bazzite-documentation":
     title: "Bazzite belgelerini oku"
     description: "Arristo, Bazzite üzerine kuruludur. Bazzite'ın yardım sayfaları burada da işine yarar. Sayfalar İngilizcedir."

@@ -1,0 +1,15 @@
+[Unit]
+Description=Arristo açılış sesi
+# Açılış ekranı (ksplash) kapanınca, yani masaüstü görününce çalar. Kimse bu hizmeti beklemez.
+After=plasma-workspace.target graphical-session.target plasma-ksplash.service pipewire.service wireplumber.service
+ConditionPathExists=!%E/arristo/ses-kapali
+ConditionEnvironment=!XDG_CURRENT_DESKTOP=gamescope
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/arristo-ses acilis
+Slice=session.slice
+TimeoutStopSec=1
+
+[Install]
+WantedBy=plasma-workspace.target
