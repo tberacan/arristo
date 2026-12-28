@@ -1,0 +1,57 @@
+[Desktop Entry]
+Type=Service
+Name=Renk ver
+MimeType=all/all;
+X-KDE-Protocols=file,desktop
+X-KDE-Priority=TopLevel
+X-KDE-Submenu=Renk ver
+X-KDE-Submenu[en]=Color
+Actions=arristoRenk1Kirmizi;arristoRenk2Turuncu;arristoRenk3Sari;arristoRenk4Yesil;arristoRenk5Mavi;arristoRenk6Mor;arristoRenk7Gri;_SEPARATOR_;arristoRenk9Kaldir;
+
+[Desktop Action arristoRenk1Kirmizi]
+Name=Kırmızı
+Name[en]=Red
+Icon=arristo-renk-kirmizi
+Exec=/usr/bin/arristo-etiket renk kirmizi %F
+
+[Desktop Action arristoRenk2Turuncu]
+Name=Turuncu
+Name[en]=Orange
+Icon=arristo-renk-turuncu
+Exec=/usr/bin/arristo-etiket renk turuncu %F
+
+[Desktop Action arristoRenk3Sari]
+Name=Sarı
+Name[en]=Yellow
+Icon=arristo-renk-sari
+Exec=/usr/bin/arristo-etiket renk sari %F
+
+[Desktop Action arristoRenk4Yesil]
+Name=Yeşil
+Name[en]=Green
+Icon=arristo-renk-yesil
+Exec=/usr/bin/arristo-etiket renk yesil %F
+
+[Desktop Action arristoRenk5Mavi]
+Name=Mavi
+Name[en]=Blue
+Icon=arristo-renk-mavi
+Exec=/usr/bin/arristo-etiket renk mavi %F
+
+[Desktop Action arristoRenk6Mor]
+Name=Mor
+Name[en]=Purple
+Icon=arristo-renk-mor
+Exec=/usr/bin/arristo-etiket renk mor %F
+
+[Desktop Action arristoRenk7Gri]
+Name=Gri
+Name[en]=Gray
+Icon=arristo-renk-gri
+Exec=/usr/bin/arristo-etiket renk gri %F
+
+[Desktop Action arristoRenk9Kaldir]
+Name=Rengi kaldır
+Name[en]=Remove color
+Icon=arristo-renk-yok
+Exec=/usr/bin/arristo-etiket kaldir %F

@@ -1,0 +1,100 @@
+#!/usr/bin/python3
+"""Dosya ve klasörlere renk verir. Dolphin'in "Renk ver" menüsü bunu çalıştırır.
+
+arristo-etiket renk <kirmizi|turuncu|sari|yesil|mavi|mor|gri> YOL...
+arristo-etiket kaldir YOL...
+arristo-etiket listele [renk]     (JSON yazar)
+arristo-etiket tara               (ev klasöründeki renkli öğeleri bulur)
+arristo-etiket hazirla            (Dolphin'de renk adını bir kez açar)
+"""
+import json
+import os
+import sqlite3
+import sys
+
+sys.path.insert(0, "/usr/share/arristo/python")
+import arristo_dosya as ad  # noqa: E402
+
+
+def yayinla(yollar):
+    """Açık Dolphin pencereleri renkleri hemen göstersin."""
+    try:
+        from gi.repository import Gio, GLib
+
+        yollar = list(dict.fromkeys([*yollar, *map(os.path.realpath, yollar)]))
+        yollar = [y for y in yollar if _utf8(y)]
+        hat = Gio.bus_get_sync(Gio.BusType.SESSION)
+        hat.emit_signal(None, "/", "org.kde.KDirNotify", "FilesChanged",
+                        GLib.Variant("(as)", ([ad.adres(y) for y in yollar],)))
+        hat.emit_signal(None, "/files", "org.kde", "changed", GLib.Variant("(as)", (yollar,)))
+        hat.flush_sync()
+    except Exception as h:  # renk yine de kaydedildi
+        print(f"Dolphin'e haber verilemedi: {h}", file=sys.stderr)
+
+
+def _utf8(yazi):
+    try:
+        yazi.encode()
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def bildir(yazi):
+    print(yazi, file=sys.stderr)
+    try:
+        from gi.repository import Gio, GLib
+
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+            "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+            "org.freedesktop.Notifications", "Notify",
+            GLib.Variant("(susssasa{sv}i)", ("Dosyalar", 0, "system-file-manager", "Renk verilemedi", yazi, [], {}, -1)),
+            None, Gio.DBusCallFlags.NONE, 3000, None)
+    except Exception as h:
+        print(f"Bildirim gösterilemedi: {h}", file=sys.stderr)
+
+
+def boya(kimlik, yollar):
+    tamam, hatalar = [], []
+    for yol in yollar:
+        yol = os.path.abspath(yol)
+        try:
+            if not ad.renk_ver(yol, kimlik):
+                hatalar.append("Renk kaydedildi ama klasörün simgesi değiştirilemedi.")
+            tamam.append(yol)
+        except ad.RenkHatasi as h:
+            hatalar.append(str(h))
+    if tamam:
+        try:
+            ad.Dizin().guncelle(tamam)
+        except (OSError, sqlite3.Error) as h:  # sonraki taramada yine bulunur
+            print(f"Liste güncellenemedi: {h}", file=sys.stderr)
+        yayinla(tamam)
+    if hatalar:
+        # Aynı sebep yüz dosyada tekrar etmesin
+        bildir(" ".join(dict.fromkeys(hatalar)))
+    return 1 if hatalar else 0
+
+
+def main(arg):
+    komut, kalan = (arg[0], arg[1:]) if arg else ("", [])
+    if komut == "renk" and len(kalan) >= 2 and kalan[0] in ad.RENK:
+        return boya(kalan[0], kalan[1:])
+    if komut == "kaldir" and kalan:
+        return boya(None, kalan)
+    if komut == "listele" and (not kalan or (len(kalan) == 1 and kalan[0] in ad.RENK)):
+        liste = ad.Dizin().listele(*kalan)
+        print(json.dumps([{"yol": y, "renk": r} for y, r in liste]))
+        return 0
+    if komut == "tara" and not kalan:
+        print(ad.Dizin().tara(os.path.expanduser("~")))
+        return 0
+    if komut == "hazirla" and not kalan:
+        ad.dolphin_etiketleri_goster()
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
