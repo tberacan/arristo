@@ -6,7 +6,11 @@ X-KDE-Protocols=file,desktop
 X-KDE-Priority=TopLevel
 X-KDE-Submenu=Renk ver
 X-KDE-Submenu[en]=Color
-Actions=arristoRenk1Kirmizi;arristoRenk2Turuncu;arristoRenk3Sari;arristoRenk4Yesil;arristoRenk5Mavi;arristoRenk6Mor;arristoRenk7Gri;_SEPARATOR_;arristoRenk9Kaldir;
+Actions=_SEPARATOR_;arristoRenk1Kirmizi;arristoRenk2Turuncu;arristoRenk3Sari;arristoRenk4Yesil;arristoRenk5Mavi;arristoRenk6Mor;arristoRenk7Gri;_SEPARATOR_;arristoRenk9Kaldir;
+
+# KIO, alt menünün simgesini ilk eylemden alır. Baştaki ayraç görünmez, sadece simgeyi verir.
+[Desktop Action _SEPARATOR_]
+Icon=arristo-renk
 
 [Desktop Action arristoRenk1Kirmizi]
 Name=Kırmızı

@@ -14,6 +14,20 @@ chmod 0644 "${UYGULAMALAR}/org.arristo.Dosyalar.desktop" /etc/xdg/autostart/arri
     /usr/share/arristo/python/arristo_dosya.py
 chown root:root "${MENU}"
 
+# Simgelerdeki renk noktası: Containerfile'daki ayrı aşamada derlenir, burada sadece kurulur.
+# Olmazsa sistem yine çıkar, renk adı simgenin altında yazıyla görünür.
+NOKTA=/usr/lib64/qt6/plugins/kf6/overlayicon/arristo_renk_noktasi.so
+DERLENEN="${RENK_NOKTASI:-/renk-noktasi}"
+rm -f "${NOKTA}"
+if [[ -f "${DERLENEN}/arristo_renk_noktasi.so" ]]; then
+    install -Dm0755 "${DERLENEN}/arristo_renk_noktasi.so" "${NOKTA}"
+    # Dolphin'in yapacağı gibi, bu imajdaki Qt ve KIO ile gerçekten yükleniyor mu?
+    if ! "${DERLENEN}/arristo-renk-dene" "${NOKTA}" /usr; then
+        rm -f "${NOKTA}"
+    fi
+fi
+[[ -f "${NOKTA}" ]] ||
+    echo "::warning::UYARI: renk noktası eklentisi yok, dosya renkleri simgede değil yazıyla görünecek"
 
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 gtk-update-icon-cache -f /usr/share/icons/Arristo || true
@@ -32,14 +46,16 @@ menu = open("/usr/share/kio/servicemenus/arristo-renk.desktop", encoding="utf-8"
 for renk in arristo_dosya.RENKLER:
     assert f"arristo-etiket renk {renk.kimlik} %F" in menu, renk
     open(f"/usr/share/icons/hicolor/scalable/apps/{renk.nokta_simgesi}.svg").close()
+    open(f"/usr/share/icons/hicolor/scalable/apps/{renk.nokta_simgesi}-nokta.svg").close()
     open(f"/usr/share/icons/Arristo/scalable/places/{renk.klasor_simgesi}.svg").close()
 PY
 
 # Bunlar eksikse pencere yine çalışır, sadece uyar
-if grep -qsi '^Indexing-Enabled=false' /etc/xdg/baloofilerc /usr/share/kde-settings/kde-profile/default/xdg/baloofilerc; then
+if [[ ! -f "${NOKTA}" ]] && grep -qsi '^Indexing-Enabled=false' /etc/xdg/baloofilerc /usr/share/kde-settings/kde-profile/default/xdg/baloofilerc; then
     echo "UYARI: Baloo kapalı, Dolphin simgelerin altında renk adını göstermez"
 fi
-[[ -n "$(find /usr/lib64/qt6/plugins/kf6/kio -name 'filenamesearch*' 2>/dev/null)" ]] ||
+# kio-extras paketindeki gerçek ad: kio_filenamesearch.so
+[[ -e /usr/lib64/qt6/plugins/kf6/kio/kio_filenamesearch.so ]] ||
     echo "UYARI: filenamesearch bulunamadı, arama çalışmayabilir"
 if command -v desktop-file-validate >/dev/null; then
     desktop-file-validate "${UYGULAMALAR}/org.arristo.Dosyalar.desktop" || echo "UYARI: menü kaydını kontrol et"

@@ -327,39 +327,67 @@ def arama_adresi(aranan, kok):
 GORUNUM_OZNITELIGI = "user.kde.fm.viewproperties#1"
 
 
-def dolphin_etiketleri_goster():
-    """Dolphin'de simgelerin altında etiket adını bir kez açar.
+NOKTA_EKLENTISI = "/usr/lib64/qt6/plugins/kf6/overlayicon/arristo_renk_noktasi.so"
 
-    Dolphin bu ayarı sistem genelinden okumadığı için kullanıcı klasörüne yazılır.
-    Kullanıcı sonradan kapatırsa bir daha açılmaz. Değiştirdiyse True döner.
-    """
-    isaret = ayar_klasoru() / "arristo/dosya-surumu"
-    if isaret.exists():
-        return False
-    klasor = veri_klasoru() / "dolphin/view_properties/global"
-    klasor.mkdir(parents=True, exist_ok=True)
-    dosya = klasor / KLASOR_DOSYASI
-    ayar, oznitelikte = Ayar(_metin_oku(dosya)), False
+
+def _gorunum_oku(klasor):
+    """Dolphin'in genel görünüm ayarı ve öznitelikte mi durduğu."""
+    ayar = Ayar(_metin_oku(klasor / KLASOR_DOSYASI))
     if not ayar.bolum_var("Dolphin") and not ayar.bolum_var("Settings"):
         try:
-            ayar, oznitelikte = Ayar(os.fsdecode(os.getxattr(klasor, GORUNUM_OZNITELIGI))), True
+            return Ayar(os.fsdecode(os.getxattr(klasor, GORUNUM_OZNITELIGI))), True
         except OSError:
             pass
+    return ayar, False
+
+
+def dolphin_etiketlerini_ayarla(nokta=None):
+    """Simgelerin altındaki renk adını, simgede nokta yoksa açar, varsa kapatır.
+
+    Sadece bizim açtığımızı kapatırız; kullanıcı ayarı kendi değiştirdiyse bir daha dokunmayız.
+    Durum dosyası: 1 (ilk sürüm, renk adını açmıştı), yazi, nokta, kullanici.
+    Dolphin bu ayarı sistem genelinden okumadığı için kullanıcı klasörüne yazılır.
+    Ayarı değiştirdiyse True döner.
+    """
+    if nokta is None:
+        nokta = os.path.exists(NOKTA_EKLENTISI)
+    isaret = ayar_klasoru() / "arristo/dosya-surumu"
+    durum = _metin_oku(isaret).strip()
+    if durum == "kullanici" or (durum == "nokta" and nokta) or (durum in ("1", "yazi") and not nokta):
+        return False
+    klasor = veri_klasoru() / "dolphin/view_properties/global"
+    ayar, oznitelikte = _gorunum_oku(klasor)
     roller = [r for r in (ayar.al("Dolphin", "VisibleRoles") or "").split(",") if r]
-    degisti = "Icons_tags" not in roller
-    if degisti:
+    acik = "Icons_tags" in roller
+    degisti = False
+    if durum in ("1", "yazi"):  # biz açmıştık, artık nokta var
+        yeni = "nokta" if acik else "kullanici"
+        # Biz hep sona ekledik; başka yerdeyse kullanıcı kendisi seçmiştir
+        if acik and [r for r in roller if r.startswith("Icons_")][-1] != "Icons_tags":
+            yeni = "kullanici"
+        elif acik:
+            roller.remove("Icons_tags")
+            degisti = True
+    elif acik:
+        yeni = "kullanici"
+    elif nokta:
+        yeni = "nokta"
+    else:
         if not any(r.startswith("Icons_") for r in roller):
             roller.append("Icons_text")
         roller.append("Icons_tags")
+        yeni, degisti = "yazi", True
+    if degisti:
+        klasor.mkdir(parents=True, exist_ok=True)
         if ayar.al("Dolphin", "Version") is None:
             ayar.yaz("Dolphin", "Version", "4")
         ayar.yaz("Dolphin", "VisibleRoles", ",".join(roller))
         if oznitelikte:
             os.setxattr(klasor, GORUNUM_OZNITELIGI, os.fsencode(ayar.metin()))
         else:
-            _yerine_koy(str(dosya), ayar.metin())
+            _yerine_koy(str(klasor / KLASOR_DOSYASI), ayar.metin())
     isaret.parent.mkdir(parents=True, exist_ok=True)
-    isaret.write_text("1\n", encoding="utf-8")
+    isaret.write_text(yeni + "\n", encoding="utf-8")
     return degisti
 
 
