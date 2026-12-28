@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.arristo.Kurucu
+Exec=/usr/bin/arristo-kurucu --gapplication-service

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Program Kur
+Comment=İndirdiğin programı kurar ya da kaldırır
+Exec=arristo-kurucu %F
+Icon=org.arristo.Kurucu
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.arristo.Kurucu
+Categories=System;PackageManager;
+Keywords=kur;kurulum;yükle;kaldır;sil;program;appimage;flatpak;exe;msi;deb;rpm;
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;application/x-appimage;application/vnd.flatpak;application/vnd.flatpak.ref;application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-installer;application/vnd.debian.binary-package;application/x-deb;application/x-debian-package;application/x-rpm;application/x-redhat-package-manager;application/x-arristo-run;application/zip;application/x-tar;application/x-compressed-tar;application/x-xz-compressed-tar;
+Actions=kurduklarim;
+
+[Desktop Action kurduklarim]
+Name=Kurduklarım
+Icon=org.arristo.Kurucu
+Exec=arristo-kurucu --kurduklarim
