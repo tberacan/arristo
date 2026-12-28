@@ -1,12 +1,15 @@
 # Kurulum ekranı Türkçe açılır, klavye Türkçe Q, saat İstanbul gelir. Klavye ve saat kurulumda
 # değiştirilebilir. "lang" yazınca dil seçme ekranı atlanır: başka dilde kurmak isteyen,
 # açılış satırına inst.lang=en_US.UTF-8 ekler ya da kurduktan sonra Ayarlar'dan değiştirir.
+# "bootloader" satırı ilk açılışta beklemeyi ve yeniden başlatmayı önler: kurulum programı imajdaki
+# kargs.d klasörünü okumayabilir. Aynı ayar usr/lib/bootc/kargs.d/20-arristo-hiz.toml içinde de var.
 # Bunların çalışması için aşağıda Localization modülünün açık olması şart.
 [customizations.installer.kickstart]
 contents = """
 lang tr_TR.UTF-8
 keyboard --vckeymap=trq --xlayouts=tr
 timezone Europe/Istanbul --utc
+bootloader --append="bluetooth.disable_ertm=1"
 %post
 bootc switch --mutate-in-place --transport registry ARRISTO_IMAJ
 %end
