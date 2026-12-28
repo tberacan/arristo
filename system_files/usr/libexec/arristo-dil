@@ -1,0 +1,54 @@
+#!/usr/bin/python3
+"""Giriş ekranı ile açılış yazılarını kullanıcının seçtiği dile getirir.
+
+Giriş ekranı kullanıcının ayarını okuyamaz, sistem dilini (/etc/locale.conf) kullanır.
+Kurulumda İngilizce seçip sonra Türkçeye geçen kişide o yüzden İngilizce kalıyordu.
+Klavyeye bilerek dokunmaz: şifre girilen ekranda tuşların yeri kendiliğinden değişmesin.
+"""
+import os
+import pwd
+import re
+import subprocess
+import sys
+
+DILLER = {"tr": "tr_TR.UTF-8", "en": "en_US.UTF-8"}  # karşılama ekranında seçilebilenler
+LOCALE = os.environ.get("ARRISTO_LOCALE", "/etc/locale.conf")
+
+
+def oku(yol):
+    """Kullanıcının dosyası root ile okunuyor: bağlantı izlenmez, boyutu sınırlıdır."""
+    try:
+        f = os.open(yol, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        with os.fdopen(f, encoding="utf-8", errors="replace") as d:
+            return d.read(65536)
+    except OSError:
+        return ""
+
+
+def secilen(metin):
+    """plasma-localerc içindeki dil: önce çeviri dili, yoksa biçim dili."""
+    for bolum, anahtar in (("Translations", "LANGUAGE"), ("Formats", "LANG")):
+        m = re.search(rf"^\[{bolum}\]\s*\n((?:(?!\[).*\n?)*)", metin, re.M)
+        m = m and re.search(rf"^{anahtar}=([a-z]{{2}})(?![a-z])", m[1], re.M)
+        if m:
+            return m[1]
+    return ""
+
+
+def ilk_kullanici():
+    adaylar = [k for k in pwd.getpwall() if 1000 <= k.pw_uid < 60000]
+    return min(adaylar, key=lambda k: k.pw_uid, default=None)
+
+
+def main():
+    k = ilk_kullanici()
+    dil = DILLER.get(secilen(oku(os.path.join(k.pw_dir, ".config/plasma-localerc")))) if k else None
+    simdiki = re.search(r'^LANG="?([a-z]{2})', oku(LOCALE), re.M)
+    if not dil or (simdiki and simdiki[1] == dil[:2]):
+        return 0
+    print("Giriş ekranının dili:", dil)
+    return subprocess.run(["localectl", "--no-ask-password", "set-locale", f"LANG={dil}"], check=False).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

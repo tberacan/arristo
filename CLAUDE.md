@@ -211,6 +211,7 @@ Hepsi sadece fareyle yapılacak:
 - [~] Mod açıkken kullanıcının değiştirdiği duvar kağıdı, renk ve simge korunsun
 - [~] Geri dönüşten sonra gece güncellemesi aynı bozuk sürümü yeniden kurmasın
 - [~] Sağ tık > Programı kaldır
+- [~] Giriş ekranı kullanıcının dilinde (`arristo-dil`). Klavyeye dokunmaz
 
 ### Faz 3: Açılış (Bera'nın isteği)
 

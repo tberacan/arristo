@@ -14,6 +14,11 @@ if rpm -q krunner-yafti; then
 fi
 [[ ! -e /usr/lib64/qt6/plugins/kf6/krunner/krunner-yafti.so ]]
 
+### Giriş ekranı kullanıcının dilini izlesin
+chmod 0755 /usr/libexec/arristo-dil
+systemctl enable arristo-dil.service
+[[ -f /usr/share/locale/tr/LC_MESSAGES/plasma_login.mo ]] || echo "UYARI: giriş ekranının Türkçe çevirisi yok"
+
 ### Araçlar penceresi
 # PyYAML listeyi okumak için şart
 python3 -c 'import yaml' || dnf5 install -y python3-pyyaml

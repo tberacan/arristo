@@ -1,0 +1,13 @@
+[Unit]
+Description=Giriş ekranını kullanıcının diline getir
+After=local-fs.target systemd-user-sessions.service dbus.socket
+Wants=dbus.socket
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/arristo-dil
+TimeoutStartSec=15
+
+[Install]
+WantedBy=graphical.target

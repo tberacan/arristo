@@ -16,6 +16,22 @@ def gecis(m):
           cikti="gecis-2.txt")
 
 
+def giris_ekrani(m):
+    """Kurulumda İngilizce seçip sonra Türkçeye geçen kullanıcının giriş ekranı."""
+    m.ssh("kwriteconfig6 --file plasma-localerc --group Translations --key LANGUAGE tr; echo LANG=en_US.UTF-8 | sudo tee /etc/locale.conf; "
+          "sudo rm -f /etc/plasmalogin.conf /etc/sddm.conf /etc/*.conf.d/90-deneme.conf; sync; sudo systemctl reboot")
+    time.sleep(20)
+    for i in range(20):
+        time.sleep(4)
+        if m.ssh("systemctl is-active display-manager", 12)[0] == 0:
+            break
+    m.cek("30-giris", 12)
+    m.tus("spc")
+    m.cek("30-giris-sifre", 3)
+    m.ssh("cat /etc/locale.conf; sudo journalctl -b --no-pager -o short-precise -u arristo-dil -u plasmalogin | head -20; systemctl show-environment",
+          cikti="giris.txt")
+
+
 def gez(m):
     m.cek("01-ilk-acilis", 6)
     m.cek("02-yerlesince", 40)
@@ -68,3 +84,4 @@ def gez(m):
     for mod in ("eco", "sneak", "oyun", "standart"):
         m.ssh(f"arristo-mod {mod}", cikti=f"mod-{mod}.txt")
         m.cek(f"20-mod-{mod}", 5)
+    giris_ekrani(m)
