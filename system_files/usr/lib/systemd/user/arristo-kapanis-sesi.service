@@ -1,0 +1,19 @@
+[Unit]
+Description=Arristo kapanış sesi
+# PartOf=graphical-session.target bilerek yok: Plasma kapanırken önce o hedefi durdurur,
+# kapanma sinyali ondan sonra gelir. Kullanıcı çıkınca systemd bu hizmeti kendisi durdurur.
+After=plasma-workspace.target arristo-acilis-sesi.service
+ConditionPathExists=!%E/arristo/ses-kapali
+ConditionEnvironment=!XDG_CURRENT_DESKTOP=gamescope
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/arristo-ses kapanis-bekle
+Slice=session.slice
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=1
+MemoryHigh=64M
+
+[Install]
+WantedBy=plasma-workspace.target

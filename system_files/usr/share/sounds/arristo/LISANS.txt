@@ -1,0 +1,8 @@
+Arristo açılış ve kapanış sesleri (acilis.oga, kapanis.oga)
+
+Bu sesler Arristo için sıfırdan yapıldı. İçinde hazır kayıt, örnek ya da başka bir
+ürünün sesi yoktur. Üreten betik: araclar/ses/ses_uret.py
+
+Lisans: CC0 1.0 (kamu malı). İstediğin gibi kullanabilir, değiştirebilir ve dağıtabilirsin.
+https://creativecommons.org/publicdomain/zero/1.0/deed.tr
+SPDX-License-Identifier: CC0-1.0

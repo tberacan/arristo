@@ -1,0 +1,217 @@
+#!/usr/bin/python3
+"""Açılış ve kapanış sesi.
+
+    arristo-ses acilis           açılış sesini çalar, bilgisayar açık kaldıkça yalnız bir kez
+    arristo-ses kapanis-bekle    kapanmayı bekler, kapanırken sesi çalar (oturum boyunca açık durur)
+    arristo-ses ac|kapat|durum   Araçlar penceresindeki düğme bunları kullanır
+
+Kapanış nasıl çalışır: logind'e "kapanmadan önce kısa bir işim var" denir (shutdown/delay kilidi).
+Kapat ya da Yeniden başlat denince logind PrepareForShutdown sinyalini yollar ve kilidi bırakmamızı
+bekler. O sırada PipeWire hâlâ açıktır. Ses biter, kilit bırakılır, kapanma sürer. Uyku ve oturum
+kapatma bu sinyali yollamaz. Ses takılırsa KAPANIS_SINIRI dolunca kesilir. Biz takılsak bile
+logind en çok InhibitDelayMaxSec (5 sn) bekler, yani kapanma hiçbir durumda askıda kalmaz.
+"""
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SESLER = Path(os.environ.get("ARRISTO_SESLER") or "/usr/share/sounds/arristo/stereo")
+AYAR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "arristo"
+KAPALI = AYAR / "ses-kapali"  # hizmet dosyalarındaki ConditionPathExists de buna bakar
+# /run bilgisayar kapanınca boşalır. Oturum kapanınca silinen XDG_RUNTIME_DIR bu iş için uygun değil.
+ISARET = Path(os.environ.get("ARRISTO_SES_ISARET") or "/run/arristo-ses/caldi")
+ACILIS_BEKLEME = 8.0   # ses kartının hazır olması için
+ACILIS_SINIRI = 6.0    # ses 3,7 sn
+KAPANIS_SINIRI = 2.0   # ses 1,55 sn; denetimler ve çalma birlikte bunu aşamaz
+HIZMET = "arristo-kapanis-sesi.service"
+LOGIND, LOGIND_YOL = "org.freedesktop.login1", "/org/freedesktop/login1"
+
+
+def yaz(metin):
+    print(f"arristo-ses: {metin}", flush=True)
+
+
+def sor(komut, son):
+    """Komutun çıktısı. Komut yoksa, hata verdiyse ya da süre dolduysa None."""
+    try:
+        s = subprocess.run(komut, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           timeout=max(0.05, son - time.monotonic()), env={**os.environ, "LC_ALL": "C.UTF-8"})
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return s.stdout.decode(errors="replace") if s.returncode == 0 else None
+
+
+def istenmiyor():
+    """Kullanıcının seçimi sessizlikse nedenini döndürür."""
+    if KAPALI.exists():
+        return "ayarlardan kapalı"
+    try:
+        if (AYAR / "mod").read_text(encoding="utf-8").strip() == "sneak":
+            return "Sneak modu açık"
+    except (OSError, UnicodeDecodeError):
+        pass
+    return ""
+
+
+def cikis_durumu(son):
+    """Hoparlör: "hazir", "sessiz" ya da "yok"."""
+    bilgi = sor(["wpctl", "inspect", "@DEFAULT_AUDIO_SINK@"], son)
+    if not bilgi or '"auto_null"' in bilgi:  # auto_null: ses kartı yokken PipeWire'ın koyduğu boş çıkış
+        return "yok"
+    ses = (sor(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], son) or "").split()
+    try:
+        if "[MUTED]" in ses or float(ses[1]) == 0:
+            return "sessiz"
+    except (IndexError, ValueError):
+        return "yok"
+    return "hazir"
+
+
+def cal(ad, son):
+    """Sesi çalar, en geç "son" anında döner."""
+    basla = time.monotonic()
+    try:
+        # Notification: Plasma'daki "Bildirim sesleri" düzeyine uyar, sistem sesine ve sessize de uyar
+        surec = subprocess.Popen(["pw-play", "--media-role", "Notification", str(SESLER / f"{ad}.oga")],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as h:
+        yaz(f"{ad}: çalınamadı: {h}")
+        return False
+    try:
+        kod = surec.wait(max(0, son - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        surec.kill()  # sonucu beklenmez, kapanma beklemesin
+        yaz(f"{ad}: süre doldu, kesildi")
+        return False
+    yaz(f"{ad}: çaldı ({time.monotonic() - basla:.2f} sn)" if kod == 0 else f"{ad}: pw-play hata verdi ({kod})")
+    return kod == 0
+
+
+def ilk_kez_mi():
+    """Bu açılışta ilk kez mi? Hangi kullanıcı olursa olsun ilk masaüstü sayılır."""
+    for isaret in (ISARET, Path(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent") / "arristo-ses-caldi"):
+        try:
+            os.close(os.open(isaret, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o644))
+            return True
+        except FileExistsError:
+            return False
+        except OSError:
+            continue
+    return False
+
+
+def acilis():
+    if not ilk_kez_mi():
+        yaz("acilis: bu açılışta zaten çalmıştı")
+        return
+    son = time.monotonic() + ACILIS_BEKLEME
+    while True:
+        if neden := istenmiyor():
+            yaz(f"acilis: çalınmadı, {neden}")
+            return
+        durum = cikis_durumu(min(son, time.monotonic() + 2))
+        if durum != "yok" or time.monotonic() >= son:
+            break
+        time.sleep(0.2)
+    if durum == "hazir":
+        cal("acilis", time.monotonic() + ACILIS_SINIRI)
+    else:
+        yaz(f"acilis: çalınmadı, ses çıkışı {durum}")
+
+
+def kapanis(son):
+    if neden := istenmiyor():
+        yaz(f"kapanis: çalınmadı, {neden}")
+        return
+    durum = cikis_durumu(min(son, time.monotonic() + 0.4))
+    if durum == "hazir":
+        cal("kapanis", son)
+    else:
+        yaz(f"kapanis: çalınmadı, ses çıkışı {durum}")
+
+
+class Bekci:
+    """logind'in kapanma kilidini tutar."""
+
+    def __init__(self):
+        from gi.repository import Gio, GLib
+        self.Gio, self.GLib, self.kilit = Gio, GLib, None
+        self.yol = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        # Önce sinyale abone ol, sonra kilidi al: arada kapanma başlarsa kaçmasın
+        self.yol.signal_subscribe(LOGIND, f"{LOGIND}.Manager", "PrepareForShutdown", LOGIND_YOL, None,
+                                  Gio.DBusSignalFlags.NONE, self.sinyal)
+        # logind yeniden başlarsa kilit de yenilenir
+        Gio.bus_watch_name_on_connection(self.yol, LOGIND, Gio.BusNameWatcherFlags.NONE,
+                                         lambda *_: self.kilitle(), lambda *_: self.birak())
+
+    def cagir(self, yol, arayuz, yontem, veri, sure=1000):
+        return self.yol.call_with_unix_fd_list_sync(LOGIND, yol, arayuz, yontem, veri, None,
+                                                    self.Gio.DBusCallFlags.NO_AUTO_START, sure, None, None)
+
+    def kilitle(self):
+        self.birak()
+        try:
+            yanit, dosyalar = self.cagir(LOGIND_YOL, f"{LOGIND}.Manager", "Inhibit", self.GLib.Variant(
+                "(ssss)", ("shutdown", "Arristo", "Kapanış sesi", "delay")), 5000)
+            self.kilit = dosyalar.get(yanit.unpack()[0])
+            yaz("kapanis: hazır, kapanma bekleniyor")
+        except self.GLib.Error as h:
+            yaz(f"kapanis: kilit alınamadı, ses çalmayacak: {h.message}")
+
+    def birak(self):
+        if self.kilit is not None:
+            os.close(self.kilit)
+            self.kilit = None
+
+    def ekranda_mi(self):
+        """Başka kullanıcıya geçildiyse ya da oturum kapandıysa ses o ekranın işi değildir."""
+        try:
+            yol = self.cagir(LOGIND_YOL, f"{LOGIND}.Manager", "GetUser",
+                             self.GLib.Variant("(u)", (os.getuid(),)), 200)[0].unpack()[0]
+            durum = self.cagir(yol, "org.freedesktop.DBus.Properties", "Get",
+                               self.GLib.Variant("(ss)", (f"{LOGIND}.User", "State")), 200)[0].unpack()[0]
+        except self.GLib.Error:
+            return True
+        return durum == "active"
+
+    def sinyal(self, _yol, _kimden, _nesne, _arayuz, _ad, veri):
+        if not veri.unpack()[0]:  # kapanmadan vazgeçildi
+            self.kilitle()
+            return
+        son = time.monotonic() + KAPANIS_SINIRI
+        try:
+            if self.kilit is not None and self.ekranda_mi():
+                kapanis(son)
+        finally:
+            self.birak()
+
+
+def ayarla(acik):
+    if acik:
+        KAPALI.unlink(missing_ok=True)
+    else:
+        AYAR.mkdir(parents=True, exist_ok=True)
+        KAPALI.touch()
+    # Kapalıyken arkada bekleyen program da kalmaz. Komut çalışmazsa ayar yine geçerlidir.
+    sor(["systemctl", "--user", "start" if acik else "stop", HIZMET], time.monotonic() + 5)
+    print("Açılış ve kapanış sesi açıldı." if acik else "Açılış ve kapanış sesi kapatıldı.")
+
+
+def main(istek):
+    if istek == ["acilis"]:
+        acilis()
+    elif istek == ["kapanis-bekle"]:
+        bekci = Bekci()
+        bekci.GLib.MainLoop().run()
+    elif istek in (["ac"], ["kapat"]):
+        ayarla(istek == ["ac"])
+    elif istek == ["durum"]:
+        print("disable" if KAPALI.exists() else "enable")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -50,6 +50,7 @@ class Izin:
     basari: str = ""           # çıkış kodu güvenilmezse çıktıda aranan iz
     kod_onemsiz: bool = False
     komut: str = ""            # Bazzite'ınki yerine bizim komutumuz (seçeneksiz araç)
+    komutlar: dict = field(default_factory=dict)  # Bazzite'ta olmayan kendi aracımız: seçenek adı -> komut
     dugme: str = "Çalıştır"
 
 
@@ -63,6 +64,7 @@ YARIM = "yarim"
 # Sırada bir güncelleme değil de dönülecek eski sürüm varsa silme: geri dönüş kaybolur
 IPTAL = ("if rpm-ostree status --json | jq -e '.deployments[0] | .booted or .staged' >/dev/null; "
          "then rpm-ostree cleanup -p; else echo GERI-SIRADA; exit 1; fi")
+SES = "/usr/libexec/arristo-ses"
 ACKAPA = {"enable": "", "disable": ""}
 MEDYA = Izin("medya", kosul="steam-kurulu", dugme="Steam'e ekle", sonra="steam",
              basari=r"Added .* to Steam successfully")
@@ -100,6 +102,8 @@ IZINLI = {
                      "adı, kullanıcı adın ve kullandığın programlar yazabilir. Bağlantıyı yalnızca yardım aldığın "
                      "kişiye ver.", dugme="Topla ve yükle", basari=r"(?m)^System Information:\s*https?://"),
     # İnce ayarlar
+    "arristo-ses": Izin("ince", ACKAPA, komutlar={"enable": f"{SES} ac", "disable": f"{SES} kapat"},
+                        durum=f"{SES} durum"),
     "steam-icons": Izin("ince", onay="Steam'in masaüstüne koyduğu oyun kısayolları silinir. Oyunlar silinmez.",
                         komut="arristo-araclar --steam-simgeleri", dugme="Temizle"),
     "automounting": Izin("ince", ACKAPA),
@@ -228,14 +232,14 @@ def araclar(katalog=None, ceviri=None, kosul=kosul_var):
         secenekler = []
         if izin.komut:
             secenekler = [Secenek("", izin.dugme, izin.komut, izin.onay)]
-        elif not a:
+        elif not a and not izin.komutlar:
             continue
         elif izin.secenekler:
-            betikler = {o.get("id"): o.get("script") or "" for o in a.get("options") or []}
+            betikler = izin.komutlar or {o.get("id"): o.get("script") or "" for o in a.get("options") or []}
             for o, onay in izin.secenekler.items():
                 komut = komut_sadelestir(betikler.get(o, ""))
                 ad = ((tr.get("options") or {}).get(o) or {}).get("label")
-                if ad and GUVENLI_KOMUT.fullmatch(komut):
+                if ad and (izin.komutlar or GUVENLI_KOMUT.fullmatch(komut)):
                     secenekler.append(Secenek(o, ad, komut, onay))
         else:
             komut = komut_sadelestir(a.get("script") or "")
