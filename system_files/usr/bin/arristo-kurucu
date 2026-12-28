@@ -1,0 +1,696 @@
+#!/usr/bin/python3
+"""Arristo Kurucu: indirilen dosyayı sürükle bırak ile kurar."""
+import os
+import sys
+import threading
+
+sys.path.insert(0, "/usr/share/arristo/python")
+if yerel := os.environ.get("ARRISTO_PYTHON"):  # yalnızca geliştirirken
+    sys.path.insert(0, yerel)
+
+import arristo_kurulum as ak  # noqa: E402
+from arristo_ortak import Uygulama  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
+
+CSS = """
+.hedef { border: 2px dashed #6bb8ff; border-radius: 28px; background-color: #0f1c2a; }
+.hedef.ustunde { background-color: #17406b; border-style: solid; }
+.sag:drop(active) { box-shadow: none; }
+.birak { border: 2px dashed #3b4a59; border-radius: 24px; background-color: #0f161d; }
+.birak.ustunde { border-color: #6bb8ff; background-color: #0f1c2a; }
+.program-adi { font-size: 16px; font-weight: 500; }
+.durum { font-size: 15px; color: #c9ced4; }
+.uyari { font-size: 14px; color: #f0c36d; }
+.ana { min-width: 104px; min-height: 30px; font-size: 15px; font-weight: 600; }
+list.boxed-list { background-color: #141b23; }
+dialog sheet { background-color: #17202a; }
+"""
+OK = b"""<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 -40 120 120" fill="none"
+ stroke="#6bb8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M14 20h88M88 7l14 13l-14 13"/></svg>"""
+KARELER = b"""<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none"
+ stroke="#6bb8ff" stroke-width="1.5" stroke-linejoin="round">
+<path d="M4 4.500h6.500V11H4zM13.500 4.500H20V11h-6.500zM4 14h6.500v6.500H4zM13.500 14H20v6.500h-6.500z"/></svg>"""
+
+
+class Suruklenen(GObject.Object):
+    """Simgeyi yalnızca kendi penceremize bıraktırmak için özel tür."""
+
+
+def arkada(is_, bitince):
+    """İşi arka planda yapar, sonucu pencereye verir: bitince(sonuç, hata)."""
+    def calis():
+        try:
+            sonuc, hata = is_(), None
+        except Exception as h:  # noqa: BLE001 - kullanıcıya sade cümle gösterilecek
+            sonuc, hata = None, h
+        GLib.idle_add(lambda: bitince(sonuc, hata) and False)
+    threading.Thread(target=calis, daemon=True).start()
+
+
+def hata_metni(hata):
+    if isinstance(hata, ak.Hata):
+        return str(hata)
+    print(f"arristo-kurucu: {type(hata).__name__}: {hata}", file=sys.stderr)
+    if isinstance(hata, OSError) and hata.errno == 28:
+        return "Diskte yeterli yer yok, biraz yer açıp tekrar dene."
+    return "Beklenmedik bir sorun çıktı, tekrar dene."
+
+
+def yazi(metin="", *siniflar, sar=True, **ozellik):
+    e = Gtk.Label(label=metin, wrap=sar, wrap_mode=Pango.WrapMode.WORD_CHAR, **ozellik)
+    for s in siniflar:
+        e.add_css_class(s)
+    return e
+
+
+def dugme(metin, tikla, *siniflar):
+    d = Gtk.Button(label=metin, valign=Gtk.Align.CENTER)
+    for s in siniflar:
+        d.add_css_class(s)
+    d.connect("clicked", lambda *_: tikla())
+    return d
+
+
+def svg(ham, boy):
+    r = Gtk.Image(pixel_size=boy, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+    r.set_from_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(ham)))
+    return r
+
+
+def simge_resmi(boy, yol="", ham=b""):
+    """Programın simgesi, okunamazsa genel program simgesi."""
+    doku = None
+    try:
+        if ham:
+            doku = Gdk.Texture.new_from_bytes(GLib.Bytes.new(ham))
+        elif yol:
+            doku = Gdk.Texture.new_from_filename(yol)
+    except GLib.Error:
+        doku = None
+    resim = Gtk.Image(pixel_size=boy)
+    if doku:
+        resim.set_from_paintable(doku)
+    elif os.path.exists(ak.VARSAYILAN_SIMGE):
+        resim.set_from_file(ak.VARSAYILAN_SIMGE)
+    else:
+        resim.set_from_icon_name("application-x-executable")
+    return resim
+
+
+class Pencere(Adw.ApplicationWindow):
+    def __init__(self, uygulama):
+        super().__init__(application=uygulama, title="Program Kur", default_width=680, default_height=460)
+        self.set_size_request(480, 420)
+        self.dosya = None
+        self.mesgul = False
+        self.iptal = self.yeter = None
+        self.kurulan = None
+        self.nabiz = 0
+        self.son_toast = None
+
+        self.baslik = Adw.WindowTitle(title="Program Kur")
+        self.geri = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text="Geri", visible=False)
+        self.geri.connect("clicked", lambda *_: self.geri_don())
+        self.liste_dugme = dugme("Kurduklarım", self.kurduklarim_ac, "flat")
+        cubuk = Adw.HeaderBar(title_widget=self.baslik)
+        cubuk.pack_start(self.geri)
+        cubuk.pack_end(self.liste_dugme)
+
+        self.yigin = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.toastlar = Adw.ToastOverlay(child=self.yigin)
+        gorunum = Adw.ToolbarView(content=self.toastlar)
+        gorunum.add_top_bar(cubuk)
+        self.set_content(gorunum)
+        self.connect("close-request", self.kapanirken)
+
+        birak = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        birak.connect("drop", self.dosya_birakildi)
+        birak.connect("enter", lambda *_: self.vurgula(True) or Gdk.DragAction.COPY)
+        birak.connect("leave", lambda *_: self.vurgula(False))
+        self.add_controller(birak)
+        self.birak_alani = None
+        self.goster("bos", self.bos_sayfa(), "Program Kur")
+
+    # --- genel
+
+    def goster(self, ad, sayfa, baslik):
+        eski = self.yigin.get_child_by_name(ad)
+        if eski:
+            self.yigin.remove(eski)
+        self.yigin.add_named(sayfa, ad)
+        self.yigin.set_visible_child(sayfa)
+        self.baslik.set_title(baslik)
+        self.set_title(baslik)
+        self.geri.set_visible(ad == "kurduklarim")
+        self.liste_dugme.set_visible(ad in ("bos", "kur", "olmaz"))
+
+    def soyle(self, metin):
+        if self.son_toast:
+            self.son_toast.dismiss()  # yenisi eskisini beklemesin
+        self.son_toast = Adw.Toast(title=metin, use_markup=False, timeout=5)
+        self.toastlar.add_toast(self.son_toast)
+
+    def kapanirken(self, *_):
+        if self.mesgul:
+            self.soyle("Önce birini seç ya da Hiçbiri'ne bas."
+                       if self.yigin.get_visible_child_name() == "secim"
+                       else "İşlem sürüyor. Bitmesini bekle ya da Vazgeç'e bas.")
+            return True
+        return False
+
+    def vurgula(self, acik):
+        if self.birak_alani:
+            (self.birak_alani.add_css_class if acik else self.birak_alani.remove_css_class)("ustunde")
+
+    def dosya_birakildi(self, _hedef, deger, *_):
+        self.vurgula(False)
+        yol = next((d.get_path() for d in deger.get_files() if d.get_path()), None)
+        if yol:
+            self.dosya_ac(yol)
+        return bool(yol)
+
+    # --- boş sayfa
+
+    def bos_sayfa(self):
+        alan = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, hexpand=True, vexpand=True,
+                       margin_start=28, margin_end=28, margin_top=20, margin_bottom=28)
+        alan.add_css_class("birak")
+        ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, valign=Gtk.Align.CENTER, vexpand=True)
+        ic.append(Gtk.Image(icon_name="org.arristo.Kurucu", pixel_size=112))
+        ic.append(yazi("İndirdiğin dosyayı buraya bırak", "buyuk-baslik", justify=Gtk.Justification.CENTER))
+        ic.append(yazi("Programı tanıyıp kurmana yardım ederim.", "ikincil", justify=Gtk.Justification.CENTER))
+        sec = dugme("Dosya seç", self.dosya_sec, "suggested-action", "ana")
+        sec.set_halign(Gtk.Align.CENTER)
+        sec.set_margin_top(6)
+        ic.append(sec)
+        alan.append(ic)
+        self.birak_alani = alan
+        return alan
+
+    def dosya_sec(self):
+        secici = Gtk.FileDialog(title="İndirdiğin dosyayı seç", accept_label="Seç")
+        inen = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+        if inen:
+            secici.set_initial_folder(Gio.File.new_for_path(inen))
+
+        def bitti(_s, sonuc):
+            try:
+                yol = secici.open_finish(sonuc).get_path()
+            except GLib.Error:
+                return  # vazgeçti
+            if yol:
+                self.dosya_ac(yol)
+        secici.open(self, None, bitti)
+
+    # --- dosya açma
+
+    def dosya_ac(self, yol):
+        if self.mesgul:
+            self.soyle("Önce süren işlemin bitmesini bekle.")
+            return
+        bekle = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER)
+        donen = Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER)
+        donen.set_size_request(40, 40)
+        bekle.append(donen)
+        bekle.append(yazi("Dosyaya bakıyorum…", "durum"))
+        self.birak_alani = None
+        self.goster("bekle", bekle, "Program Kur")
+        self.dosya = istenen = ak.Dosya(ak.Path(yol))
+
+        def bitti(dosya, hata):
+            if self.dosya is not istenen:
+                return  # bu arada başka dosya açıldı
+            if hata:
+                dosya = ak.Dosya(ak.Path(yol), ad=ak.ad_turet(yol), aciklama=hata_metni(hata))
+            self.dosya = dosya
+            if dosya.kurulabilir:
+                self.kur_sayfasi()
+            else:
+                self.olmaz_sayfasi(dosya.aciklama)
+        arkada(lambda: ak.incele(yol), bitti)
+
+    # --- kurulum sayfası (solda program, sağda Uygulamalar)
+
+    def kur_sayfasi(self):
+        d = self.dosya
+        self.eski = ak.eski_surum(d)
+        sayfa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        orta = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, vexpand=True, spacing=16)
+
+        sol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, valign=Gtk.Align.START)
+        sol.set_size_request(180, -1)
+        simge = simge_resmi(116, ham=d.simge)
+        simge.set_halign(Gtk.Align.CENTER)
+        simge.set_cursor(Gdk.Cursor.new_from_name("grab"))
+        sol.append(simge)
+        ad = yazi(d.ad, "program-adi", justify=Gtk.Justification.CENTER, lines=2,
+                  ellipsize=Pango.EllipsizeMode.END, max_width_chars=18, tooltip_text=d.ad)
+        sol.append(ad)
+
+        sag = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, valign=Gtk.Align.START)
+        sag.set_size_request(180, -1)
+        kutu = Gtk.CenterBox(halign=Gtk.Align.CENTER, center_widget=svg(KARELER, 60))
+        kutu.set_size_request(116, 116)
+        kutu.add_css_class("hedef")
+        sag.add_css_class("sag")
+        sag.append(kutu)
+        sag.append(yazi("Uygulamalar", "program-adi"))
+
+        ok = svg(OK, 116)
+        ok.set_valign(Gtk.Align.START)
+        for parca in (sol, ok, sag):
+            orta.append(parca)
+        sayfa.append(orta)
+
+        surukle = Gtk.DragSource(actions=Gdk.DragAction.COPY)
+        surukle.connect("prepare", lambda *_: None if self.mesgul or self.kurulan
+                        else Gdk.ContentProvider.new_for_value(Suruklenen()))
+        surukle.connect("drag-begin", lambda s, _s: s.set_icon(
+            Gtk.WidgetPaintable.new(simge), 58, 58))
+        simge.add_controller(surukle)
+        birak = Gtk.DropTarget.new(Suruklenen, Gdk.DragAction.COPY)
+        birak.connect("enter", lambda *_: kutu.add_css_class("ustunde") or Gdk.DragAction.COPY)
+        birak.connect("leave", lambda *_: kutu.remove_css_class("ustunde"))
+
+        def birakildi(*_):
+            kutu.remove_css_class("ustunde")
+            GLib.idle_add(lambda: self.kur_iste() and False)
+            return True
+        birak.connect("drop", birakildi)
+        sag.add_controller(birak)
+
+        if d.tur == "windows":
+            uyari = ("Windows programı, çalışmayabilir. "
+                     + (f"{d.ad} mağazada da var, oradan kurman daha iyi olur."
+                        if d.magaza_kimligi else "Mağazada varsa oradan kurman daha iyi olur."))
+            sayfa.append(yazi(uyari, "uyari", justify=Gtk.Justification.CENTER,
+                              margin_start=24, margin_end=24, margin_bottom=14))
+
+        alt = Gtk.Box(spacing=16, margin_start=24, margin_end=18, margin_bottom=18, margin_top=4)
+        orta_alt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, hexpand=True, valign=Gtk.Align.CENTER)
+        self.durum = yazi("", "durum", xalign=0)
+        self.cubuk = Gtk.ProgressBar(visible=False)
+        orta_alt.append(self.durum)
+        orta_alt.append(self.cubuk)
+        alt.append(orta_alt)
+        self.dugmeler = Gtk.Box(spacing=10, valign=Gtk.Align.CENTER)
+        alt.append(self.dugmeler)
+        sayfa.append(alt)
+        self.kurulan = None
+        self.goster("kur", sayfa, f"{d.ad} kurulumu")
+        self.hazirla()
+
+    def dugmeleri_koy(self, *dugmeler):
+        while cocuk := self.dugmeler.get_first_child():
+            self.dugmeler.remove(cocuk)
+        for d in dugmeler:
+            self.dugmeler.append(d)
+
+    def hazirla(self):
+        d = self.dosya
+        self.cubuk.set_visible(False)
+        if self.eski:
+            surum = f" ({d.surum})" if d.surum else ""
+            self.durum.set_text(f"{self.eski['ad']} zaten kurulu. Bu dosyadaki sürüm{surum} eskisinin yerine geçer.")
+            ana = dugme("Yenile", self.kur_iste, "suggested-action", "ana")
+        else:
+            self.durum.set_text("Simgeyi Uygulamalar'a sürükle ya da Kur'a bas.")
+            ana = dugme("Kur", self.kur_iste, "suggested-action", "ana")
+        if d.tur == "windows":
+            self.dugmeleri_koy(dugme("Mağazada ara", self.magazada_ara, "ana"), ana)
+        else:
+            self.dugmeleri_koy(ana)
+
+    def kur_iste(self):
+        if self.mesgul or self.kurulan:
+            return
+        d = self.dosya
+        try:
+            guvenilir = ak.guveniliyor_mu(d.yol)
+        except OSError:
+            self.olmaz_sayfasi("Bu dosya artık yerinde yok, silinmiş ya da taşınmış.")
+            return
+        if guvenilir:
+            self.kur()
+            return
+        site = ak.kaynak_site(d.yol)
+        metin = (f"Dosya şu siteden indi: {site}" if site else "Dosyanın hangi siteden indiği bilinmiyor.")
+        metin += "\n\nProgramlar dosyalarına erişebilir. Yalnızca bildiğin bir yerden indiysen kur."
+        if d.tur == "windows":
+            metin += "\n\nBu bir Windows programı, çalışmayabilir."
+        soru = Adw.AlertDialog(heading="Bu dosyaya güveniyor musun?", body=metin)
+        soru.add_response("vazgec", "Vazgeç")
+        soru.add_response("kur", "Güveniyorum, kur")
+        soru.set_response_appearance("kur", Adw.ResponseAppearance.SUGGESTED)
+        soru.set_default_response("vazgec")
+        soru.set_close_response("vazgec")
+
+        def yanit(_s, secim):
+            if secim == "kur":
+                try:
+                    ak.guven(d.yol)
+                except OSError:
+                    pass  # hatırlanamadıysa bir dahaki sefere yine sorulur
+                self.kur()
+        soru.connect("response", yanit)
+        soru.present(self)
+
+    def mesgul_ol(self, metin):
+        self.mesgul = True
+        self.iptal, self.yeter = threading.Event(), threading.Event()
+        self.durum.set_text(metin)
+        self.cubuk.set_fraction(0)
+        self.cubuk.set_visible(True)
+        self.oran_geldi = False
+        self.nabiz = GLib.timeout_add(120, self.nabiz_at)
+
+    def nabiz_at(self):
+        if not self.oran_geldi:
+            self.cubuk.pulse()
+        return GLib.SOURCE_CONTINUE
+
+    def mesgul_bitir(self):
+        self.mesgul = False
+        if self.nabiz:
+            GLib.source_remove(self.nabiz)
+            self.nabiz = 0
+        self.cubuk.set_visible(False)
+
+    def ilerle(self, oran):
+        def yaz():
+            if self.mesgul:
+                self.oran_geldi = True
+                self.cubuk.set_fraction(min(max(oran, 0), 1))
+            return False
+        GLib.idle_add(yaz)
+
+    def vazgec(self):
+        self.iptal.set()
+        self.durum.set_text("Durduruluyor…")
+        for d in list(self.dugmeler):
+            d.set_sensitive(False)
+
+    def kur(self):
+        d = self.dosya
+        if d.tur == "windows":
+            self.windows_kur()
+            return
+        self.mesgul_ol(f"{d.ad} kuruluyor…")
+        self.dugmeleri_koy(dugme("Vazgeç", self.vazgec, "ana"))
+        is_ = ak.appimage_kur if d.tur == "appimage" else ak.flatpak_kur
+        arkada(lambda: is_(d, self.iptal, self.ilerle), self.kuruldu)
+
+    def kuruldu(self, kimlik, hata):
+        self.mesgul_bitir()
+        if isinstance(hata, ak.Iptal):
+            self.hazirla()
+            self.soyle("Kurulum durduruldu.")
+        elif hata:
+            self.hazirla()
+            self.durum.set_text(hata_metni(hata))
+        else:
+            self.kurulan = kimlik
+            ak.gecici_sil(self.dosya.yol)
+            self.durum.set_text(f"Hazır. {self.dosya.ad} artık menünde.")
+            self.dugmeleri_koy(dugme("Kapat", self.close, "ana"),
+                               dugme("Aç", self.programi_ac, "suggested-action", "ana"))
+
+    def programi_ac(self):
+        try:
+            ak.ac(self.kurulan)
+        except ak.Hata as h:
+            self.soyle(str(h))
+        else:
+            self.close()
+
+    # --- Windows
+
+    def windows_kur(self):
+        d = self.dosya
+        self.mesgul_ol("Programın kendi kurulum penceresi açılacak. İlk seferde gerekli parçalar "
+                       "ineceği için uzun sürebilir.")
+        self.dugmeleri_koy(dugme("Vazgeç", self.vazgec, "ana"),
+                           dugme("Kurulum bitti", self.yeter.set, "ana"))
+
+        def bitti(kurulum, hata):
+            self.mesgul_bitir()
+            if hata:
+                self.kuruldu(None, hata)
+            else:
+                self.secim_sayfasi(kurulum)
+        iptal, yeter = self.iptal, self.yeter
+        arkada(lambda: ak.windows_calistir(d, iptal, yeter), bitti)
+
+    def secim_sayfasi(self, kurulum):
+        d = self.dosya
+        self.mesgul = True  # seçim yapılmadan kapanırsa yarım kurulum kalır
+        kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=28, margin_end=28,
+                       margin_top=12, margin_bottom=18)
+        kutu.append(yazi("Menüye hangisi eklensin?", "buyuk-baslik", xalign=0))
+        aciklama = ("Kurulumdan sonra bunları buldum. Kullanacağın programı seç." if kurulum.adaylar else
+                    "Yeni kurulmuş bir program bulamadım. Dosya kurulum istemeyen bir programsa ekleyebilirsin.")
+        kutu.append(yazi(aciklama, "ikincil", xalign=0))
+        liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START)
+        liste.add_css_class("boxed-list")
+        secenekler, grup = [], None
+        for aday in [*kurulum.adaylar, ak.Aday(d.ad, "")]:
+            isaret = Gtk.CheckButton(group=grup, valign=Gtk.Align.CENTER)
+            grup = grup or isaret
+            alt = aday.hedef.replace("/", " › ") if aday.hedef else \
+                "İndirdiğin dosyanın kendisi (kurulum istemeyen programlar için)"
+            satir = Adw.ActionRow(use_markup=False, title=aday.ad, subtitle=alt, subtitle_lines=1,
+                                  activatable_widget=isaret)
+            satir.add_prefix(isaret)
+            liste.append(satir)
+            secenekler.append((isaret, aday))
+        secenekler[0][0].set_active(True)
+        kutu.append(Gtk.ScrolledWindow(child=liste, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        def ekle():
+            aday = next(a for i, a in secenekler if i.get_active())
+
+            def bitti(kimlik, hata):
+                self.mesgul = False
+                if hata:
+                    self.mesgul = True
+                    self.soyle(hata_metni(hata))
+                    return
+                self.kur_sayfasi()
+                self.kuruldu(kimlik, None)
+                self.durum.set_text(f"{aday.ad} menüne eklendi. Açılmazsa bu program burada çalışmıyordur.")
+            arkada(lambda: ak.windows_bitir(kurulum, aday), bitti)
+
+        def birak():
+            self.mesgul = False
+            if kurulum.yeni_onek:
+                arkada(lambda: ak.onek_temizle(kurulum.kimlik), lambda *_: None)
+            self.kur_sayfasi()
+
+        alt = Gtk.Box(spacing=10, halign=Gtk.Align.END)
+        alt.append(dugme("Hiçbiri", birak, "ana"))
+        alt.append(dugme("Menüye ekle", ekle, "suggested-action", "ana"))
+        kutu.append(alt)
+        self.goster("secim", kutu, f"{d.ad} kurulumu")
+
+    # --- kurulamayan dosya
+
+    def olmaz_sayfasi(self, aciklama):
+        d = self.dosya
+        kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER,
+                       margin_start=48, margin_end=48, margin_top=12, margin_bottom=36)
+        kutu.append(simge_resmi(96, ham=d.simge))
+        kutu.append(yazi(d.ad, "buyuk-baslik", justify=Gtk.Justification.CENTER, lines=2,
+                         ellipsize=Pango.EllipsizeMode.END))
+        kutu.append(yazi(aciklama, "durum", justify=Gtk.Justification.CENTER, max_width_chars=52))
+        alt = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER, margin_top=8)
+        ara = dugme("Mağazada ara", self.magazada_ara, "ana")
+        if d.arsiv_uyesi:
+            alt.append(ara)
+            alt.append(dugme("İçindekini kur", self.arsivden_kur, "suggested-action", "ana"))
+        elif d.tur == "baska" and "mağazada" in aciklama:
+            ara.add_css_class("suggested-action")
+            alt.append(ara)
+        else:
+            alt.append(dugme("Başka dosya seç", self.dosya_sec, "ana"))
+        kutu.append(alt)
+        self.birak_alani = None
+        self.goster("olmaz", kutu, d.ad)
+
+    def arsivden_kur(self):
+        d = self.dosya
+        self.mesgul = True
+        self.yigin.get_visible_child().set_sensitive(False)
+        self.soyle("Program arşivden çıkarılıyor…")
+        site = ak.kaynak_site(d.yol)
+
+        def al():
+            yol = ak.arsivden_al(d)
+            if site:  # indiği yer sorulurken gösterilebilsin
+                try:
+                    os.setxattr(yol, "user.xdg.origin.url", f"https://{site}/".encode())
+                except OSError:
+                    pass
+            return yol
+
+        def bitti(yol, hata):
+            self.mesgul = False
+            self.yigin.get_visible_child().set_sensitive(True)
+            if hata:
+                self.soyle(hata_metni(hata))
+            else:
+                self.son_toast.dismiss()
+                self.dosya_ac(str(yol))
+        arkada(al, bitti)
+
+    def magazada_ara(self):
+        ad = self.dosya.ad
+
+        def bitti(aradi, hata):
+            if hata:
+                self.soyle(hata_metni(hata))
+            elif not aradi:
+                self.get_clipboard().set(ad)
+                self.soyle(f"Mağaza açıldı. Arama kutusuna “{ad}” yaz, istersen yapıştır.")
+        self.soyle("Mağaza açılıyor…")
+        arkada(lambda: ak.magazada_ara(ad), bitti)
+
+    # --- Kurduklarım
+
+    def kurduklarim_ac(self):
+        onceki = self.yigin.get_visible_child_name()
+        if onceki != "kurduklarim":
+            self.onceki = (onceki, self.baslik.get_title())
+        kayitlar = ak.kurulanlar()
+        if not kayitlar:
+            sayfa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, valign=Gtk.Align.CENTER)
+            sayfa.append(Gtk.Image(icon_name="org.arristo.Kurucu", pixel_size=96))
+            sayfa.append(yazi("Henüz bir şey kurmadın", "buyuk-baslik"))
+            sayfa.append(yazi("Dosyadan kurduğun programlar burada durur.", "ikincil"))
+        else:
+            ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=28, margin_end=28,
+                         margin_top=12, margin_bottom=24)
+            ic.append(yazi("Dosyadan kurduğun programlar. Mağazadan kurdukların Mağaza'da durur.",
+                           "ikincil", xalign=0))
+            liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+            liste.add_css_class("boxed-list")
+            turler = {"appimage": "Program", "flatpak": "Program", "windows": "Windows programı"}
+            for k in kayitlar:
+                alt = " · ".join(p for p in (turler[k["tur"]], ak.temiz(k.get("surum")), self.tarih(k)) if p)
+                satir = Adw.ActionRow(use_markup=False, title=k["ad"], subtitle=alt, title_lines=1)
+                satir.add_prefix(simge_resmi(40, yol=k["simge"]))
+                satir.add_suffix(dugme("Aç", lambda k=k: self.listeden_ac(k), "flat"))
+                satir.add_suffix(dugme("Kaldır", lambda k=k: self.kaldir_iste(k)))
+                liste.append(satir)
+            ic.append(liste)
+            sayfa = Gtk.ScrolledWindow(child=ic, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.goster("kurduklarim", sayfa, "Kurduklarım")
+
+    @staticmethod
+    def tarih(kayit):
+        try:
+            return "{2}.{1}.{0}".format(*str(kayit["tarih"]).split("-")) + " tarihinde kuruldu"
+        except (KeyError, IndexError):
+            return ""
+
+    def listeden_ac(self, kayit):
+        try:
+            ak.ac(kayit["kimlik"])
+            self.soyle(f"{kayit['ad']} açılıyor…")
+        except ak.Hata as h:
+            self.soyle(str(h))
+
+    def kaldir_iste(self, kayit):
+        metin = {
+            "appimage": "Program menüden kalkar ve Çöp Kutusu'na taşınır.",
+            "flatpak": "Program bilgisayardan kaldırılır. Ayarların durur, tekrar kurarsan geri gelir.",
+            "windows": "Program ve içindeki kayıtlar (örneğin oyun kayıtları) Çöp Kutusu'na taşınır.",
+        }[kayit["tur"]]
+        soru = Adw.AlertDialog(heading=f"{kayit['ad']} kaldırılsın mı?", body=metin)
+        soru.add_response("vazgec", "Vazgeç")
+        soru.add_response("kaldir", "Kaldır")
+        soru.set_response_appearance("kaldir", Adw.ResponseAppearance.DESTRUCTIVE)
+        soru.set_default_response("vazgec")
+        soru.set_close_response("vazgec")
+
+        def bitti(_s, hata):
+            self.mesgul = False
+            self.soyle(hata_metni(hata) if hata else f"{kayit['ad']} kaldırıldı.")
+            self.kurduklarim_ac()
+
+        def yanit(_s, secim):
+            if secim == "kaldir" and not self.mesgul:
+                self.mesgul = True
+                self.yigin.get_visible_child().set_sensitive(False)
+                arkada(lambda: ak.kaldir(kayit["kimlik"]), bitti)
+        soru.connect("response", yanit)
+        soru.present(self)
+
+    def geri_don(self):
+        if self.mesgul:
+            return
+        ad, _baslik = getattr(self, "onceki", ("bos", ""))
+        if ad == "kur" and self.dosya and not self.kurulan:
+            self.kur_sayfasi()  # kaldırma, "zaten kurulu" bilgisini değiştirmiş olabilir
+        elif ad == "olmaz" and self.dosya:
+            self.olmaz_sayfasi(self.dosya.aciklama)
+        else:
+            self.goster("bos", self.bos_sayfa(), "Program Kur")
+
+
+class Kurucu(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Kurucu", flags=Gio.ApplicationFlags.HANDLES_OPEN)
+        self.add_main_option("kurduklarim", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+                             "Kurduğun programları gösterir", None)
+        self.liste_ac = False
+
+    def do_startup(self):
+        Uygulama.do_startup(self)
+        GLib.set_application_name("Program Kur")
+        ak.onbellek_temizle()
+        Gtk.Window.set_default_icon_name("org.arristo.Kurucu")
+        saglayici = Gtk.CssProvider()
+        saglayici.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), saglayici, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        eylem = Gio.SimpleAction.new("kurduklarim", None)
+        eylem.connect("activate", lambda *_: self.kurduklarim())
+        self.add_action(eylem)
+
+    def do_handle_local_options(self, secenekler):
+        if not secenekler.contains("kurduklarim"):
+            return -1
+        self.register(None)
+        if self.get_is_remote():
+            self.activate_action("kurduklarim", None)
+            return 0
+        self.liste_ac = True
+        return -1
+
+    def pencere_ac(self):
+        p = Pencere(self)
+        if self.liste_ac:
+            self.liste_ac = False
+            p.kurduklarim_ac()
+        return p
+
+    def kurduklarim(self):
+        p = self.get_active_window()
+        if not p or p.mesgul:
+            p = Pencere(self)
+        p.kurduklarim_ac()
+        p.present()
+
+    def do_open(self, dosyalar, _sayi, _ipucu):
+        for dosya in dosyalar[:5]:
+            bos = next((p for p in self.get_windows() if isinstance(p, Pencere)
+                        and p.yigin.get_visible_child_name() == "bos"), None)
+            p = bos or Pencere(self)
+            if dosya.get_path():
+                p.dosya_ac(dosya.get_path())
+            p.present()
+
+
+if __name__ == "__main__":
+    sys.exit(Kurucu().run(sys.argv))

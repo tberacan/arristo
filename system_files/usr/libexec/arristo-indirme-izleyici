@@ -1,0 +1,150 @@
+#!/usr/bin/python3
+"""İndirilenler klasörünü izler, program dosyası inince 'Kurmak ister misin?' diye sorar."""
+import os
+import signal
+import stat
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/share/arristo/python")
+if yerel := os.environ.get("ARRISTO_PYTHON"):  # yalnızca geliştirirken
+    sys.path.insert(0, yerel)
+
+import arristo_kurulum as ak  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+ARALIK = 2  # saniye
+ENUZUN = 6 * 60 * 60 // ARALIK
+KURUCU = "org.arristo.Kurucu"
+BILDIRIM = "org.freedesktop.Notifications"
+
+
+class Izleyici:
+    def __init__(self):
+        self.veriyolu = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.bekleyen, self.bildirilen, self.acik, self.jeton = {}, {}, {}, {}
+        self.zamanlayici = 0
+        self.klasor = self.izle = None
+        for sinyal, islev in (("ActionInvoked", self.basildi), ("NotificationClosed", self.kapandi),
+                              ("ActivationToken", self.jeton_geldi)):
+            self.veriyolu.signal_subscribe(BILDIRIM, BILDIRIM, sinyal, "/org/freedesktop/Notifications",
+                                           None, Gio.DBusSignalFlags.NONE, islev)
+        # klasörün yeri ya da dili değişirse yenisini izle
+        ayar = os.path.join(GLib.get_user_config_dir(), "user-dirs.dirs")
+        self.ayar_izle = Gio.File.new_for_path(ayar).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self.ayar_izle.connect("changed", lambda *_: self.klasoru_izle())
+        self.klasoru_izle()
+
+    def klasoru_izle(self):
+        GLib.reload_user_special_dirs_cache()
+        ev = GLib.get_home_dir()
+        klasor = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+        if not klasor or os.path.realpath(klasor) == os.path.realpath(ev):
+            klasor = os.path.join(ev, "Downloads")
+        if klasor == self.klasor:
+            return
+        if self.izle:
+            self.izle.cancel()
+        self.klasor = klasor
+        self.izle = Gio.File.new_for_path(klasor).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self.izle.connect("changed", self.degisti)
+
+    def degisti(self, _izle, dosya, diger, olay):
+        o = Gio.FileMonitorEvent
+        if olay == o.RENAMED:
+            dosya = diger
+        elif olay not in (o.CREATED, o.CHANGED, o.CHANGES_DONE_HINT, o.MOVED_IN):
+            return
+        yol = dosya.get_path() if dosya else None
+        if not yol or os.path.dirname(yol) != self.klasor or not ak.ilgilenilir(yol):
+            return
+        self.bekleyen.setdefault(yol, [None, 0])
+        if not self.zamanlayici:
+            self.zamanlayici = GLib.timeout_add_seconds(ARALIK, self.bak)
+
+    def bak(self):
+        """Boyutu iki bakışta da aynı kalan dosya inmiş sayılır."""
+        for yol, durum in list(self.bekleyen.items()):
+            durum[1] += 1
+            try:
+                b = os.lstat(yol)
+            except OSError:
+                del self.bekleyen[yol]
+                continue
+            iz = (b.st_size, b.st_mtime_ns)
+            if not stat.S_ISREG(b.st_mode) or durum[1] > ENUZUN or self.bildirilen.get(yol) == iz:
+                del self.bekleyen[yol]
+            elif b.st_size == 0 or self.yarim_mi(yol) or durum[0] != iz:
+                durum[0] = iz
+            else:
+                del self.bekleyen[yol]
+                self.bildirilen[yol] = iz
+                self.bildir(yol)
+        if self.bekleyen:
+            return GLib.SOURCE_CONTINUE
+        self.zamanlayici = 0
+        return GLib.SOURCE_REMOVE
+
+    @staticmethod
+    def yarim_mi(yol):
+        """Tarayıcılar indirme sürerken yanına yarım dosya koyar (Firefox: ad.HARFLER.part)."""
+        ad = os.path.basename(yol)
+        govde = os.path.splitext(ad)[0]
+        try:
+            return any(a.endswith(ak.YARIM) and a.startswith((ad, govde + "."))
+                       for a in os.listdir(os.path.dirname(yol)))
+        except OSError:
+            return False
+
+    def bildir(self, yol):
+        baslik, metin, dugme = ak.bildirim(yol)
+        veri = GLib.Variant("(susssasa{sv}i)", (
+            "Program Kur", 0, KURUCU, baslik, metin, ["default", dugme, "kur", dugme],
+            {"desktop-entry": GLib.Variant("s", KURUCU)}, 20000))
+
+        def bitti(yolu, sonuc):
+            try:
+                self.acik[yolu.call_finish(sonuc).unpack()[0]] = yol
+            except GLib.Error as h:
+                print(f"bildirim gösterilemedi: {h.message}", file=sys.stderr)
+        self.veriyolu.call(BILDIRIM, "/org/freedesktop/Notifications", BILDIRIM, "Notify", veri,
+                           GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None, bitti)
+
+    def jeton_geldi(self, *a):
+        no, jeton = a[5].unpack()
+        if no in self.acik:
+            self.jeton[no] = jeton
+
+    def kapandi(self, *a):
+        no = a[5].unpack()[0]
+        # bazı sunucular önce kapanma, sonra düğme sinyali yollar
+        GLib.timeout_add_seconds(5, lambda: self.acik.pop(no, None) and False)
+
+    def basildi(self, *a):
+        no, _eylem = a[5].unpack()
+        yol = self.acik.pop(no, None)
+        if not yol:
+            return
+        ek = {}
+        if jeton := self.jeton.pop(no, None):
+            ek = {"activation-token": GLib.Variant("s", jeton), "desktop-startup-id": GLib.Variant("s", jeton)}
+        adres = Gio.File.new_for_path(yol).get_uri()
+
+        def bitti(yolu, sonuc):
+            try:
+                yolu.call_finish(sonuc)
+            except GLib.Error as h:
+                print(f"kurucu veriyolundan açılamadı: {h.message}", file=sys.stderr)
+                subprocess.Popen(ak.scope(["arristo-kurucu", yol]), start_new_session=True)
+        self.veriyolu.call(KURUCU, "/org/arristo/Kurucu", "org.freedesktop.Application", "Open",
+                           GLib.Variant("(asa{sv})", ([adres], ek)), None, Gio.DBusCallFlags.NONE,
+                           20000, None, bitti)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+    izleyici = Izleyici()
+    dongu = GLib.MainLoop()
+    for s in (signal.SIGTERM, signal.SIGINT):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, s, dongu.quit)
+    dongu.run()
