@@ -5,7 +5,7 @@ arristo-etiket renk <kirmizi|turuncu|sari|yesil|mavi|mor|gri> YOL...
 arristo-etiket kaldir YOL...
 arristo-etiket listele [renk]     (JSON yazar)
 arristo-etiket tara               (ev klasöründeki renkli öğeleri bulur)
-arristo-etiket hazirla            (Dolphin'de renk adını bir kez açar)
+arristo-etiket hazirla            (simge noktası yoksa Dolphin'de renk adını açar)
 """
 import json
 import os
@@ -26,6 +26,7 @@ def yayinla(yollar):
         hat = Gio.bus_get_sync(Gio.BusType.SESSION)
         hat.emit_signal(None, "/", "org.kde.KDirNotify", "FilesChanged",
                         GLib.Variant("(as)", ([ad.adres(y) for y in yollar],)))
+        # Simgedeki renk noktası eklentisi de (kaynak/renk-noktasi) bu sinyali dinler
         hat.emit_signal(None, "/files", "org.kde", "changed", GLib.Variant("(as)", (yollar,)))
         hat.flush_sync()
     except Exception as h:  # renk yine de kaydedildi
@@ -90,7 +91,7 @@ def main(arg):
         print(ad.Dizin().tara(os.path.expanduser("~")))
         return 0
     if komut == "hazirla" and not kalan:
-        ad.dolphin_etiketleri_goster()
+        ad.dolphin_etiketlerini_ayarla()
         return 0
     print(__doc__, file=sys.stderr)
     return 2

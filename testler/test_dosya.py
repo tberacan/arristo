@@ -213,21 +213,63 @@ class Dolphin(Temel):
         super().setUp()
         self.g = self.k / ".veri/dolphin/view_properties/global"
 
-    def test_yeni_kullanici_bir_kez(self):
-        self.assertTrue(ad.dolphin_etiketleri_goster())
+    def roller(self):
+        return ad.Ayar((self.g / ".directory").read_text()).al("Dolphin", "VisibleRoles")
+
+    def isaret(self, deger=None):
+        d = self.k / ".ayar/arristo/dosya-surumu"
+        if deger:
+            d.parent.mkdir(parents=True, exist_ok=True)
+            d.write_text(deger + "\n")
+        return d.read_text().strip()
+
+    def test_noktasiz_yeni_kullanici_bir_kez(self):
+        self.assertTrue(ad.dolphin_etiketlerini_ayarla(False))
         d = self.g / ".directory"
         self.assertEqual(d.read_text(), "[Dolphin]\nVersion=4\nVisibleRoles=Icons_text,Icons_tags\n")
         d.unlink()
-        self.assertFalse(ad.dolphin_etiketleri_goster())
+        self.assertFalse(ad.dolphin_etiketlerini_ayarla(False))
         self.assertFalse(d.exists())
 
     def test_eski_ayar_korunur(self):
         self.g.mkdir(parents=True)
         os.setxattr(self.g, ad.GORUNUM_OZNITELIGI, b"[Dolphin]\nVersion=4\nViewMode=1\nVisibleRoles=Icons_text,Icons_size\n")
-        self.assertTrue(ad.dolphin_etiketleri_goster())
+        self.assertTrue(ad.dolphin_etiketlerini_ayarla(False))
         self.assertEqual(os.getxattr(self.g, ad.GORUNUM_OZNITELIGI),
                          b"[Dolphin]\nVersion=4\nViewMode=1\nVisibleRoles=Icons_text,Icons_size,Icons_tags\n")
         self.assertFalse((self.g / ".directory").exists())
+        self.assertTrue(ad.dolphin_etiketlerini_ayarla(True))
+        self.assertEqual(os.getxattr(self.g, ad.GORUNUM_OZNITELIGI),
+                         b"[Dolphin]\nVersion=4\nViewMode=1\nVisibleRoles=Icons_text,Icons_size\n")
+
+    def test_nokta_varsa_yeni_kullanicida_yazi_acilmaz(self):
+        self.assertFalse(ad.dolphin_etiketlerini_ayarla(True))
+        self.assertFalse(self.g.exists())
+        self.assertEqual(self.isaret(), "nokta")
+        # Sonraki sürümde eklenti derlenemezse yazı geri gelir
+        self.assertTrue(ad.dolphin_etiketlerini_ayarla(False))
+        self.assertEqual(self.roller(), "Icons_text,Icons_tags")
+
+    def test_ilk_surumde_actigimiz_kapanir(self):
+        ad.dolphin_etiketlerini_ayarla(False)
+        self.isaret("1")
+        self.assertFalse(ad.dolphin_etiketlerini_ayarla(False))
+        self.assertTrue(ad.dolphin_etiketlerini_ayarla(True))
+        self.assertEqual(self.roller(), "Icons_text")
+        self.assertFalse(ad.dolphin_etiketlerini_ayarla(True))
+
+    def test_kullanicinin_secimine_dokunulmaz(self):
+        for durum, roller in ((None, "Icons_text,Icons_tags"), ("1", "Icons_tags,Icons_size"), ("yazi", "Icons_text")):
+            with self.subTest(durum=durum):
+                self.isaret(durum or "x")
+                if durum is None:
+                    (self.k / ".ayar/arristo/dosya-surumu").unlink()
+                self.g.mkdir(parents=True, exist_ok=True)
+                (self.g / ".directory").write_text(f"[Dolphin]\nVisibleRoles={roller}\n")
+                for nokta in (True, False, True):
+                    self.assertFalse(ad.dolphin_etiketlerini_ayarla(nokta))
+                self.assertEqual(self.roller(), roller)
+                self.assertEqual(self.isaret(), "kullanici")
 
 
 OSTREE = r"""

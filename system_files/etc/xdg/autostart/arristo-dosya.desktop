@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Arristo dosya renkleri
-Comment=Dosya penceresinde renk adlarını açar
+Comment=Dosya penceresinde renk gösterimini ayarlar
 Exec=/usr/bin/arristo-etiket hazirla
 OnlyShowIn=KDE;
 NoDisplay=true
