@@ -1,11 +1,12 @@
 Arristo açılış ve kapanış sesleri
 
 acilis.oga   "Global Play", Console Start-up Sounds (Music Pack)
-kapanis.oga  aynı sesten Arristo için kesilip düzenlendi
+  Yapan: juanjo_sound (Michael Barker)
+  Kaynak: https://juanjosound.itch.io/nostalgic-console-start-up-sounds
+  Bu ses özgür lisanslı değildir. Yapanın koşulları: daha büyük bir işin parçası olarak
+  (oyun, film, gerçek bir açılış sesi gibi) ücretsiz kullanılabilir. Ayrı bir ses ya da ses
+  paketi olarak dağıtılamaz, kendi sesinmiş gibi sunulamaz.
 
-Yapan: juanjo_sound (Michael Barker)
-Kaynak: https://juanjosound.itch.io/nostalgic-console-start-up-sounds
-
-Bu sesler özgür lisanslı değildir. Yapanın koşulları: daha büyük bir işin parçası olarak
-(oyun, film, gerçek bir açılış sesi gibi) ücretsiz kullanılabilir. Ayrı bir ses ya da ses
-paketi olarak dağıtılamaz, kendi sesinmiş gibi sunulamaz.
+kapanis.oga  "bass-sub-drop-medium", SFX Kit by Wyzowl
+  Kaynak: https://github.com/wyzowl/sfx-kit
+  Lisans: CC0 1.0 (kamu malı)

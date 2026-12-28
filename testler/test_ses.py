@@ -17,7 +17,7 @@ SISTEM = KOK / "system_files"
 SES = SISTEM / "usr/libexec/arristo-ses"
 SESLER = SISTEM / "usr/share/sounds/arristo/stereo"
 HIZMETLER = SISTEM / "usr/lib/systemd/user"
-SURELER = {"acilis": (3.0, 9.0), "kapanis": (1.4, 2.1)}
+SURELER = {"acilis": (3.0, 9.0), "kapanis": (1.4, 2.2)}
 HIZ = 48000
 
 try:
@@ -251,7 +251,7 @@ class Kapanis(Sahte):
         self.baslat()
         cevap, sure = self.kapan()
         self.assertEqual(cevap, "BIRAKILDI")
-        self.assertTrue(1.5 < sure < 2.4, sure)
+        self.assertTrue(2.0 < sure < 3.0, sure)
 
     def test_takilan_wpctl(self):
         self.komut("wpctl", "exec sleep 20")

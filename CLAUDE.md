@@ -218,7 +218,7 @@ Hepsi sadece fareyle yapılacak:
 - [~] İlk açılış hızlandı: araya giren yeniden başlatma kalktı (testte 107 saniyeden 32 saniyeye)
 - [ ] Kurulum süresi: önce gerçek bir kurulumun kaydı lazım (`testler/ekran/hiz.md`)
 - [~] Kurulumda, açılış menüsünde, açılışta, girişte ve kapanışta sadece Arristo adı ve logosu ("Bazzite tabanlıdır" yalnız Hakkında'da)
-- [~] Açılış ve kapanış sesi. Bera seçti: "Global Play", juanjo_sound. Koşulları `LISANS.txt` içinde, ses paketi olarak dağıtılamaz. Sneak'te çalmaz, Araçlar'dan kapatılır
+- [~] Açılış ve kapanış sesi. Bera seçti: açılış "Global Play" (juanjo_sound), kapanış "bass-sub-drop-medium" (Wyzowl SFX Kit). Koşulları `LISANS.txt` içinde, ses paketi olarak dağıtılamaz. Sneak'te çalmaz, Araçlar'dan kapatılır
 - [~] Giriş ekranı kullanıcının dilinde
 - `usr/lib/bootc/kargs.d/20-arristo-hiz.toml` silinmez: silinirse ayar kullanıcılardan da kalkar
 

@@ -23,8 +23,8 @@ KAPALI = AYAR / "ses-kapali"  # hizmet dosyalarındaki ConditionPathExists de bu
 # /run bilgisayar kapanınca boşalır. Oturum kapanınca silinen XDG_RUNTIME_DIR bu iş için uygun değil.
 ISARET = Path(os.environ.get("ARRISTO_SES_ISARET") or "/run/arristo-ses/caldi")
 ACILIS_BEKLEME = 8.0   # ses kartının hazır olması için
-ACILIS_SINIRI = 12.0    # ses 3,7 sn
-KAPANIS_SINIRI = 2.0   # ses 1,55 sn; denetimler ve çalma birlikte bunu aşamaz
+ACILIS_SINIRI = 12.0   # ses 8 sn
+KAPANIS_SINIRI = 2.6   # ses 2,15 sn; denetimler ve çalma birlikte bunu aşamaz
 HIZMET = "arristo-kapanis-sesi.service"
 LOGIND, LOGIND_YOL = "org.freedesktop.login1", "/org/freedesktop/login1"
 
