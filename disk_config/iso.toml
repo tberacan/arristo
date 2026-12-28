@@ -10,7 +10,14 @@ timezone Europe/Istanbul --utc
 %post
 bootc switch --mutate-in-place --transport registry ARRISTO_IMAJ
 %end
+%post
+if [ -x /usr/libexec/arristo-onyukleyici ]; then /usr/libexec/arristo-onyukleyici || true; fi
+%end
 """
+
+# USB belleğin adı, dosya yöneticisinde ve BIOS'ta görünür
+[customizations.iso]
+volume_id = "ARRISTO"
 
 [customizations.installer.modules]
 enable = [

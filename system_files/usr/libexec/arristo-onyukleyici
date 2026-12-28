@@ -1,0 +1,81 @@
+#!/usr/bin/bash
+# Açılış menüsüne (GRUB) Arristo görünümünü ve Türkçe adları koyar.
+#
+#   arristo-onyukleyici            görünümü ve adları yeniler (her açılışta)
+#   arristo-onyukleyici basliklar  yalnızca adlar (güncelleme kapanışta yazıldıktan hemen sonra)
+#
+# GRUB'un kendi ayarına (grub.cfg) dokunulmaz, ek ayarı onun okuduğu custom.cfg'ye yazılır.
+# Dosyalar önce yanına yazılıp sonra yerine geçirilir: elektrik kesilse de yarım dosya kalmaz.
+# Bir şey ters giderse eski menü kalır, bu betik açılışı hiçbir zaman durdurmaz.
+set -u
+BOOT="${ARRISTO_BOOT:-/boot}"
+KAYNAK="${ARRISTO_GRUB:-/usr/share/arristo/grub}"
+CEVIRI="${ARRISTO_CEVIRI:-/usr/share/locale/tr/LC_MESSAGES/grub.mo}"
+ISARET="# Arristo açılış menüsü"
+
+uyar() { echo "UYARI: $*" >&2; }
+
+# yaz <hedef>: girdiyi güvenle yazar, zaten aynıysa diske dokunmaz
+yaz() {
+    local hedef="$1" gecici
+    gecici="$(mktemp "${hedef%/*}/.arristo-XXXXXX")" || return 1
+    if cat > "$gecici" && [[ -s "$gecici" ]]; then
+        if cmp -s "$gecici" "$hedef"; then
+            rm -f "$gecici"
+            return 0
+        fi
+        chmod 0644 "$gecici"
+        [[ ! -e "$hedef" ]] || chmod --reference="$hedef" "$gecici"
+        sync "$gecici" && mv -f "$gecici" "$hedef" && return 0
+    fi
+    rm -f "$gecici"
+    return 1
+}
+
+# "Arristo (ostree:0)" -> "Arristo", "Arristo (ostree:1)" -> "Arristo (önceki sürüm)"
+# Arristo'dan önce kurulu başka bir sistem varsa onun adı değişmez.
+basliklar() {
+    local f yeni
+    for f in "$BOOT"/loader/entries/ostree-*.conf; do
+        [[ -f "$f" ]] || continue
+        grep -Eq '^title Arristo.* \(ostree:[0-9]+\)$' "$f" || continue
+        yeni="$(sed -E \
+            -e 's/^title Arristo.* \(ostree:0\)$/title Arristo/' \
+            -e 's/^title Arristo.* \(ostree:1\)$/title Arristo (önceki sürüm)/' \
+            -e 's/^title Arristo.* \(ostree:([0-9]+)\)$/title Arristo (önceki sürüm \1)/' "$f")"
+        # Başlık dışında bir satır değişecekse dokunma
+        if [[ "$(grep -v '^title ' <<< "$yeni")" != "$(grep -v '^title ' "$f")" ]]; then
+            uyar "$f atlandı"
+            continue
+        fi
+        yaz "$f" <<< "$yeni" || uyar "$f yazılamadı"
+    done
+}
+
+gorunum() {
+    local grub="$BOOT/grub2" f
+    [[ -d "$grub" ]] || { uyar "$grub yok"; return; }
+    if [[ -s "$grub/custom.cfg" ]] && ! grep -qF "$ISARET" "$grub/custom.cfg"; then
+        echo "custom.cfg başkasının, menü görünümü değiştirilmedi"
+        return
+    fi
+    mkdir -p "$grub/arristo/dil" || return
+    for f in "$KAYNAK"/*.{png,pf2} "$KAYNAK/theme.txt"; do
+        [[ -f "$f" ]] || continue
+        yaz "$grub/arristo/${f##*/}" < "$f" || { uyar "${f##*/} yazılamadı"; return; }
+    done
+    if [[ -f "$CEVIRI" ]]; then
+        yaz "$grub/arristo/dil/tr.mo" < "$CEVIRI" || uyar "GRUB çevirisi yazılamadı"
+    fi
+    # Ayar en son: gösterdiği dosyalar yerinde olmadan devreye girmesin
+    yaz "$grub/custom.cfg" < "$KAYNAK/custom.cfg" || uyar "custom.cfg yazılamadı"
+}
+
+[[ -d "$BOOT" ]] || exit 0
+if [[ ! -w "$BOOT" ]]; then
+    # Birim kendi bağlama alanında çalışır, bu değişiklik sistemin geri kalanına yansımaz
+    mount -o remount,bind,rw "$BOOT" 2>/dev/null || { uyar "$BOOT yazılamıyor"; exit 0; }
+fi
+[[ "${1:-}" == basliklar ]] || gorunum
+basliklar
+exit 0

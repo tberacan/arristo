@@ -1,0 +1,16 @@
+[Unit]
+Description=Arristo açılış menüsü
+ConditionPathExists=/run/ostree-booted
+RequiresMountsFor=/boot
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/arristo-onyukleyici
+PrivateMounts=yes
+TimeoutStartSec=60
+IOSchedulingClass=idle
+Nice=10
+
+[Install]
+WantedBy=graphical.target

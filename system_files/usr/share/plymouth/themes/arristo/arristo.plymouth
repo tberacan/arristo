@@ -1,0 +1,74 @@
+[Plymouth Theme]
+Name=Arristo
+Description=Siyah zemin, ortada Arristo logosu
+ModuleName=two-step
+
+[two-step]
+Font=Noto Sans 12
+TitleFont=Noto Sans 20
+MonospaceFont=Noto Sans Mono 12
+ImageDir=/usr/share/plymouth/themes/arristo
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.47
+HorizontalAlignment=.5
+VerticalAlignment=.63
+MessageBelowAnimation=true
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.72
+ProgressBarHorizontalAlignment=.5
+ProgressBarVerticalAlignment=.63
+ProgressBarWidth=180
+ProgressBarHeight=4
+ProgressBarBackgroundColor=0x1c252e
+ProgressBarForegroundColor=0x1a77d9
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.75
+DialogClearsFirmwareBackground=true
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+
+[boot-up]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[shutdown]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[reboot]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[updates]
+SuppressMessages=true
+UseProgressBar=true
+ProgressBarShowPercentComplete=false
+UseFirmwareBackground=false
+Title=Güncelleme kuruluyor
+SubTitle=Bilgisayarını kapatma
+
+[system-upgrade]
+SuppressMessages=true
+UseProgressBar=true
+ProgressBarShowPercentComplete=false
+UseFirmwareBackground=false
+Title=Yeni sürüme geçiliyor
+SubTitle=Bilgisayarını kapatma
+
+[firmware-upgrade]
+SuppressMessages=true
+UseProgressBar=true
+ProgressBarShowPercentComplete=false
+UseFirmwareBackground=false
+Title=Donanım yazılımı güncelleniyor
+SubTitle=Bilgisayarını kapatma, fişini çekme
+
+[system-reset]
+SuppressMessages=true
+UseProgressBar=true
+ProgressBarShowPercentComplete=false
+UseFirmwareBackground=false
+Title=Sistem sıfırlanıyor
+SubTitle=Bilgisayarını kapatma
