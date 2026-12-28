@@ -12,8 +12,16 @@ def gecis(m):
     print("Yeniden açıldı:", m.masaustu_bekle("03-yeniden"), flush=True)
     m.cek("03-gecis-hemen", 3)
     m.cek("03-gecis-sonra", 40)
+    m.ssh(OLCUM, 60, "olcum-ikinci.txt")
     m.ssh("cat ~/.config/arristo/gorunum-parcalar; ls ~/.config/arristo; grep plugin=org.arristo.dock ~/.config/plasma-org.kde.plasma.desktop-appletsrc",
           cikti="gecis-2.txt")
+
+
+OLCUM = ("cat /proc/cmdline; sudo journalctl --list-boots --no-pager; systemd-analyze; "
+         "systemd-analyze critical-chain plasmalogin.service --no-pager; systemctl show -P ConditionResult bazzite-iwd-migration; "
+         "sudo journalctl -b -u bazzite-hardware-setup --no-pager | tail -30; systemctl --failed --no-pager; systemd-inhibit --list --no-pager; "
+         "journalctl --user -b --no-pager | grep -i 'arristo-.*ses\\|acilis:\\|kapanis:'; echo ONCEKI; "
+         "sudo journalctl -b -1 --no-pager | grep -i 'arristo-.*ses\\|acilis:\\|kapanis:'; wpctl status | head -40")
 
 
 def giris_ekrani(m):
@@ -35,6 +43,7 @@ def giris_ekrani(m):
 def gez(m):
     m.cek("01-ilk-acilis", 6)
     m.cek("02-yerlesince", 40)
+    m.ssh(OLCUM, 60, "olcum-ilk.txt")
     gecis(m)
     m.ssh("arristo-dock denetle; echo kod=$?", cikti="dock-denetle.txt")
     # Dock: soldan sağa gez

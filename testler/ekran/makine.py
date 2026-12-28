@@ -21,7 +21,7 @@ class Makine:
              "-drive", "if=pflash,format=raw,file=vars.fd",
              "-drive", f"file={disk},format=raw,if=virtio,cache=unsafe",
              "-device", f"virtio-vga,xres={EN},yres={BOY}", "-device", "qemu-xhci", "-device", "usb-tablet",
-             "-device", "usb-kbd", "-device", "ich9-intel-hda", "-device", "hda-output",
+             "-device", "usb-kbd", "-device", "ich9-intel-hda", "-audiodev", "wav,id=ses,path=ses.wav", "-device", "hda-output,audiodev=ses",
              "-nic", "user,model=virtio,hostfwd=tcp:127.0.0.1:2222-:22",
              "-serial", f"file:{CIKTI}/seri.log", "-qmp", "unix:qmp.sock,server,nowait"])
         for _ in range(50):
@@ -102,6 +102,24 @@ class Makine:
         time.sleep(1.5)
 
 
+def ses_ozeti():
+    """Hoparlöre giden sesin yarım saniyelik düzeyleri: açılış ve kapanış sesi gerçekten çıktı mı?"""
+    try:
+        import array
+        with open("ses.wav", "rb") as f, open(f"{CIKTI}/ses.txt", "w") as c:
+            f.seek(44)
+            i = 0
+            while v := f.read(88200):
+                v = array.array("h", v[:len(v) // 2 * 2])
+                tepe = max(map(abs, v), default=0)
+                if tepe > 60:
+                    c.write(f"{i / 2:.1f} sn {tepe}\n")
+                i += 1
+            c.write(f"toplam {i / 2:.1f} sn\n")
+    except OSError as h:
+        print("ses okunamadı:", h)
+
+
 def main():
     m = Makine(sys.argv[1])
     try:
@@ -122,6 +140,7 @@ def main():
             except (OSError, ValueError):
                 break  # kapandı
         m.surec.kill()
+        ses_ozeti()
 
 
 if __name__ == "__main__":
