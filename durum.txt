@@ -1,0 +1,76 @@
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-48160b7d84c3fbbed5c055fcf8e5efa182965de309a871516f14c023d9dfbe86/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/48160b7d84c3fbbed5c055fcf8e5efa182965de309a871516f14c023d9dfbe86/0 quiet rhgb bluetooth.disable_ertm=1 bluetooth.disable_ertm=1 rhgb quiet root=UUID=b80afd2b-f26c-4254-afb4-1c445f965060 vconsole.keymap=trq rootflags=subvol=root rw
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: ghcr.io/tberacan/arristo-nvidia:latest
+    transport: registry
+  bootOrder: default
+status:
+  staged: null
+  booted:
+    image:
+      image:
+        image: ghcr.io/tberacan/arristo-nvidia:latest
+        transport: registry
+      version: latest.20261230-7cb239d
+      timestamp: 2026-12-30T21:41:03Z
+      imageDigest: sha256:c8d437e1bf59528cbb04002f40472887fec5084865e227e6a1191eb97f52c657
+      architecture: amd64
+    cachedUpdate: null
+    incompatible: false
+    pinned: false
+    softRebootCapable: true
+    downloadOnly: false
+    store: ostreeContainer
+    ostree:
+      stateroot: default
+      checksum: b3850e78bf90b634965b3c8e3597660ede56aeedb2c6d1f6aa195d5cc68c17c8
+      deploySerial: 0
+    composefs: null
+  rollback: null
+  rollbackQueued: false
+  type: bootcHost
+  usrOverlay: null
+  readOnly: false
+iDX BOOT iD                          FiRST ENTRY                 LAST ENTRY
+  0 88d10f07cf504801b7ee39f973d81686 Thu 2026-12-31 02:01:40 +03 Thu 2026-12-31 02:06:06 +03
+NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+sr0     11:0    1 1024M  1 rom  
+zram0  251:0    0  3,9G  0 disk [SWAP]
+vda    253:0    0   60G  0 disk 
+├─vda1 253:1    0  600M  0 part /boot/efi
+├─vda2 253:2    0    2G  0 part /boot
+└─vda3 253:3    0 57,4G  0 part /var/home
+                                /var
+                                /sysroot/ostree/deploy/default/var
+                                /sysroot
+                                /etc
+LANG="tr_TR.UTF-8"
+KEYMAP="trq"
+FONT="eurlatgr"
+title Arristo
+BootCurrent: 0008
+Timeout: 0 seconds
+BootOrder: 0008,0000,0002,0003,0004,0005,0006,0007
+Boot0000* UiApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0002* UEFI Misc Device	PciRoot(0x0)/Pci(0x5,0x0){auto_created_boot_option}
+Boot0003* UEFI PXEv4 (MAC:525400123456)	PciRoot(0x0)/Pci(0x1,0x0)/MAC(525400123456,1)/IPv4(0.0.0.0,0,DHCP,0.0.0.0,0.0.0.0,0.0.0.0){auto_created_boot_option}
+Boot0004* UEFI PXEv6 (MAC:525400123456)	PciRoot(0x0)/Pci(0x1,0x0)/MAC(525400123456,1)/IPv6([::],0,Static,[::],[::],64){auto_created_boot_option}
+Boot0005* UEFI HTTPv4 (MAC:525400123456)	PciRoot(0x0)/Pci(0x1,0x0)/MAC(525400123456,1)/IPv4(0.0.0.0,0,DHCP,0.0.0.0,0.0.0.0,0.0.0.0)/Uri(){auto_created_boot_option}
+Boot0006* UEFI HTTPv6 (MAC:525400123456)	PciRoot(0x0)/Pci(0x1,0x0)/MAC(525400123456,1)/IPv6([::],0,Static,[::],[::],64)/Uri(){auto_created_boot_option}
+Boot0007* EFI Internal Shell	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(7c04a583-9e3e-4f1c-ad65-e05268d0b4d1)
+Boot0008* Arristo	HD(1,GPT,86aefb66-aaa3-4d54-8266-7d32195c5d28,0x800,0x12c000)/\EFI\fedora\shimx64.efi
+  UNiT                       LOAD   ACTiVE SUB    DESCRiPTiON
+● nvidia-cdi-refresh.path    loaded failed failed Trigger CDI refresh on NVIDIA driver or toolkit install / upgrade events
+● nvidia-cdi-refresh.service loaded failed failed Refresh NVIDIA CDI specification file
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+2 loaded units listed.
+Startup finished in 1.128s (kernel) + 6.876s (initrd) + 28.056s (userspace) = 36.061s 
+graphical.target reached after 28.055s in userspace.
