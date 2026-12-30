@@ -1,14 +1,17 @@
 # Arristo'nun tarifi
 
+ARG TEMEL=ghcr.io/ublue-os/bazzite:stable
+
 # Yardımcı dosyalar (son sisteme kopyalanmaz)
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 COPY araclar/turkce_tarama.py /turkce/tarama.py
 
-# Temel sistem: AMD ve Intel ekran kartları için Bazzite (KDE)
-# NVIDIA sürümü ileride: ghcr.io/ublue-os/bazzite-nvidia-open:stable
-FROM ghcr.io/ublue-os/bazzite:stable AS temel
+# Temel sistem: Bazzite (KDE). İki sürüm çıkar, build.yml ikisini de derler:
+#   arristo         AMD ve Intel      ghcr.io/ublue-os/bazzite:stable
+#   arristo-nvidia  GTX 16 ve RTX     ghcr.io/ublue-os/bazzite-nvidia-open:stable
+FROM ${TEMEL} AS temel
 
 # Ayrı aşama: Dolphin'in renk noktası eklentisi burada derlenir, derleme araçları sisteme girmez.
 # Aynı temelden başladığı için Qt ve KDE sürümleri tutar. Derlenemezse uyarır ve boş çıkar.

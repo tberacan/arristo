@@ -21,7 +21,11 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           df -h /
       - name: Derle
-        run: sudo podman build -t localhost/arristo:deneme --format docker .
+        run: |
+          # Dal adında "nvidia" geçiyorsa NVIDIA sürümü denenir
+          temel=ghcr.io/ublue-os/bazzite:stable
+          [[ "${GITHUB_REF_NAME}" == *nvidia* ]] && temel=ghcr.io/ublue-os/bazzite-nvidia-open:stable
+          sudo podman build -t localhost/arristo:deneme --format docker --build-arg TEMEL="$temel" .
       - name: Masaüstünü aç ve görüntüle
         run: bash testler/ekran/calistir.sh localhost/arristo:deneme
       - name: Sonuçları ekran-sonuc dalına yaz

@@ -9,6 +9,14 @@ on:
         required: false
         default: false
         type: boolean
+      imaj:
+        description: "Hangi sürüm"
+        required: true
+        default: arristo
+        type: choice
+        options:
+          - arristo
+          - arristo-nvidia
       platform:
         required: true
         default: amd64
@@ -24,7 +32,7 @@ on:
       - './.github/workflows/build-disk.yml'
 
 env:
-  IMAGE_NAME: "arristo" # image-template.env ile ayni olmali
+  IMAGE_NAME: ${{ inputs.imaj || 'arristo' }}
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   DEFAULT_TAG: "latest"
   # 9 Kasım 2026 sürümüne sabitlendi. Sonrakiler Bazzite tabanlı sistemlerde ISO yapamıyor:
@@ -32,7 +40,7 @@ env:
   BIB_IMAGE: "quay.io/centos-bootc/bootc-image-builder@sha256:dab86ee6b46dcade411b37f4e70b07d93b6a06da0dbfec6fe89247a220e0d9f8"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.imaj }}
   cancel-in-progress: true
 
 jobs:
@@ -96,6 +104,26 @@ jobs:
           printf '[storage]\ndriver = "overlay"\nrunroot = "/run/containers/storage"\ngraphroot = "/var/lib/containers/storage"\n' \
             | sudo tee /etc/containers/storage.conf
           sudo podman pull "${image}"
+          # Kurulum programı imajdaki çekirdek ayarlarını okumayabilir (NVIDIA sürücüsü bunlarsız açılmaz):
+          # hepsi "bootloader" satırına da yazılır
+          sudo podman run --rm --entrypoint python3 "${image}" -c '
+          import glob, tomllib
+          a = []
+          for d in sorted(glob.glob("/usr/lib/bootc/kargs.d/*.toml")):
+              with open(d, "rb") as f:
+                  for k in tomllib.load(f).get("kargs", []):
+                      a += [x for x in k.split() if x not in a]
+          print(" ".join(a))' > /tmp/kargs.txt
+          grep -q "bluetooth.disable_ertm=1" /tmp/kargs.txt
+          KARGS="$(cat /tmp/kargs.txt)" python3 - <<'SON'
+          import os, re
+          y = "disk_config/iso.toml"
+          t = open(y).read()
+          t, n = re.subn(r'(?m)^bootloader --append=.*$', lambda _: f'bootloader --append="{os.environ["KARGS"]}"', t)
+          assert n == 1
+          open(y, "w").write(t)
+          SON
+          grep "^bootloader" disk_config/iso.toml
           sudo podman build --build-arg IMAGE="${image}" -t localhost/iso-repos tools/iso-repos
           mkdir -p output
           sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
@@ -107,9 +135,10 @@ jobs:
             --chown "${USER_UID}:${USER_GID}" \
             --build-container localhost/iso-repos "${image}"
           echo "output-directory=${PWD}/output" >> "${GITHUB_OUTPUT}"
-          sudo mv output/bootiso/install.iso output/bootiso/Arristo.iso
+          ad="$([[ "${IMAGE_NAME}" == *nvidia ]] && echo Arristo-NVIDIA || echo Arristo)"
+          sudo mv output/bootiso/install.iso "output/bootiso/${ad}.iso"
           # USB menüsünü Türkçe yap. Olmazsa ISO olduğu gibi kalır.
-          { sudo apt-get install -y xorriso isomd5sum && python3 tools/iso_marka.py menu output/bootiso/Arristo.iso; } \
+          { sudo apt-get install -y xorriso isomd5sum && python3 tools/iso_marka.py menu "output/bootiso/${ad}.iso"; } \
             || echo "::warning::USB menüsü İngilizce kaldı"
           find output -name '*.iso' -exec ls -lh {} +
 
@@ -117,7 +146,7 @@ jobs:
         if: inputs.upload-to-s3 != true && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Arristo-ISO
+          name: ${{ inputs.imaj == 'arristo-nvidia' && 'Arristo-NVIDIA-ISO' || 'Arristo-ISO' }}
           path: ${{ steps.build.outputs.output-directory }}
           if-no-files-found: error
           retention-days: 7

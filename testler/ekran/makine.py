@@ -12,7 +12,7 @@ os.makedirs(CIKTI, exist_ok=True)
 
 
 class Makine:
-    def __init__(self, disk):
+    def __init__(self, disk, iso=None):
         kvm = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.W_OK) else ["-cpu", "max"]
         self.basla = time.time()
         self.surec = subprocess.Popen(
@@ -23,6 +23,7 @@ class Makine:
              "-device", f"virtio-vga,xres={EN},yres={BOY}", "-device", "qemu-xhci", "-device", "usb-tablet",
              "-device", "usb-kbd", "-device", "ich9-intel-hda", "-audiodev", "wav,id=ses,path=ses.wav", "-device", "hda-output,audiodev=ses",
              "-nic", "user,model=virtio,hostfwd=tcp:127.0.0.1:2222-:22",
+             *(["-cdrom", iso] if iso else []),
              "-serial", f"file:{CIKTI}/seri.log", "-qmp", "unix:qmp.sock,server,nowait"])
         for _ in range(50):
             try:

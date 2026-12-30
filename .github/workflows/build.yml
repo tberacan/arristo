@@ -23,8 +23,19 @@ concurrency:
 
 jobs:
   build_push:
-    name: Build and push image
+    name: Build and push image (${{ matrix.imaj }})
     runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false # biri bozulursa öbürü yine yayınlansın
+      matrix:
+        include:
+          - imaj: arristo
+            temel: ghcr.io/ublue-os/bazzite:stable
+          - imaj: arristo-nvidia
+            temel: ghcr.io/ublue-os/bazzite-nvidia-open:stable
+    env:
+      IMAGE_NAME: ${{ matrix.imaj }}
+      TEMEL: ${{ matrix.temel }}
 
     permissions:
       contents: read

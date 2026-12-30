@@ -227,7 +227,7 @@ Hepsi sadece fareyle yapılacak:
 - [ ] Programı Çöp Kutusu'na sürükleyerek kaldırma
 - [ ] Eski dock'a dönen kullanıcı için "yeni dock'a geç" düğmesi
 - [ ] Sneak'te kamerayı gerçekten kapatma
-- [ ] Yeni ISO ve NVIDIA sürümü
+- [~] NVIDIA sürümü (`arristo-nvidia`) ve yeni ISO. ISO, `ISO olustur` iş akışından sürüm seçilerek yapılır, `ISO testi` ile sanal makinede açılır
 
 ### Otomatik ekran testi
 
