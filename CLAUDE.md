@@ -222,6 +222,21 @@ Hepsi sadece fareyle yapılacak:
 - [~] Giriş ekranı kullanıcının dilinde
 - `usr/lib/bootc/kargs.d/20-arristo-hiz.toml` silinmez: silinirse ayar kullanıcılardan da kalkar
 
+### Faz 4'e eklenen: donanım denetimi (Bera'nın isteği, 2026-12-31)
+
+Kurulumdan sonraki ilk açılışta sistem bütün parçaları denetler, doğru sürücüyü kendisi seçer. Kullanıcı NVIDIA ile hiç uğraşmaz.
+
+- [ ] Parçaları tara: ekran kartı, işlemci, RAM, diskler, ağ, Bluetooth, ses, ekran, oyun kolu
+- [ ] Ekran kartına göre doğru sürüme kendiliğinden geç (`arristo` / `arristo-nvidia`), bir kez yeniden başlat. Önceki sürüm yedekte kalır
+- [ ] Mümkünse seçim kurulum sırasında yapılsın: herkes için tek ISO
+- [ ] Sonradan kart değişirse açılışta fark et, yeni karta uygun sürümü öner
+- [ ] Sürücü gerçekten çalışıyor mu diye bak. Çalışmıyorsa "tamam" deme
+- [ ] Sade bir sonuç ekranı: her parça için yeşil tik ya da ne yapılacağı
+- [ ] Ekranın çözünürlüğü ve yenileme hızı en yükseğe ayarlansın
+- [ ] BIOS ve parça yazılımı güncellemesi yalnız önerilir, kendiliğinden kurulmaz (yarıda kesilirse parça bozulabilir)
+- [ ] Desteklenmeyen eski kartta (GTX 10 ve öncesi) açıkça söyle
+- [ ] Secure Boot açıksa ve sürücü yüklenemiyorsa Türkçe, resimli yol göster
+
 ### Sonrası için notlar
 
 - [ ] Programı Çöp Kutusu'na sürükleyerek kaldırma
