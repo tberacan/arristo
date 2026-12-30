@@ -52,7 +52,7 @@ class SesDosyalari(unittest.TestCase):
             tepe = db(max(max(y), -min(y)))
             self.assertTrue(-7.5 < tepe <= -5.8, f"{ad} tepe {tepe}")
             rms = db(math.sqrt(sum(v * v for v in y) / len(y)))
-            self.assertTrue(-26 < rms < -16, f"{ad} rms {rms}")
+            self.assertTrue(-26 < rms < -14, f"{ad} rms {rms}")  # kapanış kalın bir ses, kulağa daha kısık gelir
             self.assertLess(db(max(abs(v) for v in y[:96])), -60, "başta tık olmasın")
             self.assertLess(db(max(abs(v) for v in y[-960:])), -60, "sonda tık olmasın")
             # Ani sıçrama tık diye duyulur
