@@ -298,7 +298,7 @@ class YeniKullanici(unittest.TestCase):
                 function currentActivity() { return "a"; } function desktopsForActivity() { return []; }\n"""
             node(PLASMA.replace("eval(process.argv[process.argv.length - 1]);", ek + duzen).replace("process.env.DURUM", json.dumps(str(durum))))
             _, dock = json.loads(durum.read_text())
-        self.assertEqual((dock["location"], dock["height"], dock["hiding"]), ("bottom", 56, "dodgewindows"))
+        self.assertEqual((dock["location"], dock["height"], dock["hiding"]), ("bottom", 56, "none"))
         self.assertEqual([w["tur"] for w in dock["parcalar"]], ["org.arristo.dock"])
         self.assertEqual(dock["parcalar"][0]["ayar"]["launchers"],
                          ["applications:io.github.kolunmi.Bazaar.desktop", "applications:org.arristo.Dosyalar.desktop", STEAM])

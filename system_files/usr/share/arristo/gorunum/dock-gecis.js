@@ -80,7 +80,7 @@ var islemler = {
             panel.alignment = "center";
             panel.lengthMode = "fit";
             panel.floating = true;
-            panel.hiding = "dodgewindows";
+            panel.hiding = "none";
             panel.height = 56;
         }
         var menu = ilk(panel, MENU), gorev = ilk(panel, GOREV);

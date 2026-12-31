@@ -247,6 +247,9 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 - [ ] Firefox ilk masaüstünde hazır olsun (Bera, 31 Aralık: "mutlaka kurulu gelsin"): internetsiz açılışta da çalışmalı. ISO'ya koyma ve indirilirken dock'ta "kuruluyor" gösterme değerlendirilecek
 - [x] Gerçek PC'de NVIDIA sürümü açıldı (31 Aralık): Sistem Hakkında RTX 3060'ı görüyor, Türkçe, Wayland. Oyun henüz denenmedi
 - [ ] Dock'ta simgesiz bir pencere genel "X" simgesiyle görünüyor: hangi program olduğu bulunup simge verilecek
+- [~] Dock hep sabit dursun, kendiliğinden gizlenmesin (Bera, 31 Aralık). Kod hazır, sanal makinede denenecek
+- [ ] Steam indirirken Mağaza açılmadı (Bera, 31 Aralık): indirme bütün hattı kullanınca diğer programlar aç kalmasın. Mağaza da internet yavaşken beklemeden açılsın
+- [~] Varsayılan DNS Cloudflare (Bera, 31 Aralık). Ayar yazıldı, denenecek: normal ağ, yerel yazıcı/modem adı, otel tipi giriş sayfalı Wi-Fi, VPN. Ayarlardan kapatılabilmeli
 - [ ] USB'nin ilk menüsü: siyah yazı ekranı yerine logolu, sade, grafik menü (Kur / Onar)
 - [ ] Beyaz kurulum ekranı yerine kendi kurulum ekranımız: Disk > Hesap > Onay > İlerleme. Mümkün olmazsa mevcut ekran koyu temaya alınır
 - [ ] Sol taraftaki boş siyah şerit: logo görünmüyor, düzelt

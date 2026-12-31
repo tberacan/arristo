@@ -136,6 +136,18 @@ var parcalar = {
         return "tamam";
     },
 
+    // Dock eskiden pencere gelince kaçıyordu, artık sabit. Yalnız bizim eski ayarımız
+    // değişir, kullanıcının kendi seçtiği başka bir gizleme biçimine dokunulmaz.
+    sabitdock: function () {
+        var hepsi = panels();
+        for (var i = 0; i < hepsi.length; i++) {
+            if (hepsi[i].location === "bottom" && hepsi[i].hiding === "dodgewindows") {
+                hepsi[i].hiding = "none";
+            }
+        }
+        return "tamam";
+    },
+
     // Firefox sonradan kurulduğu için dock'a sonradan girer
     tarayici: function () {
         if (!applicationExists("org.mozilla.firefox.desktop")) {

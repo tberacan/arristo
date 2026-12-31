@@ -66,12 +66,12 @@ function currentActivity() { return "a"; }
 function desktopsForActivity() { return [{ writeConfig() {} }]; }
 function print(x) { _cikti.push(String(x)); }
 for (const p of _g.paneller || []) {
-    const n = new Panel(); n.location = p.yer;
+    const n = new Panel(); n.location = p.yer; if (p.gizleme) n.hiding = p.gizleme;
     for (const t of p.parcalar) { const w = n.addWidget(t); if (t.endsWith("icontasks")) w._a.launchers = p.baslatici; }
 }
 """
 SON = """
-console.log(JSON.stringify({cikti: _cikti, paneller: _paneller.map(p => ({yer: p.location,
+console.log(JSON.stringify({cikti: _cikti, paneller: _paneller.map(p => ({yer: p.location, gizleme: p.hiding,
     parcalar: p._w.map(w => w.type), baslatici: (p._w.find(w => w.type.endsWith("icontasks")) || {_a: {}})._a.launchers,
     yazma: (p._w.find(w => w.type.endsWith("icontasks")) || {}).yazma}))}));
 """
@@ -154,6 +154,13 @@ class Parcalar(unittest.TestCase):
         self.assertEqual(s["cikti"], ["SONUC:bekle"])
         self.assertEqual(s["paneller"][1]["baslatici"], self.ESKI)
 
+    def test_dock_sabitlenir_kullanici_secimi_kalir(self):
+        for eski, yeni in (("dodgewindows", "none"), ("autohide", "autohide"), ("none", "none")):
+            masa = v1(self.ESKI)
+            masa[1]["gizleme"] = eski
+            s = parca("sabitdock", masa)
+            self.assertEqual((s["cikti"], s["paneller"][1]["gizleme"]), (["SONUC:tamam"], yeni))
+
     def test_firefox_dosyalarin_yanina(self):
         s = parca("tarayici", v1(self.ESKI), ["org.mozilla.firefox.desktop"])
         self.assertEqual(s["paneller"][1]["baslatici"], [MAGAZA, "preferred://filemanager", FIREFOX, STEAM])
@@ -216,12 +223,12 @@ class Gorunum(unittest.TestCase):
 
     def test_yeni_kullanici(self):
         self.firefox_kur()
-        self.assertEqual(self.calistir(), ["sifirla", "parca ustbar", "parca tarayici", "varsayilan org.mozilla.firefox.desktop"])
+        self.assertEqual(self.calistir(), ["sifirla", "parca ustbar", "parca sabitdock", "parca tarayici", "varsayilan org.mozilla.firefox.desktop"])
         self.assertEqual(self.calistir(), [])
 
     def test_v1_kullanicisi_sifirlanmaz(self):
         self.v1_yap()
-        self.assertEqual(self.calistir(), ["parca ustbar"])
+        self.assertEqual(self.calistir(), ["parca ustbar", "parca sabitdock"])
         self.assertEqual(self.calistir(), [])
 
     def test_firefox_sonraki_oturumda_gelirse(self):
@@ -243,7 +250,7 @@ class Gorunum(unittest.TestCase):
     def test_bekleyen_parca_yeniden_denenir(self):
         self.v1_yap()
         self.calistir(CEVAP='s "SONUC:bekle"')
-        self.assertEqual(self.calistir(), ["parca ustbar"])
+        self.assertEqual(self.calistir(), ["parca ustbar", "parca sabitdock"])
 
     def test_secilmis_tarayiciya_dokunulmaz(self):
         self.v1_yap()

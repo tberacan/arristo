@@ -25,7 +25,7 @@ dock.height = yeniDock ? 56 : Math.round(gridUnit * 3);
 dock.alignment = "center";
 dock.lengthMode = "fit";
 dock.floating = true;
-dock.hiding = "dodgewindows";
+dock.hiding = "none";  // hep görünür, pencereler üstüne binmez
 // Kurulu olmayan program boş simge bırakır. Firefox ilk açılışta sonradan kurulur,
 // o zaman dock'a arristo-gorunum ekler.
 var baslaticilar = ["applications:io.github.kolunmi.Bazaar.desktop"];
