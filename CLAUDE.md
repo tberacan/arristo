@@ -250,6 +250,9 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 - [~] Dock hep sabit dursun, kendiliğinden gizlenmesin (Bera, 31 Aralık). Kod hazır, sanal makinede denenecek
 - [ ] Steam indirirken Mağaza açılmadı (Bera, 31 Aralık): indirme bütün hattı kullanınca diğer programlar aç kalmasın. Mağaza da internet yavaşken beklemeden açılsın
 - [~] Varsayılan DNS Cloudflare (Bera, 31 Aralık). Ayar yazıldı, denenecek: normal ağ, yerel yazıcı/modem adı, otel tipi giriş sayfalı Wi-Fi, VPN. Ayarlardan kapatılabilmeli
+- [ ] Klavye kısayollarının tamamı Windows'la aynı olsun (Bera, 1 Ocak). Tek tek denenecek liste: Ctrl+C/X/V/Z/A (terminal dahil), Win, Win+E, Win+D, Win+L, Win+I, Win+R, Win+V, Win+., Win+Shift+S, Win+ok tuşları, Win+Tab, Alt+Tab, Alt+F4, Ctrl+Shift+Esc, Ctrl+Alt+Del, PrtSc, F2, F5, Delete, Shift+Delete
+- [ ] Dock'un sağ tık menüsüne "Dock'u gizle / sabit tut" seçeneği: Bera gerçek PC'de Görünürlük ayarını bulamadı
+- [ ] Claude'u kolay kurma yolu: resmî Linux uygulaması beta ve yalnız Debian/Ubuntu için, Fedora tabanı desteklenmiyor. Tarayıcı uygulaması olarak ekleme değerlendirilecek
 - [ ] USB'nin ilk menüsü: siyah yazı ekranı yerine logolu, sade, grafik menü (Kur / Onar)
 - [ ] Beyaz kurulum ekranı yerine kendi kurulum ekranımız: Disk > Hesap > Onay > İlerleme. Mümkün olmazsa mevcut ekran koyu temaya alınır
 - [ ] Sol taraftaki boş siyah şerit: logo görünmüyor, düzelt
