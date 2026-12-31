@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Sağ tık > Yenile: açık dosya pencerelerinin F5'i. Dolphin menüden hangi pencerenin
+# istediğini söylemez, bu yüzden hepsi yenilenir.
+set -u
+for ad in $(busctl --user --no-legend list 2>/dev/null | awk '$1 ~ /^org\.kde\.dolphin/ { print $1 }'); do
+    for yol in $(busctl --user --list tree "$ad" 2>/dev/null | grep -E '^/dolphin/Dolphin_[0-9]+$'); do
+        busctl --user call "$ad" "$yol" org.kde.KMainWindow activateAction s view_redisplay >/dev/null 2>&1
+    done
+done
+exit 0

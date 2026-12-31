@@ -1,0 +1,37 @@
+#!/usr/bin/bash
+# Pencere kısayollarını Windows'takilere çevirir. Kullanıcıya bir kez uygulanır
+# (arristo-gorunum çağırır). Kullanıcının değiştirdiği kısayola dokunulmaz.
+# Program açan kısayollar (Win+E, Win+R...) burada değil, build_files/moduller/90-gunluk.sh içinde.
+set -u
+META=$((0x10000000)) ALT=$((0x08000000)) SHIFT=$((0x02000000))
+TAB=$((0x01000001)) YUKARI=$((0x01000013)) ASAGI=$((0x01000015)) PGUP=$((0x01000016)) PGDN=$((0x01000017))
+
+cagir() { busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel "$@"; }
+
+# Tuş listesini sıradan bağımsız karşılaştırmak için: "ai 2 11 5" -> "11 5" sıralı
+sirala() { tr ' ' '\n' | tail -n +3 | sort | tr '\n' ' '; }
+
+# ata <iş> <tuş...>: KWin'deki bir işin tuşlarını değiştirir
+ata() {
+    local is="$1" simdiki varsayilan
+    shift
+    simdiki="$(cagir shortcut as 4 kwin "$is" "" "" | sirala)"
+    varsayilan="$(cagir defaultShortcut as 4 kwin "$is" "" "" | sirala)"
+    if [[ "$simdiki" != "$varsayilan" ]]; then
+        echo "$is: kullanıcı değiştirmiş, dokunulmadı"
+        return 0
+    fi
+    cagir setForeignShortcut asai 4 kwin "$is" "" "" "$#" "$@" >/dev/null
+}
+
+cagir shortcut as 4 kwin "Window Maximize" "" "" >/dev/null 2>&1 || exit 1
+# Önce tuşlar boşaltılır, sonra yeni işlerine verilir: dolu tuş ikinci işe atanmıyor
+ata "Window Quick Tile Top"
+ata "Window Quick Tile Bottom"
+ata "Walk Through Windows" $((ALT + TAB))
+ata "Walk Through Windows (Reverse)" $((ALT + SHIFT + TAB))
+ata "Window Maximize" $((META + YUKARI)) $((META + PGUP))
+ata "Window Minimize" $((META + ASAGI)) $((META + PGDN))
+ata "Overview" $((META + TAB)) $((META + 0x57))         # Win+Tab, Win+W
+ata "Show Desktop" $((META + 0x44)) $((META + 0x4d))    # Win+D, Win+M
+exit 0

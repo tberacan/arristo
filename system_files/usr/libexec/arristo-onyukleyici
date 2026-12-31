@@ -3,6 +3,7 @@
 #
 #   arristo-onyukleyici            görünümü ve adları yeniler (her açılışta)
 #   arristo-onyukleyici basliklar  yalnızca adlar (güncelleme kapanışta yazıldıktan hemen sonra)
+#   arristo-onyukleyici tamam      "bu açılış başarılı" işaretini koyar, menü sonraki açılışta gizli kalır
 #
 # GRUB'un kendi ayarına (grub.cfg) dokunulmaz, ek ayarı onun okuduğu custom.cfg'ye yazılır.
 # Dosyalar önce yanına yazılıp sonra yerine geçirilir: elektrik kesilse de yarım dosya kalmaz.
@@ -74,10 +75,26 @@ gorunum() {
     yaz "$grub/custom.cfg" < "$KAYNAK/custom.cfg" || uyar "custom.cfg yazılamadı"
 }
 
+# Giriş ekranı ayakta kaldıysa açılış başarılıdır. Çöküp duran ekran başarı sayılmaz.
+tamam() {
+    local ortam="$BOOT/grub2/grubenv" yaz=0
+    [[ -f "$ortam" ]] || return 0
+    sleep "${ARRISTO_BEKLE:-8}"
+    systemctl is-active --quiet display-manager.service || { uyar "giriş ekranı açık değil"; return 0; }
+    [[ "$(systemctl show -P NRestarts display-manager.service)" == 0 ]] || { uyar "giriş ekranı çökmüş"; return 0; }
+    # GRUB'un yazabildiği dosya sistemleri
+    case "$(findmnt -no FSTYPE -T "$BOOT/grub2")" in ext2|ext3|ext4|xfs|vfat) yaz=1 ;; esac
+    grub2-editenv "$ortam" set arristo_tamam=1 "arristo_yaz=$yaz" || uyar "açılış işareti yazılamadı"
+}
+
 [[ -d "$BOOT" ]] || exit 0
 if [[ ! -w "$BOOT" ]]; then
     # Birim kendi bağlama alanında çalışır, bu değişiklik sistemin geri kalanına yansımaz
     mount -o remount,bind,rw "$BOOT" 2>/dev/null || { uyar "$BOOT yazılamıyor"; exit 0; }
+fi
+if [[ "${1:-}" == tamam ]]; then
+    tamam
+    exit 0
 fi
 [[ "${1:-}" == basliklar ]] || gorunum
 basliklar

@@ -1,0 +1,71 @@
+"""Günlük kullanım değişiklikleri: kısayollar, açılış işareti, arayüz önbelleği."""
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+KOK = Path(__file__).resolve().parent.parent
+LIBEXEC = KOK / "system_files/usr/libexec"
+
+
+class Gunluk(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.k = Path(t.name)
+        (self.k / "bin").mkdir()
+
+    def komut(self, ad, govde):
+        yol = self.k / "bin" / ad
+        yol.write_text("#!/bin/bash\n" + govde + "\n")
+        yol.chmod(0o755)
+
+    def calistir(self, ad, *a, **ek):
+        return subprocess.run(["bash", str(LIBEXEC / ad), *a], capture_output=True, text=True, timeout=30,
+                              env={"PATH": f"{self.k}/bin:/usr/bin:/bin", "HOME": str(self.k), "KAYIT": str(self.k / "kayit"), **ek})
+
+    def test_kisayollar_atanir_kullanicininki_kalir(self):
+        self.komut("busctl", '''is="${10}"
+case "$6" in
+  shortcut) [[ "$is" == Overview ]] && echo "ai 1 5" || echo "ai 2 11 7" ;;
+  defaultShortcut) echo "ai 2 7 11" ;;
+  setForeignShortcut) shift 9; echo "$*" >> "$KAYIT" ;;
+esac''')
+        s = self.calistir("arristo-kisayollar")
+        self.assertEqual(s.returncode, 0, s.stderr)
+        kayit = (self.k / "kayit").read_text()
+        self.assertNotIn("Overview", kayit)
+        self.assertIn(f"Window Maximize   2 {0x11000013} {0x11000016}", kayit)
+        self.assertLess(kayit.index("Quick Tile Top"), kayit.index("Window Maximize"))
+
+    def test_acilis_isareti(self):
+        (self.k / "boot/grub2").mkdir(parents=True)
+        (self.k / "boot/grub2/grubenv").touch()
+        self.komut("grub2-editenv", 'echo "$*" > "$KAYIT"')
+        self.komut("findmnt", 'echo "$TUR"')
+        self.komut("systemctl", '[[ "$1" == show ]] && echo "$COKME"; exit "$KOD"')
+        for tur, cokme, kod, beklenen in (("ext4", "0", "0", "arristo_yaz=1"), ("btrfs", "0", "0", "arristo_yaz=0"),
+                                          ("ext4", "3", "0", None), ("ext4", "0", "3", None)):
+            with self.subTest((tur, cokme, kod)):
+                (self.k / "kayit").unlink(missing_ok=True)
+                s = self.calistir("arristo-onyukleyici", "tamam", ARRISTO_BOOT=str(self.k / "boot"), ARRISTO_BEKLE="0",
+                                  TUR=tur, COKME=cokme, KOD=kod)
+                self.assertEqual(s.returncode, 0)
+                if beklenen:
+                    self.assertIn("set arristo_tamam=1 " + beklenen, (self.k / "kayit").read_text())
+                else:
+                    self.assertFalse((self.k / "kayit").exists())
+
+    def test_onbellek_yalniz_surum_degisince_silinir(self):
+        cmd = self.k / "cmdline"
+        onbellek = self.k / ".cache/plasmashell/qmlcache"
+        for surum, silinir in (("a/0", True), ("a/0", False), ("b/0", True)):
+            onbellek.mkdir(parents=True, exist_ok=True)
+            cmd.write_text(f"quiet ostree=/ostree/boot.1/{surum} rhgb\n")
+            self.calistir("arristo-onbellek", ARRISTO_CMDLINE=str(cmd))
+            self.assertEqual(onbellek.exists(), not silinir)
+
+
+if __name__ == "__main__":
+    unittest.main()

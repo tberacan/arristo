@@ -13,9 +13,11 @@ PARCALAR=(ustbar modlar dosyalar dock sabitdock)
 AYAR="${XDG_CONFIG_HOME:-$HOME/.config}"
 VERI="${XDG_DATA_HOME:-$HOME/.local/share}"
 SISTEM="${ARRISTO_SISTEM:-/usr/share}"
+SISTEM_UYG="${ARRISTO_UYG:-/usr/share/applications}"
 FLATPAK="${ARRISTO_FLATPAK:-/var/lib/flatpak/exports/share/applications}"
 BEKLEME="${ARRISTO_BEKLEME:-10}"
 DOCK="${ARRISTO_DOCK:-/usr/bin/arristo-dock}"
+KISAYOL="${ARRISTO_KISAYOL:-/usr/libexec/arristo-kisayollar}"
 ISARET="$AYAR/arristo/gorunum-surumu"
 YAPILAN="$AYAR/arristo/gorunum-parcalar"
 
@@ -87,15 +89,19 @@ varsayilan_tarayici() {
     xdg-mime default org.mozilla.firefox.desktop x-scheme-handler/http x-scheme-handler/https text/html
 }
 
-# Firefox ilk açılışta arka planda kurulur. Bitene kadar bekle, dock'a bir kez ekle.
+firefox_var() {
+    [[ -e "$SISTEM_UYG/org.mozilla.firefox.desktop" || -e "$FLATPAK/org.mozilla.firefox.desktop" ]]
+}
+
+# Firefox sistemle hazır gelir. Gelmediyse arka planda kurulur: bitene kadar bekle, dock'a bir kez ekle.
 tarayiciyi_ekle() {
     local _
     yapildi_mi tarayici && return
     for _ in {1..720}; do
-        [[ -e "$FLATPAK/org.mozilla.firefox.desktop" ]] && break
+        firefox_var && break
         sleep "$BEKLEME"
     done
-    [[ -e "$FLATPAK/org.mozilla.firefox.desktop" ]] || return
+    firefox_var || return
     # Plasma yeni programı biraz geç fark edebilir
     for _ in {1..12}; do
         if parca_uygula tarayici; then
@@ -108,6 +114,9 @@ tarayiciyi_ekle() {
 
 if ! yapildi_mi konsole; then
     konsole_kisayollari && yapildi konsole
+fi
+if [[ -x "$KISAYOL" ]] && ! yapildi_mi kisayollar && plasma_bekle; then
+    "$KISAYOL" && yapildi kisayollar
 fi
 
 kurulu="$(cat "$ISARET" 2>/dev/null)"

@@ -1,0 +1,8 @@
+# Prize takılıyken ekran kararmaz, kapanmaz, bilgisayar uyumaz: oyun ve indirme yarıda kesilmesin.
+# Pilde çalışan dizüstünde Plasma'nın kendi tasarruf ayarları geçerlidir.
+[AC][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0

@@ -1,0 +1,70 @@
+#!/bin/bash
+# Günlük kullanım: Firefox, Windows kısayolları, masaüstünde Yenile, sabit DNS, gizli açılış menüsü
+set -euxo pipefail
+KOK="${KOK:-}"
+
+chmod 0755 "${KOK}"/usr/libexec/arristo-{yenile,onbellek,kisayollar,onyukleyici} \
+    "${KOK}/usr/share/kio/servicemenus/arristo-yenile.desktop"
+
+### Program açan kısayollar
+# Varsayılanlar .desktop dosyasından okunur: kullanıcının kendi değiştirdiği kısayol korunur.
+# kisayol <kglobalaccel adı> <eski tuş ya da -> <yeni tuş ya da ->
+kisayol() {
+    python3 - "${KOK}" "$@" <<'PY'
+import sys
+from pathlib import Path
+
+kok, ad, eski, yeni = sys.argv[1:]
+bulunan = [p for p in (Path(kok + "/usr/share/applications") / ad, Path(kok + "/usr/share/kglobalaccel") / ad)
+           if p.is_file()]
+if not bulunan:
+    print("UYARI: kısayol için dosya yok:", ad)
+for yol in {p.resolve() for p in bulunan}:
+    satirlar, bolum, var = yol.read_text(encoding="utf-8").split("\n"), "", False
+    for i, s in enumerate(satirlar):
+        if s.startswith("["):
+            bolum = s
+        if s.startswith("X-KDE-Shortcuts="):
+            tuslar = [t for t in s.split("=", 1)[1].split(",") if t]
+            if eski in tuslar:
+                tuslar.remove(eski)
+            if bolum == "[Desktop Entry]":
+                var = True
+                if yeni != "-" and yeni not in tuslar:
+                    tuslar.append(yeni)
+            satirlar[i] = "X-KDE-Shortcuts=" + ",".join(tuslar)
+    if yeni != "-" and not var:
+        satirlar.insert(satirlar.index("[Desktop Entry]") + 1, "X-KDE-Shortcuts=" + yeni)
+    yol.write_text("\n".join(satirlar), encoding="utf-8")
+    print("Kısayol:", yol, eski, "->", yeni)
+PY
+}
+kisayol org.kde.spectacle.desktop Meta+R -              # Win+R çalıştır penceresine kalsın
+kisayol org.kde.krunner.desktop - Meta+R
+kisayol org.kde.dolphin.desktop Meta+E -                # Win+E, Windows'taki gibi "Bilgisayar"ı açsın
+kisayol org.arristo.Dosyalar.desktop - Meta+E
+kisayol systemsettings.desktop - Meta+I
+kisayol org.kde.plasma-systemmonitor.desktop - Ctrl+Shift+Esc
+
+### Masaüstünde sağ tık > Yenile
+# Plasma'da bu iş zaten var, sadece menüye konmamış
+KATMAN="${KOK}/usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
+if [[ -f "${KATMAN}" ]]; then
+    sed -i 's/property var sharedActions: \["newMenu", "paste"/property var sharedActions: ["refresh", "newMenu", "paste"/' "${KATMAN}"
+fi
+grep -q 'sharedActions: \["refresh"' "${KATMAN}" || echo "UYARI: masaüstüne Yenile eklenemedi, Plasma menüyü değiştirmiş"
+
+### Buradan aşağısı yalnız gerçek derlemede
+[[ -z "${KOK}" ]] || exit 0
+
+systemctl enable arristo-acilis-tamam.service
+command -v grub2-editenv
+
+### Firefox
+# Flathub yerine Fedora paketi: internetsiz ilk açılışta da hazır olur, sistemle birlikte güncellenir.
+# Dosya adı Flathub'dakiyle aynıdır, onu kurmuş olan kullanıcıda iki simge çıkmaz.
+dnf5 install -y firefox firefox-langpacks || echo "UYARI: Firefox kurulamadı, ilk açılışta mağazadan inecek"
+if rpm -q firefox; then
+    test -f /usr/share/applications/org.mozilla.firefox.desktop
+    ls /usr/lib64/firefox/langpacks | grep -i 'langpack-tr@' || echo "UYARI: Firefox'un Türkçesi yok"
+fi

@@ -41,6 +41,69 @@ def giris_ekrani(m):
           cikti="giris.txt")
 
 
+def kisayollar(m):
+    """Windows kısayolları: her birine basılır, ne açıldığına görüntüden bakılır."""
+    m.ssh("for i in 'Window Maximize' 'Window Minimize' Overview 'Show Desktop' 'Walk Through Windows' 'Window Quick Tile Top'; do "
+          "echo \"$i\"; busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel shortcut as 4 kwin \"$i\" '' ''; done; "
+          "cat ~/.config/arristo/gorunum-parcalar; cat ~/.config/kglobalshortcutsrc; "
+          "journalctl --user -b --no-pager | grep -i 'arristo-gorunum\\|onbellek'", cikti="kisayollar.txt")
+    kapat = "pkill -x systemsettings; pkill -x krunner; pkill -f [p]lasma-systemmonitor; pkill -f [a]rristo-dosyalar; pkill -x spectacle; pkill -x plasma-emojier; true"
+    for ad, tuslar in (("e", ("meta_l", "e")), ("i", ("meta_l", "i")), ("r", ("meta_l", "r")),
+                       ("ctrl-shift-esc", ("ctrl", "shift", "esc")), ("v", ("meta_l", "v")),
+                       ("nokta", ("meta_l", "dot")), ("shift-s", ("meta_l", "shift", "s"))):
+        m.tus(*tuslar)
+        m.cek(f"40-win-{ad}", 6)
+        m.tus("esc")
+        m.ssh(kapat)
+        time.sleep(1)
+    m.ssh("systemd-run --user --collect --unit=t-kis kwrite")
+    m.cek("41-pencere", 6)
+    for ad, tuslar in (("yukari", ("meta_l", "up")), ("sol", ("meta_l", "left")), ("asagi", ("meta_l", "down")),
+                       ("d", ("meta_l", "d")), ("d2", ("meta_l", "d")), ("tab", ("meta_l", "tab"))):
+        m.tus(*tuslar)
+        m.cek(f"41-win-{ad}", 2.5)
+    m.tus("esc")
+    m.ssh("systemctl --user stop t-kis")
+
+
+def yenile(m):
+    m.tikla(300, 450, "right")
+    m.cek("42-masaustu-sagtik", 2)
+    m.tus("esc")
+    m.ssh("systemd-run --user --collect --unit=t-yen dolphin /var/home/deneme/Belgeler")
+    m.cek("42-dolphin", 7)
+    m.tikla(1000, 620, "right")
+    m.cek("42-dolphin-sagtik", 2)
+    m.tus("esc")
+    m.ssh("bash -x /usr/libexec/arristo-yenile; busctl --user list | grep -i dolphin", cikti="yenile.txt")
+    m.ssh("systemctl --user stop t-yen")
+
+
+def tarayici_ve_ag(m):
+    m.ssh("rpm -q firefox firefox-langpacks; ls /usr/lib64/firefox/langpacks | grep -i tr; xdg-mime query default x-scheme-handler/http; "
+          "resolvectl status; kreadconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle; kreadconfig6 --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction; resolvectl query flathub.org; systemctl --failed", 60, "firefox-dns.txt")
+    m.ac("firefox", "43-firefox", 20)
+
+
+def onyukleyici(m):
+    """Menü görünmemeli. Yarım kalan açılıştan sonra ve Esc'ye basınca görünmeli."""
+    durum = "sudo grub2-editenv /boot/grub2/grubenv list; findmnt -no FSTYPE -T /boot/grub2; systemctl status arristo-acilis-tamam --no-pager; systemd-analyze"
+
+    def yeniden(ad, once="true", esc=False):
+        m.ssh(f"{once}; sync; sudo systemctl reboot")
+        for i in range(44):
+            if esc and 4 < i < 30:
+                m.tus("esc")
+            m.cek(f"{ad}-{i:02d}", .7)
+        m.masaustu_bekle(ad + "-son")
+        m.ssh(durum, cikti=f"{ad}.txt")
+
+    m.ssh(durum, cikti="50-once.txt")
+    yeniden("51-gizli")
+    yeniden("52-yarim", "sudo systemctl stop arristo-acilis-tamam; sudo grub2-editenv /boot/grub2/grubenv set arristo_tamam=0")
+    yeniden("53-esc", "sleep 12", esc=True)
+
+
 def gez(m):
     m.cek("01-ilk-acilis", 6)
     m.cek("02-yerlesince", 40)
@@ -94,4 +157,9 @@ def gez(m):
     for mod in ("eco", "sneak", "oyun", "standart"):
         m.ssh(f"arristo-mod {mod}", cikti=f"mod-{mod}.txt")
         m.cek(f"20-mod-{mod}", 5)
+    m.ssh("pkill -f [b]azzite-steam; pkill -x steam; pkill zenity")
+    kisayollar(m)
+    yenile(m)
+    tarayici_ve_ag(m)
+    onyukleyici(m)
     giris_ekrani(m)

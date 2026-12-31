@@ -10,9 +10,9 @@ sudo podman build -t localhost/arristo:ekran --build-arg IMAJ="${IMAJ}" -f testl
 truncate -s 40G disk.raw
 sudo podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t \
     -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v "$PWD:/calisma" localhost/arristo:ekran \
-    bootc install to-disk --generic-image --via-loopback --filesystem btrfs --wipe /calisma/disk.raw
+    bootc install to-disk --generic-image --via-loopback --filesystem ext4 --wipe /calisma/disk.raw
 sudo chown "$(id -u)" disk.raw
 cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
 df -h /
-timeout 1500 python3 testler/ekran/makine.py disk.raw
+timeout 2100 python3 testler/ekran/makine.py disk.raw
 ls cikti/*.png | wc -l

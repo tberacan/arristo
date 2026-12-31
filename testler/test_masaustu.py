@@ -209,7 +209,7 @@ class Gorunum(unittest.TestCase):
         ortam = {
             "PATH": f"{self.ev}/bin:/usr/bin:/bin", "HOME": str(self.ev), "KAYIT": str(self.kayit),
             "XDG_CURRENT_DESKTOP": "KDE", "XDG_RUNTIME_DIR": str(self.ev), "ARRISTO_SISTEM": str(self.sistem),
-            "ARRISTO_FLATPAK": str(self.flatpak), "TARAYICI": "", **ek,
+            "ARRISTO_FLATPAK": str(self.flatpak), "ARRISTO_UYG": str(self.ev / "yok"), "ARRISTO_KISAYOL": str(self.ev / "yok"), "TARAYICI": "", **ek,
         }
         subprocess.run(["bash", str(GORUNUM)], env=ortam, check=True, capture_output=True, timeout=60)
         return self.kayit.read_text().split("\n")[:-1]

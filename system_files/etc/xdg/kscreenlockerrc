@@ -1,0 +1,4 @@
+# Boşta durunca kendiliğinden kilitlenmez. Win+L ile ve uykudan dönünce yine kilitlenir.
+[Daemon]
+Autolock=false
+LockOnResume=true

@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Sistem dosyalarının tarihi her sürümde aynıdır, Plasma bu yüzden güncellenen arayüzü fark
+# etmeyip eski kopyasını açabilir. Sürüm değişince o kopya silinir, Plasma yenisini kendi yapar.
+set -u
+ONBELLEK="${XDG_CACHE_HOME:-$HOME/.cache}"
+surum="$(grep -o 'ostree=[^ ]*' "${ARRISTO_CMDLINE:-/proc/cmdline}")" || exit 0
+[[ "$(cat "$ONBELLEK/arristo-surum" 2>/dev/null)" != "$surum" ]] || exit 0
+rm -rf "$ONBELLEK/plasmashell/qmlcache"
+mkdir -p "$ONBELLEK" && echo "$surum" > "$ONBELLEK/arristo-surum"
+exit 0

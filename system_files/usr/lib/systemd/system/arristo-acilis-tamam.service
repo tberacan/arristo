@@ -1,0 +1,15 @@
+[Unit]
+Description=Arristo başarılı açılış işareti
+ConditionPathExists=/run/ostree-booted
+RequiresMountsFor=/boot
+After=display-manager.service arristo-onyukleyici.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/arristo-onyukleyici tamam
+PrivateMounts=yes
+TimeoutStartSec=60
+
+[Install]
+WantedBy=graphical.target
