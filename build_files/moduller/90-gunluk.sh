@@ -83,8 +83,31 @@ command -v grub2-editenv
 ### Firefox
 # Flathub yerine Fedora paketi: internetsiz ilk açılışta da hazır olur, sistemle birlikte güncellenir.
 # Dosya adı Flathub'dakiyle aynıdır, onu kurmuş olan kullanıcıda iki simge çıkmaz.
-# openh264 Bazzite'ta zaten var. Varsa Firefox eşini de ister, o Cisco'nun deposundan gelir.
-dnf5 install -y --enable-repo=fedora-cisco-openh264 firefox firefox-langpacks || echo "UYARI: Firefox kurulamadı, ilk açılışta mağazadan inecek"
+# Paket "openh264 varsa mozilla-openh264 de olsun" diyor. Bazzite'ın openh264'ü başka depodan geldiği için
+# eşi kurulamıyor. Firefox videoyu sistemdeki ffmpeg ile de çözer, yalnız bu eksik göz ardı edilir.
+firefox_kur() {
+    local d=/tmp/firefox eksik
+    mkdir -p "$d"
+    dnf5 download --destdir "$d" --arch x86_64 firefox firefox-langpacks || return 1
+    for _ in 1 2; do
+        # "error: Failed dependencies:" altındaki satırlar: "<istenen> is needed by <paket>"
+        eksik="$(rpm -i --test "$d"/*.rpm 2>&1 | sed -n 's/^[[:space:]]*\(.*\) is needed by .*/\1/p' | grep -v openh264 || true)"
+        [[ -n "${eksik}" ]] || break
+        echo "Firefox için eksikler: ${eksik}"
+        mapfile -t liste <<< "${eksik}"
+        dnf5 install -y "${liste[@]}" || return 1
+    done
+    [[ -z "${eksik}" ]] || return 1
+    rpm -i --nodeps "$d"/*.rpm || return 1
+    # Gerçekten açılabiliyor mu?
+    if ldd /usr/lib64/firefox/libxul.so 2>&1 | grep -E 'not found'; then
+        rpm -e --nodeps firefox firefox-langpacks
+        return 1
+    fi
+    HOME=/tmp /usr/lib64/firefox/firefox --version
+}
+firefox_kur || echo "::warning::UYARI: Firefox kurulamadı, ilk açılışta mağazadan inecek"
+rm -rf /tmp/firefox
 if rpm -q firefox; then
     test -f /usr/share/applications/org.mozilla.firefox.desktop
     ls /usr/lib64/firefox/langpacks | grep -i 'langpack-tr@' || echo "UYARI: Firefox'un Türkçesi yok"
