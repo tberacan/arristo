@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Mağazayı açar. İlk açılışta önce arka plan hizmeti başlatılır: pencere, Türkçe vitrin
+# okunduktan sonra kurulursa doğrudan onunla açılıyor.
+set -u
+AD=io.github.kolunmi.Bazaar
+if ! busctl --user status "$AD" >/dev/null 2>&1; then
+    systemctl --user start "$AD.service" 2>/dev/null && sleep "${ARRISTO_BEKLE:-2}"
+fi
+program="$(command -v bazaar-daemon || command -v bazaar)" || exit 1
+exec "$program" "$@"

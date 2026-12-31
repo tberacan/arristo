@@ -255,6 +255,7 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 - [ ] İndirilen dosyanın nasıl kurulacağı anlaşılmıyor (Bera, 1 Ocak): hoş geldin ekranında kısa anlatım, İndirilenler'de "Kur" düğmesi
 - [~] Varsayılan DNS Cloudflare (Bera, 31 Aralık). Ayar yazıldı, denenecek: normal ağ, yerel yazıcı/modem adı, otel tipi giriş sayfalı Wi-Fi, VPN. Ayarlardan kapatılabilmeli
 - [~] Klavye kısayollarının tamamı Windows'la aynı olsun (Bera, 1 Ocak). Tek tek denenecek liste: Ctrl+C/X/V/Z/A (terminal dahil), Win, Win+E, Win+D, Win+L, Win+I, Win+R, Win+V, Win+., Win+Shift+S, Win+ok tuşları, Win+Tab, Alt+Tab, Alt+F4, Ctrl+Shift+Esc, Ctrl+Alt+Del, PrtSc, F2, F5, Delete, Shift+Delete
+- [~] Dock'ta programa sağ tık > Zorla kapat (Bera, 1 Ocak: Steam dondu, kapanmadı). Steam gibi çok süreçli programı bütünüyle kapatır
 - [ ] Dock'un sağ tık menüsüne "Dock'u gizle / sabit tut" seçeneği: Bera gerçek PC'de Görünürlük ayarını bulamadı
 - [ ] Claude'u kolay kurma yolu: resmî Linux uygulaması beta ve yalnız Debian/Ubuntu için, Fedora tabanı desteklenmiyor. Tarayıcı uygulaması olarak ekleme değerlendirilecek
 - [ ] USB'nin ilk menüsü: siyah yazı ekranı yerine logolu, sade, grafik menü (Kur / Onar)

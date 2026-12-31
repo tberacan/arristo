@@ -23,6 +23,12 @@ Item {
     function kaldir(adres) {
         calistirici.connectSource(Hesap.kaldirKomutu(adres));
     }
+    function zorlaKapat(adres, pidler) {
+        const komut = Hesap.zorlaKapatKomutu(adres, pidler);
+        if (komut !== "") {
+            calistirici.connectSource(komut);
+        }
+    }
     function at(adresler) {
         const komut = Hesap.copeAt(adresler);
         if (komut !== "") {

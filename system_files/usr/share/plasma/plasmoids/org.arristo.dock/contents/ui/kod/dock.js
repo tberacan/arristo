@@ -171,7 +171,7 @@ function kisalt(yazi, uzunluk) {
 }
 
 // Sağ tık menüsü. {yazi, simge, isaretli, is} ya da {ayrac: true} listesi döner.
-function gorevMenusu(m, R, sira, kaldir) {
+function gorevMenusu(m, R, sira, kaldir, zorlaKapat) {
     const ust = m.makeModelIndex(sira);
     const liste = pencereler(m, R, sira);
     const menu = [];
@@ -202,9 +202,14 @@ function gorevMenusu(m, R, sira, kaldir) {
             menu.push({ yazi: "Programı kaldır…", simge: "edit-delete", is: () => kaldir(adres) });
         }
     }
-    if (liste.length > 0 && m.data(ust, R.IsClosable)) {
+    // Donan pencere "kapatılamaz" görünebilir, zorla kapatma o yüzden IsClosable'a bakmaz
+    if (liste.length > 0) {
         menu.push({ ayrac: true });
         menu.push({ yazi: liste.length > 1 ? "Hepsini kapat" : "Kapat", simge: "window-close-symbolic", is: () => m.requestClose(ust) });
+        const pidler = liste.map(p => m.data(p, R.AppPid)).filter(p => p > 1);
+        if (zorlaKapat && pidler.length > 0) {
+            menu.push({ yazi: "Zorla kapat", simge: "process-stop", is: () => zorlaKapat(adres, pidler) });
+        }
     }
     return menu;
 }
@@ -226,6 +231,11 @@ function kabukTirnagi(s) {
 function kaldirKomutu(adres) {
     const a = String(adres).split("?")[0];
     return programMi(a) ? "/usr/bin/arristo-kaldir " + kabukTirnagi(a) : "";
+}
+
+function zorlaKapatKomutu(adres, pidler) {
+    const a = String(adres || "").split("?")[0], p = pidler.filter(x => Number.isInteger(x) && x > 1);
+    return p.length === 0 ? "" : "/usr/libexec/arristo-zorla-kapat " + kabukTirnagi(programMi(a) ? a : "") + " " + p.join(" ");
 }
 
 function copeAt(adresler) {

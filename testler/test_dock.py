@@ -7,6 +7,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -114,6 +115,40 @@ class Hesaplar(unittest.TestCase):
         self.assertEqual(menu("{2: true, 8: true, 9: 'applications:a.desktop', 10: true, ad: 'A & B'}", sabit="false"),
                          ["A && B", "-", "Yeni pencere", "Dock'ta tut", "-", "Kapat"])
         self.assertEqual(menu("{1: true, 10: true}", "[{ad: 'x'.repeat(80)}, {ad: ''}]")[1:], ["Adsız pencere", "-", "-", "Hepsini kapat"])
+
+    def test_zorla_kapat(self):
+        def menu(p, cocuk="[]"):
+            return self.kos(self.MODEL + f"R.AppPid = 11; const o = gorevMenusu(model({p}, {cocuk}, false), R, 0, null, (a, p) => is.push([a, p]))"
+                            ".find(o => o.yazi === 'Zorla kapat'); if (o) o.is(); return is")
+        self.assertEqual(menu("{2: true, 9: 'applications:steam.desktop', 11: 42}"), [["applications:steam.desktop", [42]]])
+        self.assertEqual(menu("{1: true, 9: 'applications:a.desktop'}", "[{11: 5}, {11: 0}, {11: 6}]"), [["applications:a.desktop", [5, 6]]])
+        self.assertEqual(menu("{7: true, 9: 'applications:a.desktop'}"), [])
+        self.assertEqual(shlex.split(self.kos("""return zorlaKapatKomutu("applications:a'; touch kotu; '.desktop", [7, "8; ls", 1])"""))[1:],
+                         ["applications:a'; touch kotu; '.desktop", "7"])
+
+    def test_zorla_kapat_betigi(self):
+        def calis(ad, cgroup):
+            with tempfile.TemporaryDirectory() as t:
+                t = Path(t)
+                kurban = subprocess.Popen(["sleep", "60"])
+                (t / str(kurban.pid)).mkdir()
+                (t / str(kurban.pid) / "cgroup").write_text(f"0::/user.slice/app.slice/{cgroup}\n")
+                (t / "systemctl").write_text(f"#!/bin/sh\necho \"$*\" > {t}/kayit\n")
+                (t / "systemctl").chmod(0o755)
+                subprocess.run(["bash", str(KOK / "system_files/usr/libexec/arristo-zorla-kapat"), ad, str(kurban.pid), "1", "x"],
+                               env={"PATH": f"{t}:/usr/bin:/bin", "ARRISTO_PROC": str(t)}, check=True)
+                time.sleep(.1)
+                oldu = kurban.poll() is not None
+                kurban.kill()
+                kurban.wait()
+                return (t / "kayit").read_text().split()[-1] if (t / "kayit").exists() else "surec" if oldu else "yok"
+        self.assertEqual(calis("applications:steam.desktop", "app-steam@autostart.service"), "app-steam@autostart.service")
+        self.assertEqual(calis("applications:org.x.Y.desktop", "app-flatpak-org.x.Y-12.scope"), "app-flatpak-org.x.Y-12.scope")
+        self.assertEqual(calis("applications:google-chrome.desktop", r"app-google\x2dchrome@a1.service"), r"app-google\x2dchrome@a1.service")
+        # Terminalden açılan program terminali öldürmesin
+        self.assertEqual(calis("applications:steam.desktop", "app-org.kde.konsole-9.scope"), "surec")
+        self.assertEqual(calis("", "app-org.kde.konsole-9.scope"), "surec")
+        self.assertEqual(calis("applications:kate.desktop", "app-kateplus-9.scope"), "surec")
 
     def test_kaldir_komutu(self):
         self.assertEqual(self.kos('return kaldirKomutu("applications:a.desktop")'), "/usr/bin/arristo-kaldir 'applications:a.desktop'")

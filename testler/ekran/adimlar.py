@@ -110,6 +110,37 @@ def onyukleyici(m):
     yeniden("53-f4", "sleep 12", f4=True)
 
 
+def kisa(m):
+    """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
+    m.cek("01-ilk-acilis", 45)
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity; systemctl --user cat io.github.kolunmi.Bazaar.service; "
+          "grep Exec /usr/share/applications/io.github.kolunmi.Bazaar.desktop; tail -5 /usr/share/ublue-os/bazaar/main.yaml; "
+          "grep -l content.yaml /usr/bin/bazaar* /usr/libexec/bazaar*", cikti="magaza.txt")
+    m.ssh("gtk-launch io.github.kolunmi.Bazaar || kioclient exec /usr/share/applications/io.github.kolunmi.Bazaar.desktop")
+    m.cek("18-magaza-0", 6)
+    m.cek("18-magaza-1", 25)
+    m.git(800, 500)
+    m.tikla(800, 520, "right")
+    for i in range(2, 6):
+        for _ in range(4):
+            m.qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "wheel-down"}}])
+            m.qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "wheel-down"}}])
+            time.sleep(.1)
+        m.cek(f"18-magaza-{i}", 2)
+    m.ssh("flatpak kill io.github.kolunmi.Bazaar; pkill -f [b]azaar")
+    tarayici_ve_ag(m)
+    # Zorla kapat: Not Defteri'ni dock'tan
+    m.ssh("gtk-launch org.kde.kwrite || kioclient exec /usr/share/applications/org.kde.kwrite.desktop")
+    m.cek("45-dock", 6)
+    for x in (820, 850, 880):
+        m.tikla(x, 865, "right")
+        m.cek(f"45-dock-sagtik-{x}", 1.5)
+        m.tus("esc")
+        time.sleep(.6)
+    m.ssh("systemctl --user list-units 'app-*' --no-pager; p=$(pgrep -x kwrite); cat /proc/$p/cgroup; "
+          "/usr/libexec/arristo-zorla-kapat applications:org.kde.kwrite.desktop $p; sleep 1; pgrep -x kwrite || echo KAPANDI", cikti="zorla.txt")
+
+
 def gez(m):
     m.cek("01-ilk-acilis", 6)
     m.cek("02-yerlesince", 40)

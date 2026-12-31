@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Dock > sağ tık > Zorla kapat:  arristo-zorla-kapat <applications:ad.desktop ya da boş> <pid...>
+# Steam gibi programların penceresi yan süreçtedir, yalnız o öldürülürse program yaşamaya devam eder.
+# Plasma her programı kendi birimiyle başlatır: birim gerçekten bu programınsa bütünü kapatılır.
+# Değilse (örneğin terminalden açılmışsa) yalnız pencerenin süreci kapatılır, terminal ölmez.
+set -u
+ad="${1#applications:}"
+ad="${ad##*/}"
+ad="${ad%.desktop}"
+shift
+PROC="${ARRISTO_PROC:-/proc}"
+for pid in "$@"; do
+    [[ "$pid" =~ ^[0-9]+$ ]] && (( pid > 1 )) || continue
+    # Yalnız bu kullanıcının süreçleri
+    [[ -O "$PROC/$pid" ]] || continue
+    birim="$(sed -n 's/^0:://p' "$PROC/$pid/cgroup" 2>/dev/null)"
+    birim="${birim##*/}"
+    # app-steam@ab.service, app-org.kde.kwrite-123.scope, app-flatpak-org.x.Y-123.scope -> steam, org.kde.kwrite, org.x.Y
+    b="$(sed -E 's/\.(scope|service)$//; s/@.*$//; s/-[0-9]+$//; s/^app-(flatpak-)?//; s/\\x2d/-/g' <<< "$birim")"
+    if [[ -n "$ad" && "$birim" == app-* && "$b" == "$ad" ]]; then
+        systemctl --user kill --signal=KILL -- "$birim" && continue
+    fi
+    kill -KILL "$pid" 2>/dev/null
+done
+exit 0

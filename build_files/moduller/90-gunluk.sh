@@ -3,7 +3,7 @@
 set -euxo pipefail
 KOK="${KOK:-}"
 
-chmod 0755 "${KOK}"/usr/libexec/arristo-{yenile,onbellek,kisayollar,onyukleyici} \
+chmod 0755 "${KOK}"/usr/libexec/arristo-{yenile,onbellek,kisayollar,onyukleyici,zorla-kapat,magaza} \
     "${KOK}/usr/share/kio/servicemenus/arristo-yenile.desktop"
 
 ### Program açan kısayollar
@@ -64,7 +64,7 @@ if [[ -f "${MAGAZA}/main.yaml" && -f "${MAGAZA}/content.yaml" ]]; then
     printf '\nstart-on-curated: true\n' >> "${MAGAZA}/main.yaml"
     # Bazzite bu dosyayı paketin başlatma komutundan da verebiliyor. İki kez eklenirse her bölüm iki kez çıkar.
     if grep -rs 'content.yaml' "${KOK}"/usr/lib/systemd/user "${KOK}"/usr/share/{applications,dbus-1} "${KOK}"/etc/bazaar \
-        "${KOK}/usr/bin/bazaar" "${MAGAZA}/main.yaml"; then
+        "${KOK}"/usr/bin/bazaar* "${KOK}"/usr/libexec/bazaar* "${MAGAZA}/main.yaml"; then
         echo "Vitrin zaten okunuyor"
     else
         printf 'curated-config-paths:\n  - /usr/share/ublue-os/bazaar/content.yaml\n' >> "${MAGAZA}/main.yaml"
@@ -72,6 +72,13 @@ if [[ -f "${MAGAZA}/main.yaml" && -f "${MAGAZA}/content.yaml" ]]; then
     fi
 else
     echo "UYARI: mağaza ayarı bulunamadı, vitrin konmadı"
+fi
+# Mağaza soğuk açılınca pencereyi vitrini okumadan kuruyor ve yine "Keşfet"te kalıyor.
+# Betiğimiz önce hizmetini, sonra pencereyi açar.
+UYG_MAGAZA="${KOK}/usr/share/applications/io.github.kolunmi.Bazaar.desktop"
+if [[ -f "${UYG_MAGAZA}" ]]; then
+    sed -Ei 's#^Exec=(/usr/bin/)?bazaar(-daemon)?( |$)#Exec=/usr/libexec/arristo-magaza\3#' "${UYG_MAGAZA}"
+    grep '^Exec=' "${UYG_MAGAZA}"
 fi
 
 ### Buradan aşağısı yalnız gerçek derlemede
@@ -100,7 +107,7 @@ firefox_kur() {
     [[ -z "${eksik}" ]] || return 1
     rpm -i --nodeps "$d"/*.rpm || return 1
     # Gerçekten açılabiliyor mu?
-    if ldd /usr/lib64/firefox/libxul.so 2>&1 | grep -E 'not found'; then
+    if LD_LIBRARY_PATH=/usr/lib64/firefox ldd /usr/lib64/firefox/libxul.so 2>&1 | grep -E 'not found'; then
         rpm -e --nodeps firefox firefox-langpacks
         return 1
     fi
