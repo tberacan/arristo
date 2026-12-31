@@ -263,6 +263,18 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 - [ ] Kurulum süresini kısalt (sanal makinede 6-7 dakika, Bera'da 14 dakikayı geçti). Sanal makine kaydından nerede vakit geçtiği ölçülür
 - [ ] Kurulum bitince "USB'yi çek, F11'den Arristo'yu seç" bilgisi göster. İlk kurulumda BIOS diski göstermeyince Bera yeniden kurmak zorunda kaldı
 
+### Ses Geçişi (Bera'nın kendi Windows uygulaması SesGeçiş 2.1'den, 2027-01-01)
+
+Kablosuz kulaklık açılınca ses ve mikrofon ona, kapanınca ekran hoparlörüne geçer. NVIDIA Broadcast'ten hiçbir şey taşınmaz.
+
+- Bera'nın kararı: uygulama değil, işletim sisteminin parçası olacak. Hoş geldin ekranından ve Ayarlar'dan açılıp kapanır. Menüde simgesi olmaz. Varsayılan kapalı gelir.
+- [x] Çekirdek (`arristo_sesgecis.py`) ve Windows testlerinin Broadcast'siz olanları
+- [~] Ölçüm penceresi (`arristo-kulaklik-olcum`): kulaklık kapalıyken mikrofon Linux'ta da tam sıfır mı? Bera kendi kulaklığıyla deneyecek. **Sonuç gelmeden devamı yazılmaz.** Özellik bitince bu pencere kaldırılır
+- [ ] Ses sistemine bağlama (PipeWire olayları, komut çalıştırarak yoklama yok)
+- [ ] Soru penceresi (60 sn, Sessizdeyim / Kapattım), kısayollar, uyarı sesleri, geçiş göstergesi
+- [ ] Ayarlar'da sayfa, hoş geldin ekranında anahtar, üst çubukta durum
+- [ ] Hedef: 30 MB altı bellek, boşta %1 altı işlemci
+
 ### Sonrası için notlar
 
 - [ ] Programı Çöp Kutusu'na sürükleyerek kaldırma

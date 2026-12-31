@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Kulaklık Ölçümü
+Name[en]=Headset Test
+Comment=Kulaklığın açık mı kapalı mı olduğu anlaşılıyor mu, dener
+Comment[en]=Checks whether the headset power state can be detected
+Exec=/usr/bin/arristo-kulaklik-olcum
+Icon=audio-headset
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=kulaklık;mikrofon;ses;ölçüm;
+StartupNotify=true
+StartupWMClass=org.arristo.KulaklikOlcum
