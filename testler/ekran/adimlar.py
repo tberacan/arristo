@@ -159,6 +159,10 @@ def gez(m):
     m.git(800, 400)
     m.cek("18-magaza-0", 12)
     m.cek("18-magaza-1", 30)
+    m.sur(800, 600, 800, 600, 1)
+    for _ in range(3):
+        m.tus("pgdn")
+    m.cek("18-magaza-2", 4)
     m.ssh("flatpak kill io.github.kolunmi.Bazaar")
     for mod in ("eco", "sneak", "oyun", "standart"):
         m.ssh(f"arristo-mod {mod}", cikti=f"mod-{mod}.txt")

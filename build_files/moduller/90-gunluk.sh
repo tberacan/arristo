@@ -54,6 +54,26 @@ if [[ -f "${KATMAN}" ]]; then
 fi
 grep -q 'sharedActions: \["refresh"' "${KATMAN}" || echo "UYARI: masaüstüne Yenile eklenemedi, Plasma menüyü değiştirmiş"
 
+### Mağaza kendi Türkçe vitrinimizle açılsın
+# "Keşfet" sayfası Flathub'un haftalık listesidir: çoğu İngilizce ve tanınmayan program
+MAGAZA="${KOK}/usr/share/ublue-os/bazaar"
+if [[ -f "${MAGAZA}/main.yaml" && -f "${MAGAZA}/content.yaml" ]]; then
+    cp "${KOK}/usr/share/arristo/magaza/vitrin.yaml" "${MAGAZA}/content.yaml"
+    sed -i '/^start-on-curated:/d' "${MAGAZA}/main.yaml"
+    # Son satırı yeni satırla bitmeyen dosyaya da düzgün eklensin
+    printf '\nstart-on-curated: true\n' >> "${MAGAZA}/main.yaml"
+    # Bazzite bu dosyayı paketin başlatma komutundan da verebiliyor. İki kez eklenirse her bölüm iki kez çıkar.
+    if grep -rs 'content.yaml' "${KOK}"/usr/lib/systemd/user "${KOK}"/usr/share/{applications,dbus-1} "${KOK}"/etc/bazaar \
+        "${KOK}/usr/bin/bazaar" "${MAGAZA}/main.yaml"; then
+        echo "Vitrin zaten okunuyor"
+    else
+        printf 'curated-config-paths:\n  - /usr/share/ublue-os/bazaar/content.yaml\n' >> "${MAGAZA}/main.yaml"
+        echo "Vitrin main.yaml içine eklendi"
+    fi
+else
+    echo "UYARI: mağaza ayarı bulunamadı, vitrin konmadı"
+fi
+
 ### Buradan aşağısı yalnız gerçek derlemede
 [[ -z "${KOK}" ]] || exit 0
 
