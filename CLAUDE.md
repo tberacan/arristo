@@ -245,6 +245,8 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 - [ ] Gerçek PC'de Secure Boot kapatıldıktan sonra menüden önce bir hata daha göründü, metni alınacak
 - [ ] Sağ tıkta "Yenile" (Bera, 31 Aralık): masaüstünde ve dosya penceresinde, Windows'taki gibi menünün üst sıralarında
 - [ ] Firefox ilk masaüstünde hazır olsun (Bera, 31 Aralık: "mutlaka kurulu gelsin"): internetsiz açılışta da çalışmalı. ISO'ya koyma ve indirilirken dock'ta "kuruluyor" gösterme değerlendirilecek
+- [x] Gerçek PC'de NVIDIA sürümü açıldı (31 Aralık): Sistem Hakkında RTX 3060'ı görüyor, Türkçe, Wayland. Oyun henüz denenmedi
+- [ ] Dock'ta simgesiz bir pencere genel "X" simgesiyle görünüyor: hangi program olduğu bulunup simge verilecek
 - [ ] USB'nin ilk menüsü: siyah yazı ekranı yerine logolu, sade, grafik menü (Kur / Onar)
 - [ ] Beyaz kurulum ekranı yerine kendi kurulum ekranımız: Disk > Hesap > Onay > İlerleme. Mümkün olmazsa mevcut ekran koyu temaya alınır
 - [ ] Sol taraftaki boş siyah şerit: logo görünmüyor, düzelt
