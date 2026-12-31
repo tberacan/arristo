@@ -139,19 +139,12 @@ def firefox_dili(m):
     kapat = "pkill -f [l]ib64/firefox; sleep 2"
     m.ssh(kapat)
 
-    def ac(ad, once="", ortam=""):
-        m.ssh(once + f" systemd-run --user --collect --unit=ff-{ad} {ortam} firefox")
+    temiz = "rm -rf ~/.config/mozilla ~/.mozilla ~/.cache/mozilla;"
+    for ad, once, ne in (("ilk", temiz, ""), ("ayar", "", "about:preferences"), ("ingilizce", temiz, "about:preferences")):
+        dil = "--setenv=LANG=en_US.UTF-8" if ad == "ingilizce" else ""
+        m.ssh(once + f" systemd-run --user --collect --unit=ff-{ad} {dil} firefox {ne}")
         m.cek(f"46-ff-{ad}", 14)
         m.ssh(kapat)
-        m.ssh("grep -h 'locale\\|langpack' ~/.config/mozilla/firefox/*/prefs.js ~/.mozilla/firefox/*/prefs.js; "
-              "python3 -c \"import json,glob; [print(a['id'],a['active'],a['location'],a.get('userDisabled')) for f in glob.glob('/home/deneme/.config/mozilla/firefox/*/extensions.json') "
-              "for a in json.load(open(f))['addons'] if a['type']=='locale' and 'tr@' in a['id'] or a['type']=='locale' and a['active']]\"", cikti=f"ff-{ad}.txt")
-    temiz = "rm -rf ~/.config/mozilla ~/.mozilla ~/.cache/mozilla;"
-    ac("ikinci")
-    ac("temiz", temiz)
-    ac("lang", temiz, "--setenv=LANG=tr_TR.UTF-8 --setenv=LC_ALL=tr_TR.UTF-8 --setenv=LANGUAGE=tr")
-    ac("politika", temiz + """ sudo sed -i 's/"RequestedLocales": ""/"RequestedLocales": ["tr"]/' /etc/firefox/policies/policies.json;""")
-    ac("politika-ikinci")
 
 
 def gez(m):

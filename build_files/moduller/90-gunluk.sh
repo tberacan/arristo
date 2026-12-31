@@ -117,5 +117,17 @@ firefox_kur || echo "::warning::UYARI: Firefox kurulamadı, ilk açılışta ma�
 rm -rf /tmp/firefox
 if rpm -q firefox; then
     test -f /usr/share/applications/org.mozilla.firefox.desktop
-    ls /usr/lib64/firefox/langpacks | grep -i 'langpack-tr@' || echo "UYARI: Firefox'un Türkçesi yok"
+    # Fedora'nın betiği dil paketini ~/.mozilla altına bağlıyor, yeni Firefox ise ~/.config/mozilla
+    # kullanıyor ve İngilizce açılıyor. Flathub sürümü gibi hazır eklenti klasörüne konur:
+    # ilk açılışta yüklenir, yalnız sistemin dili Türkçeyse kullanılır.
+    DIL=/usr/lib64/firefox/langpacks/langpack-tr@firefox.mozilla.org.xpi
+    if [[ -f "${DIL}" ]]; then
+        install -Dm0644 "$(readlink -f "${DIL}")" "/usr/lib64/firefox/distribution/extensions/${DIL##*/}"
+    else
+        echo "::warning::UYARI: Firefox'un Türkçesi yok"
+    fi
+    # Fedora'nın İngilizce açılış sayfası ve sabit kısayolu
+    AYAR=/usr/lib64/firefox/browser/defaults/preferences/firefox-redhat-default-prefs.js
+    sed -i '/browser\.startup\.homepage"/d; /browser\.newtabpage\.pinned"/d' "${AYAR}"
+    ! grep -n fedoraproject "${AYAR}" || echo "UYARI: Firefox'ta Fedora sayfası kaldı"
 fi
