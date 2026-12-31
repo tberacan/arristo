@@ -129,16 +129,29 @@ def kisa(m):
         m.cek(f"18-magaza-{i}", 2)
     m.ssh("flatpak kill io.github.kolunmi.Bazaar; pkill -f [b]azaar")
     tarayici_ve_ag(m)
-    # Zorla kapat: Not Defteri'ni dock'tan
-    m.ssh("gtk-launch org.kde.kwrite || kioclient exec /usr/share/applications/org.kde.kwrite.desktop")
-    m.cek("45-dock", 6)
-    for x in (820, 850, 880):
-        m.tikla(x, 865, "right")
-        m.cek(f"45-dock-sagtik-{x}", 1.5)
-        m.tus("esc")
-        time.sleep(.6)
-    m.ssh("systemctl --user list-units 'app-*' --no-pager; p=$(pgrep -x kwrite); cat /proc/$p/cgroup; "
-          "/usr/libexec/arristo-zorla-kapat applications:org.kde.kwrite.desktop $p; sleep 1; pgrep -x kwrite || echo KAPANDI", cikti="zorla.txt")
+    firefox_dili(m)
+
+
+def firefox_dili(m):
+    m.ssh("systemctl --user show-environment | grep -i lang; cat /etc/locale.conf; locale -a | grep -i tr; cat ~/.config/plasma-localerc; "
+          "head -60 /usr/lib64/firefox/browser/defaults/preferences/*.js /usr/lib64/firefox/defaults/pref*/*.js; "
+          "ls /usr/lib64/firefox /usr/lib64/firefox/distribution; cat /usr/lib64/firefox/distribution/*.ini; cat /usr/bin/firefox | grep -in 'lang\\|locale'", cikti="ff-dil.txt")
+    kapat = "pkill -f [l]ib64/firefox; sleep 2"
+    m.ssh(kapat)
+
+    def ac(ad, once="", ortam=""):
+        m.ssh(once + f" systemd-run --user --collect --unit=ff-{ad} {ortam} firefox")
+        m.cek(f"46-ff-{ad}", 14)
+        m.ssh(kapat)
+        m.ssh("grep -h 'locale\\|langpack' ~/.config/mozilla/firefox/*/prefs.js ~/.mozilla/firefox/*/prefs.js; "
+              "python3 -c \"import json,glob; [print(a['id'],a['active'],a['location'],a.get('userDisabled')) for f in glob.glob('/home/deneme/.config/mozilla/firefox/*/extensions.json') "
+              "for a in json.load(open(f))['addons'] if a['type']=='locale' and 'tr@' in a['id'] or a['type']=='locale' and a['active']]\"", cikti=f"ff-{ad}.txt")
+    temiz = "rm -rf ~/.config/mozilla ~/.mozilla ~/.cache/mozilla;"
+    ac("ikinci")
+    ac("temiz", temiz)
+    ac("lang", temiz, "--setenv=LANG=tr_TR.UTF-8 --setenv=LC_ALL=tr_TR.UTF-8 --setenv=LANGUAGE=tr")
+    ac("politika", temiz + """ sudo sed -i 's/"RequestedLocales": ""/"RequestedLocales": ["tr"]/' /etc/firefox/policies/policies.json;""")
+    ac("politika-ikinci")
 
 
 def gez(m):
