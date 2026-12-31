@@ -237,6 +237,18 @@ Kurulumdan sonraki ilk açılışta sistem bütün parçaları denetler, doğru 
 - [ ] Desteklenmeyen eski kartta (GTX 10 ve öncesi) açıkça söyle
 - [ ] Secure Boot açıksa ve sürücü yüklenemiyorsa Türkçe, resimli yol göster
 
+### Kurulum deneyimi (Bera'nın gerçek bilgisayardaki ilk kurulumundan, 2026-12-31)
+
+Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bekletiyor.
+
+- [ ] USB'nin ilk menüsü: siyah yazı ekranı yerine logolu, sade, grafik menü (Kur / Onar)
+- [ ] Beyaz kurulum ekranı yerine kendi kurulum ekranımız: Disk > Hesap > Onay > İlerleme. Mümkün olmazsa mevcut ekran koyu temaya alınır
+- [ ] Sol taraftaki boş siyah şerit: logo görünmüyor, düzelt
+- [ ] Disk seçimi: kurulum USB'si listede hiç çıkmasın, Windows bulunan disk açıkça uyarsın, tek diskten fazlası yanlışlıkla seçilemesin
+- [ ] İlerleme ekranı: gerçek yüzde, kalan süre, ne yapıldığı. Uzun süre aynı yerde duran çubuk olmasın
+- [ ] Kurulum süresini kısalt (sanal makinede 6-7 dakika, Bera'da 14 dakikayı geçti). Sanal makine kaydından nerede vakit geçtiği ölçülür
+- [ ] Kurulum bitince "USB'yi çek, F11'den Arristo'yu seç" bilgisi göster. İlk kurulumda BIOS diski göstermeyince Bera yeniden kurmak zorunda kaldı
+
 ### Sonrası için notlar
 
 - [ ] Programı Çöp Kutusu'na sürükleyerek kaldırma
