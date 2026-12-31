@@ -251,6 +251,8 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 - [ ] Dock'ta simgesiz bir pencere genel "X" simgesiyle görünüyor: hangi program olduğu bulunup simge verilecek
 - [~] Dock hep sabit dursun, kendiliğinden gizlenmesin (Bera, 31 Aralık). Kod hazır, sanal makinede denenecek
 - [ ] Steam indirirken Mağaza açılmadı (Bera, 31 Aralık): indirme bütün hattı kullanınca diğer programlar aç kalmasın. Mağaza da internet yavaşken beklemeden açılsın
+- [ ] Mağaza ön sayfası kapsamlı olsun (Bera, 1 Ocak: "çok dar"): Türkçe bölümler (Oyun, Sohbet, Müzik, Video, Ofis, Okul, Yapay zeka, Araçlar), her birinde en çok kullanılanlar. Yer: `/usr/share/ublue-os/bazaar/content.yaml`. Program kimlikleri Flathub'dan doğrulanmadan eklenmez
+- [ ] İndirilen dosyanın nasıl kurulacağı anlaşılmıyor (Bera, 1 Ocak): hoş geldin ekranında kısa anlatım, İndirilenler'de "Kur" düğmesi
 - [~] Varsayılan DNS Cloudflare (Bera, 31 Aralık). Ayar yazıldı, denenecek: normal ağ, yerel yazıcı/modem adı, otel tipi giriş sayfalı Wi-Fi, VPN. Ayarlardan kapatılabilmeli
 - [~] Klavye kısayollarının tamamı Windows'la aynı olsun (Bera, 1 Ocak). Tek tek denenecek liste: Ctrl+C/X/V/Z/A (terminal dahil), Win, Win+E, Win+D, Win+L, Win+I, Win+R, Win+V, Win+., Win+Shift+S, Win+ok tuşları, Win+Tab, Alt+Tab, Alt+F4, Ctrl+Shift+Esc, Ctrl+Alt+Del, PrtSc, F2, F5, Delete, Shift+Delete
 - [ ] Dock'un sağ tık menüsüne "Dock'u gizle / sabit tut" seçeneği: Bera gerçek PC'de Görünürlük ayarını bulamadı
