@@ -243,10 +243,10 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 
 - [~] Prize takılıyken ekran kendiliğinden kapanmasın, bilgisayar uyumasın, boşta kilitlenmesin (Bera, 1 Ocak). Pilde tasarruf sürer
 - [~] Proton bütün oyunlarda açık: Steam bunu artık kendisi açık getiriyor, bizim ayarımız gerekmiyor. Gerçek PC'de Hades ile doğrulandı
-- [~] Açılış menüsü görünmesin (Bera, 31 Aralık): anakart ekranından doğrudan Arristo logosuna geçilsin. Menü yalnız son açılış başarısızsa ya da açılırken Esc'ye basılırsa çıksın (4. kural: önceki sürüme dönüş). Önce sanal makinede denenecek: normal açılış, Esc, bozuk güncelleme
-- [ ] Gerçek PC'de Secure Boot kapatıldıktan sonra menüden önce bir hata daha göründü, metni alınacak
+- [~] Açılış menüsü görünmesin (Bera, 31 Aralık): anakart ekranından doğrudan Arristo logosuna geçilsin. Menü yalnız son açılış başarısızsa ya da açılırken F4'e basılırsa çıksın (4. kural: önceki sürüme dönüş). Önce sanal makinede denenecek: normal açılış, F4, bozuk güncelleme
+- [~] Logo ile giriş ekranı arasında bir an İngilizce hizmet yazıları geçiyordu (Bera'nın gördüğü "hata" büyük ihtimalle bu). Kapatıldı
 - [~] Sağ tıkta "Yenile" (Bera, 31 Aralık): masaüstünde ve dosya penceresinde, Windows'taki gibi menünün üst sıralarında
-- [~] Firefox ilk masaüstünde hazır olsun (Fedora paketi olarak sistemin içinde, bizim günlük derlememizle güncellenir) (Bera, 31 Aralık: "mutlaka kurulu gelsin"): internetsiz açılışta da çalışmalı. ISO'ya koyma ve indirilirken dock'ta "kuruluyor" gösterme değerlendirilecek
+- [~] Firefox ilk masaüstünde hazır olsun (Fedora paketi olarak sistemin içinde, bizim günlük derlememizle güncellenir. `mozilla-openh264` Cisco'nun deposundan gelir, dağıtımdan önce lisansına bakılacak) (Bera, 31 Aralık: "mutlaka kurulu gelsin"): internetsiz açılışta da çalışmalı. ISO'ya koyma ve indirilirken dock'ta "kuruluyor" gösterme değerlendirilecek
 - [x] Gerçek PC'de NVIDIA sürümü açıldı (31 Aralık): Sistem Hakkında RTX 3060'ı görüyor, Türkçe, Wayland. Hades (Windows oyunu, Proton) 1 Ocak'ta ek ayar yapmadan sorunsuz çalıştı
 - [ ] Dock'ta simgesiz bir pencere genel "X" simgesiyle görünüyor: hangi program olduğu bulunup simge verilecek
 - [~] Dock hep sabit dursun, kendiliğinden gizlenmesin (Bera, 31 Aralık). Kod hazır, sanal makinede denenecek

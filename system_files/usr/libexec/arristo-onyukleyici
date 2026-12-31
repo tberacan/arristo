@@ -83,7 +83,8 @@ tamam() {
     systemctl is-active --quiet display-manager.service || { uyar "giriş ekranı açık değil"; return 0; }
     [[ "$(systemctl show -P NRestarts display-manager.service)" == 0 ]] || { uyar "giriş ekranı çökmüş"; return 0; }
     # GRUB'un yazabildiği dosya sistemleri
-    case "$(findmnt -no FSTYPE -T "$BOOT/grub2")" in ext2|ext3|ext4|xfs|vfat) yaz=1 ;; esac
+    # /boot kendiliğinden bağlanıyorsa üstte bir de autofs satırı çıkar, gerçek olan sondaki
+    case "$(findmnt -no FSTYPE -T "$BOOT/grub2" | tail -n 1)" in ext2|ext3|ext4|xfs|vfat) yaz=1 ;; esac
     grub2-editenv "$ortam" set arristo_tamam=1 "arristo_yaz=$yaz" || uyar "açılış işareti yazılamadı"
 }
 

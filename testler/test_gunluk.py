@@ -43,7 +43,7 @@ esac''')
         (self.k / "boot/grub2").mkdir(parents=True)
         (self.k / "boot/grub2/grubenv").touch()
         self.komut("grub2-editenv", 'echo "$*" > "$KAYIT"')
-        self.komut("findmnt", 'echo "$TUR"')
+        self.komut("findmnt", 'echo autofs; echo "$TUR"')
         self.komut("systemctl", '[[ "$1" == show ]] && echo "$COKME"; exit "$KOD"')
         for tur, cokme, kod, beklenen in (("ext4", "0", "0", "arristo_yaz=1"), ("btrfs", "0", "0", "arristo_yaz=0"),
                                           ("ext4", "3", "0", None), ("ext4", "0", "3", None)):

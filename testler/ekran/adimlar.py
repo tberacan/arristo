@@ -50,7 +50,7 @@ def kisayollar(m):
     kapat = "pkill -x systemsettings; pkill -x krunner; pkill -f [p]lasma-systemmonitor; pkill -f [a]rristo-dosyalar; pkill -x spectacle; pkill -x plasma-emojier; true"
     for ad, tuslar in (("e", ("meta_l", "e")), ("i", ("meta_l", "i")), ("r", ("meta_l", "r")),
                        ("ctrl-shift-esc", ("ctrl", "shift", "esc")), ("v", ("meta_l", "v")),
-                       ("nokta", ("meta_l", "dot")), ("shift-s", ("meta_l", "shift", "s"))):
+                       ("nokta", ("meta_l", "slash")), ("shift-s", ("meta_l", "shift", "s"))):
         m.tus(*tuslar)
         m.cek(f"40-win-{ad}", 6)
         m.tus("esc")
@@ -67,6 +67,8 @@ def kisayollar(m):
 
 
 def yenile(m):
+    m.tus("meta_l", "d")
+    time.sleep(2)
     m.tikla(300, 450, "right")
     m.cek("42-masaustu-sagtik", 2)
     m.tus("esc")
@@ -83,25 +85,29 @@ def tarayici_ve_ag(m):
     m.ssh("rpm -q firefox firefox-langpacks; ls /usr/lib64/firefox/langpacks | grep -i tr; xdg-mime query default x-scheme-handler/http; "
           "resolvectl status; kreadconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle; kreadconfig6 --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction; resolvectl query flathub.org; systemctl --failed", 60, "firefox-dns.txt")
     m.ac("firefox", "43-firefox", 20)
+    m.ac("arristo-kulaklik-olcum", "44-olcum", 8)
+    m.ssh("pactl -f json list sources", cikti="mikrofonlar.txt")
 
 
 def onyukleyici(m):
-    """Menü görünmemeli. Yarım kalan açılıştan sonra ve Esc'ye basınca görünmeli."""
+    """Menü görünmemeli. Yarım kalan açılıştan sonra ve F4'e basınca görünmeli."""
     durum = "sudo grub2-editenv /boot/grub2/grubenv list; findmnt -no FSTYPE -T /boot/grub2; systemctl status arristo-acilis-tamam --no-pager; systemd-analyze"
 
-    def yeniden(ad, once="true", esc=False):
-        m.ssh(f"{once}; sync; sudo systemctl reboot")
+    def yeniden(ad, once="true", f4=False):
+        m.ssh(f"{once}; sync; sudo systemctl reboot", cikti=f"{ad}-once.txt")
         for i in range(44):
-            if esc and 4 < i < 30:
-                m.tus("esc")
+            if f4 and 4 < i < 30:
+                m.tus("f4")
+            if f4 and i == 40:
+                m.tus("ret")
             m.cek(f"{ad}-{i:02d}", .7)
         m.masaustu_bekle(ad + "-son")
         m.ssh(durum, cikti=f"{ad}.txt")
 
     m.ssh(durum, cikti="50-once.txt")
     yeniden("51-gizli")
-    yeniden("52-yarim", "sudo systemctl stop arristo-acilis-tamam; sudo grub2-editenv /boot/grub2/grubenv set arristo_tamam=0")
-    yeniden("53-esc", "sleep 12", esc=True)
+    yeniden("52-yarim", "sudo systemctl stop arristo-acilis-tamam; sudo mount -o remount,rw /boot; sudo grub2-editenv /boot/grub2/grubenv set arristo_tamam=0; sudo grub2-editenv /boot/grub2/grubenv list")
+    yeniden("53-f4", "sleep 12", f4=True)
 
 
 def gez(m):

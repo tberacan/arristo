@@ -63,7 +63,8 @@ command -v grub2-editenv
 ### Firefox
 # Flathub yerine Fedora paketi: internetsiz ilk açılışta da hazır olur, sistemle birlikte güncellenir.
 # Dosya adı Flathub'dakiyle aynıdır, onu kurmuş olan kullanıcıda iki simge çıkmaz.
-dnf5 install -y firefox firefox-langpacks || echo "UYARI: Firefox kurulamadı, ilk açılışta mağazadan inecek"
+# openh264 Bazzite'ta zaten var. Varsa Firefox eşini de ister, o Cisco'nun deposundan gelir.
+dnf5 install -y --enable-repo=fedora-cisco-openh264 firefox firefox-langpacks || echo "UYARI: Firefox kurulamadı, ilk açılışta mağazadan inecek"
 if rpm -q firefox; then
     test -f /usr/share/applications/org.mozilla.firefox.desktop
     ls /usr/lib64/firefox/langpacks | grep -i 'langpack-tr@' || echo "UYARI: Firefox'un Türkçesi yok"
