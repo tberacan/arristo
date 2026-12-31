@@ -244,6 +244,7 @@ Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bek
 - [ ] Açılış menüsü görünmesin (Bera, 31 Aralık): anakart ekranından doğrudan Arristo logosuna geçilsin. Menü yalnız son açılış başarısızsa ya da açılırken Esc'ye basılırsa çıksın (4. kural: önceki sürüme dönüş). Önce sanal makinede denenecek: normal açılış, Esc, bozuk güncelleme
 - [ ] Gerçek PC'de Secure Boot kapatıldıktan sonra menüden önce bir hata daha göründü, metni alınacak
 - [ ] Sağ tıkta "Yenile" (Bera, 31 Aralık): masaüstünde ve dosya penceresinde, Windows'taki gibi menünün üst sıralarında
+- [ ] Firefox ilk masaüstünde hazır olsun (Bera, 31 Aralık: "mutlaka kurulu gelsin"): internetsiz açılışta da çalışmalı. ISO'ya koyma ve indirilirken dock'ta "kuruluyor" gösterme değerlendirilecek
 - [ ] USB'nin ilk menüsü: siyah yazı ekranı yerine logolu, sade, grafik menü (Kur / Onar)
 - [ ] Beyaz kurulum ekranı yerine kendi kurulum ekranımız: Disk > Hesap > Onay > İlerleme. Mümkün olmazsa mevcut ekran koyu temaya alınır
 - [ ] Sol taraftaki boş siyah şerit: logo görünmüyor, düzelt
