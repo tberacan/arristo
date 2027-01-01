@@ -120,6 +120,55 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 
 ## BÖLÜM 2: YOL HARİTASI
 
+### GÜNCEL SIRA (1 Ocak 2027, üç kişilik incelemeden sonra Bera onayladı)
+
+Çalışma sırası budur. Aşağıdaki aşamalar ve fazlar ayrıntı listesi olarak durur. Sıradaki bitmeden yeni özellik eklenmez.
+
+**1. Güvenli yayın**
+
+- [~] Her sürüm önce sanal makinede açılır, geçemezse `latest` olmaz (`build.yml` > `dene_yayinla`, kontroller `makine.py` > `kapi`)
+- [ ] İmza: anahtar, çevrimdışı yedek, sistemin imzayı denetlemesi. Sıra önemli: önce imzalı yayın, sonra denetleyen sistem, yoksa kullanıcı güncelleme alamaz
+- [ ] GitHub hesabında iki adımlı giriş (Bera yapacak). İmzanın yerini tutmaz: biri hesabı, öbürü dosyanın bizden geldiğini korur
+- [ ] Derleme uyarıları ayrılsın: önemliyse yayın dursun, süsse Türkçe özet gelsin
+- [ ] "Son iyi sürümü sabitle" ve geri dönüşün sanal makinede denenmesi
+
+**2. Gerçek bilgisayarda oyun**
+
+- [ ] Bera'nın boş 1 TB HDD'si oyun diski olsun (ext4). HDD yavaş: yeni ve büyük oyunlar SSD'de
+- [ ] En az 5 oyun (Hades tamam, Witcher 3 siyah ekran verdi), uyku, oyun kolu, 4K
+
+**3. Küçük düzeltmeler**
+
+- [~] Ekran varsayılan olarak 20 dakikada kapansın. Denenecek: film ve oyun koluyla oynarken kapanmamalı. Dizüstünde pilde kilit de normale dönsün
+- [ ] **Ayarlar sadeleşsin** (Bera: "çok karışık"): az sayıda, günlük işe göre adlandırılmış başlık (Ekran, Ses, İnternet, Görünüm, Oyun, Güncelleme...). Gerisi "Gelişmiş" altında
+- [ ] Cloudflare DNS için fareyle aç/kapat
+- [ ] Karşılama ekranı kısalsın: kulaklık sorusu yalnız alıcı takılıysa çıksın. Bottles ve Boxes "İstersen" bölümüne
+- [ ] Zaten kurulu programın .exe'si indirilirse "Steam zaten kurulu, aç"; İndirilenler'de kaybolmayan "Kur" düğmesi
+- [ ] Steam indirirken Mağaza açılsın
+
+**4. Gerçek Oyun modu** (Bera: "neredeyse her şeyi durdurup bütün performansı oyuna vermeli")
+
+- [ ] Oyun açılınca kendiliğinden girsin, kapanınca geri dönsün
+- [ ] Durdurulacaklar: dosya tarama, sistem ve program güncellemeleri, Steam dışı indirmeler, arka plandaki program hizmetleri, masaüstü efektleri. Dokunulmayacaklar: ses, ağ, oyun kolu, Ses Geçişi, Discord
+- [ ] İşlemci ve disk önceliği oyuna verilsin, güç profili en yüksek
+- [ ] Kısayolla açılıp kapanan performans göstergesi (FPS, ekran kartı, işlemci, sıcaklık, bellek)
+- [ ] Kazanç aynı oyunda modlu ve modsuz ölçülsün. Ölçülmeden "şu kadar hızlandırır" yazılmaz
+- [ ] HDR, değişken yenileme hızı ve oyun kolu deneme sayfası
+
+**5. Kurulum güvenliği ve donanım tanıma:** Windows diskini yanlışlıkla silmeme, USB'yi listeden gizleme, doğru sürücü
+
+**6. Bir arkadaşa denetme:** içinde önemli dosya olmayan bir bilgisayarda, yardım etmeden izlenir
+
+**7. Arristo'yu farklı yapanlar**
+
+- [ ] "Oyunum çalışır mı?": oyun adı yazılır, yeşil / sarı / kırmızı sonuç ve Türkçe sebebi çıkar. Veri kaynağının kullanım koşulu önce kontrol edilir
+- [ ] "Windows'tan taşın": eski diskteki dosya, oyun ve kayıtları kopyalar, eski diske asla yazmaz
+- [ ] Kapat menüsünde "Windows'ta yeniden başlat" (yalnız Windows varsa)
+
+**8. Kurulum ekranının güzelleştirilmesi, site, dağıtım, lisans ve marka kontrolü**
+
+---
+
 Bir aşamanın "Bitti sayılır" şartı sağlanmadan sonrakine geçilmez. `[~]`: yazıldı, gerçek sistemde henüz denenmedi.
 
 ### Aşama 0: Hazırlık
@@ -243,7 +292,7 @@ Kurulumdan sonraki ilk açılışta sistem bütün parçaları denetler, doğru 
 
 Bera'nın sözü: ekranlar "iğrenç", "Apple tasarlamış gibi" olsun, çok bekletiyor.
 
-- [~] Prize takılıyken ekran kendiliğinden kapanmasın, bilgisayar uyumasın, boşta kilitlenmesin (Bera, 1 Ocak). Pilde tasarruf sürer
+- [x] Ekran kapanması: varsayılan 20 dakika. Hiç kapanmaması yalnız Bera'nın kendi bilgisayarında, kendi ayarıyla
 - [~] Proton bütün oyunlarda açık: Steam bunu artık kendisi açık getiriyor, bizim ayarımız gerekmiyor. Gerçek PC'de Hades ile doğrulandı
 - [~] Açılış menüsü görünmesin (Bera, 31 Aralık; sanal makinede üç durum da görüldü): anakart ekranından doğrudan Arristo logosuna geçilsin. Menü yalnız son açılış başarısızsa ya da açılırken F4'e basılırsa çıksın (4. kural: önceki sürüme dönüş). Önce sanal makinede denenecek: normal açılış, F4, bozuk güncelleme
 - [~] Logo ile giriş ekranı arasında bir an İngilizce hizmet yazıları geçiyordu (Bera'nın gördüğü "hata" büyük ihtimalle bu). Kapatıldı

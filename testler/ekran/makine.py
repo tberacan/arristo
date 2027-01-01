@@ -103,6 +103,37 @@ class Makine:
         time.sleep(1.5)
 
 
+def kapi(m, hazir):
+    """Yayın kapısı: bunlardan biri bile tutmazsa sürüm kullanıcılara gitmez. Kalanların adını döndürür."""
+    nvidia = "nvidia-cdi-refresh|nvidia-powerd|nvidia-persistenced"  # sanal makinede NVIDIA kartı yok
+    kontroller = {
+        "Masaüstü çalışıyor": "busctl --user status org.kde.plasmashell >/dev/null",
+        "Pencere yöneticisi çalışıyor": "busctl --user status org.kde.KWin >/dev/null",
+        "Dock yerinde": "grep -q org.arristo.dock ~/.config/plasma-org.kde.plasma.desktop-appletsrc",
+        "Masaüstü ya da pencere yöneticisi çökmedi": "! coredumpctl list --no-pager 2>/dev/null | grep -E 'plasmashell|kwin_wayland'",
+        "Sistem hizmetleri ayakta": f"! systemctl --failed --plain --no-legend --no-pager | grep -vE '{nvidia}' | grep .",
+        "Ağ ve DNS": "for i in 1 2 3 4 5; do resolvectl query flathub.org >/dev/null && exit 0; sleep 4; done; exit 1",
+        "Ses": "pactl info >/dev/null",
+        "Güncelleme altyapısı": "sudo bootc status --json | grep -q booted",
+        "Adı Arristo": "grep -q Arristo /etc/os-release",
+        "Steam, Firefox ve Mağaza kurulu": "command -v steam firefox bazaar >/dev/null && firefox --version >/dev/null",
+        "Sağ tıkta Yenile": "grep -rqs 'refresh.*newMenu' /usr/share/plasma/plasmoids/org.kde.desktopcontainment",
+    }
+    kalan = [] if hazir else ["Masaüstü süresinde açıldı"]
+    for ad, komut in kontroller.items():
+        kod, metin = m.ssh(komut, 60)
+        print("GEÇTİ " if kod == 0 else "KALDI ", ad, "" if kod == 0 else metin.strip()[-600:], flush=True)
+        if kod:
+            kalan.append(ad)
+    m.qmp("screendump", filename=os.path.abspath("kapi.ppm"))
+    with open("kapi.ppm", "rb") as f:
+        renk = len(set(f.read()[64:]))
+    print("Ekrandaki ton sayısı:", renk, flush=True)
+    if renk < 40:
+        kalan.append("Ekran boş değil")
+    return kalan
+
+
 def ses_ozeti():
     """Hoparlöre giden sesin yarım saniyelik düzeyleri: açılış ve kapanış sesi gerçekten çıktı mı?"""
     try:
@@ -123,11 +154,23 @@ def ses_ozeti():
 
 def main():
     m = Makine(sys.argv[1])
+    dal = os.environ.get("GITHUB_REF_NAME", "")
+    kalan = []
     try:
         hazir = m.masaustu_bekle("00-acilis")
         print("Masaüstü hazır:", hazir, f"{time.time() - m.basla:.0f} sn", flush=True)
+        if os.environ.get("ARRISTO_KAPI") or "kapi" in dal:
+            kalan = ["Deneme yarıda kesildi"]
+            time.sleep(20)
+            sonuc = kapi(m, hazir)
+            m.cek("kapi")
+            if "bozuk" in dal and not sonuc:  # kapının kendisi deneniyor: masaüstünü bilerek kapat
+                m.ssh("systemctl --user stop plasma-plasmashell; sleep 3")
+                yakalanan = kapi(m, hazir)
+                sonuc = [] if "Masaüstü çalışıyor" in yakalanan else ["Kapı bozuk masaüstünü yakalamadı"]
+            kalan = sonuc
+            return kalan
         import adimlar
-        dal = os.environ.get("GITHUB_REF_NAME", "")
         (adimlar.guncelle if "guncelleme" in dal else adimlar.kisa if "kisa" in dal else adimlar.gez)(m)
     finally:
         for komut, ad in (("journalctl --user --no-pager -b", "oturum.log"), ("sudo journalctl --no-pager -b", "sistem.log"),
@@ -143,8 +186,11 @@ def main():
                 break  # kapandı
         m.surec.kill()
         ses_ozeti()
+    return kalan
 
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    main()
+    if sorun := main():
+        print("::error::Bu sürüm yayınlanmaz. Kalan kontroller: " + ", ".join(sorun))
+        sys.exit(1)

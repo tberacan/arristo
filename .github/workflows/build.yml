@@ -132,9 +132,8 @@ jobs:
           ALIAS_TAGS: ${{ steps.gen-build-tags.outputs.alias_tags }}
         run: |
           set -euox pipefail
-          for tag in ${ALIAS_TAGS}; do
-            podman push --digestfile=/tmp/digestfile ${IMAGE_NAME}:${tag} ${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}
-          done
+          # Arristo: burada yalnız aday yüklenir. Kullanıcıların aldığı "latest" aşağıdaki dene_yayinla işinde verilir
+          podman push --digestfile=/tmp/digestfile ${IMAGE_NAME}:${DEFAULT_TAG} ${IMAGE_REGISTRY}/${IMAGE_NAME}:aday-${GITHUB_RUN_ID}
 
           digest=$(< /tmp/digestfile)
 
@@ -169,3 +168,51 @@ jobs:
           # use old bundle format, so we can use newer cosign 3.X.X instead of 2.X.X
           cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY ${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}
 
+  # Aday sürüm sanal makinede açılır. Masaüstü, dock, ağ, ses ve güncelleme ayaktaysa aynı imaj "latest" olur.
+  # Geçemezse kullanıcılar eski sürümde kalır, GitHub depo sahibine e-posta atar.
+  dene_yayinla:
+    name: Dene ve yayınla (${{ matrix.imaj }})
+    needs: build_push
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false # bir sürüm geçemezse öbürü yine yayınlansın
+      matrix:
+        imaj: [arristo, arristo-nvidia]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Yer aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Adayı indir
+        run: |
+          ADAY="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.imaj }}"
+          echo "ADAY=${ADAY}" >> "$GITHUB_ENV"
+          sudo podman pull "${ADAY}:aday-${GITHUB_RUN_ID}"
+      - name: Sanal makinede dene
+        env:
+          ARRISTO_KAPI: 1
+        run: bash testler/ekran/calistir.sh "${ADAY}:aday-${GITHUB_RUN_ID}"
+      - name: Görüntüleri sakla
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kapi-${{ matrix.imaj }}
+          path: cikti
+          retention-days: 5
+      - name: Yayınla
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          skopeo login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin <<< "${JETON}"
+          gun=$(date -u +%Y%m%d) kod=${GITHUB_SHA::7}
+          # "latest" en son: öncekilerden biri takılırsa kullanıcıya yarım yayın gitmesin
+          for etiket in "${gun}-${kod}" "${gun}" "latest-${kod}" "latest-${gun}-${kod}" "latest-${gun}" latest; do
+            skopeo copy --preserve-digests --retry-times 3 "docker://${ADAY}:aday-${GITHUB_RUN_ID}" "docker://${ADAY}:${etiket}"
+          done

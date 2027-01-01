@@ -1,8 +1,9 @@
-# Prize takılıyken ekran kararmaz, kapanmaz, bilgisayar uyumaz: oyun ve indirme yarıda kesilmesin.
+# Prize takılıyken ekran 20 dakika boş kalınca kapanır (OLED ekranda iz kalmasın). Bilgisayar uyumaz: indirme sürer.
 # Pilde çalışan dizüstünde Plasma'nın kendi tasarruf ayarları geçerlidir.
 [AC][Display]
 DimDisplayWhenIdle=false
-TurnOffDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=true
+TurnOffDisplayIdleTimeoutSec=1200
 
 [AC][SuspendAndShutdown]
 AutoSuspendAction=0
