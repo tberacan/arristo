@@ -150,26 +150,53 @@ def guncelle(m):
     menuler("63-onbelleksiz")
 
 
+def ses_gecisi(m):
+    """Sahte kulaklık (ses kartı gibi görünen boş cihazlar) ile Ses Geçişi baştan sona."""
+    durum = ("busctl --user call org.arristo.SesGecisi /org/arristo/SesGecisi org.arristo.SesGecisi Durum; "
+             "pactl get-default-sink; pactl get-default-source; ")
+    kulaklik = "device.vendor.id=0x17ef device.product.id=0xa093 device.bus=usb"
+    m.ssh("systemctl --user status arristo-ses-gecisi --no-pager; systemctl --user is-enabled arristo-ses-gecisi; "
+          "pactl info; pactl list short sinks; pactl list short sources", cikti="70-once.txt")
+    m.ssh("pactl load-module module-null-sink sink_name=alsa_output.usb-Legion-00.stereo "
+          f"sink_properties='{kulaklik} device.description=Legion'; "
+          "pactl load-module module-null-sink sink_name=mikkay; "
+          "pactl load-module module-remap-source master=mikkay.monitor source_name=alsa_input.usb-Legion-00.mono "
+          f"source_properties='{kulaklik} device.description=Legion'; "
+          "python3 -c 'import wave,random,struct; w=wave.open(\"/tmp/ses.wav\",\"wb\"); w.setparams((1,2,48000,0,\"NONE\",\"\")); "
+          "w.writeframes(b\"\".join(struct.pack(\"<h\",random.randint(-900,900)) for _ in range(48000*120)))'; "
+          "pactl -f json list sources", 60, "70-cihazlar.txt")
+    m.ssh("systemd-run --user --collect --unit=t-ayar /usr/libexec/arristo-ses-ayarlari")
+    m.cek("70-ayar-kapali", 6)
+    m.ssh("python3 -c 'import sys; sys.path.insert(0,\"/usr/share/arristo/python\"); import arristo_sesayar as a; a.ac(True)'; sleep 3; "
+          "busctl --user call org.arristo.SesGecisi /org/arristo/SesGecisi org.arristo.SesGecisi Ayarla ss kulaklik '\"usb:17ef:a093\"'; " + durum,
+          cikti="71-acik.txt")
+    m.cek("71-ayar-acik", 4)
+    m.ssh("systemd-run --user --collect --unit=t-mik paplay -d mikkay /tmp/ses.wav")
+    m.cek("72-kulakliga-gecti", 1)
+    m.cek("72-kulakliga-gecti-2", 3)
+    m.ssh(durum, cikti="72-gecti.txt")
+    m.ssh("systemctl --user stop t-mik")
+    m.cek("73-soru", 8)
+    m.tus("ctrl", "shift", "f10")
+    m.cek("74-cevap", 3)
+    m.ssh(durum + "systemctl --user status arristo-ses-gecisi --no-pager; journalctl --user -b -u arristo-ses-gecisi -u t-ayar --no-pager", cikti="74-cevap.txt")
+    m.ssh("systemctl --user stop t-ayar; systemd-run --user --collect --unit=t-ay systemsettings")
+    m.cek("75-ayarlar", 8)
+    m.ssh("systemctl --user stop t-ay; systemd-run --user --collect --unit=t-ay2 systemsettings arristo-ses-gecisi")
+    m.cek("75-ayarlar-ses", 8)
+    m.ssh("journalctl --user -b -u t-ay -u t-ay2 --no-pager; systemctl --user stop t-ay2", cikti="75-ayarlar.txt")
+
+
 def kisa(m):
     """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
     m.cek("01-ilk-acilis", 45)
-    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity; systemctl --user cat io.github.kolunmi.Bazaar.service; "
-          "grep Exec /usr/share/applications/io.github.kolunmi.Bazaar.desktop; tail -5 /usr/share/ublue-os/bazaar/main.yaml; "
-          "grep -l content.yaml /usr/bin/bazaar* /usr/libexec/bazaar*", cikti="magaza.txt")
-    m.ssh("gtk-launch io.github.kolunmi.Bazaar || kioclient exec /usr/share/applications/io.github.kolunmi.Bazaar.desktop")
-    m.cek("18-magaza-0", 6)
-    m.cek("18-magaza-1", 25)
-    m.git(800, 500)
-    m.tikla(800, 520, "right")
-    for i in range(2, 6):
-        for _ in range(4):
-            m.qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "wheel-down"}}])
-            m.qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "wheel-down"}}])
-            time.sleep(.1)
-        m.cek(f"18-magaza-{i}", 2)
-    m.ssh("flatpak kill io.github.kolunmi.Bazaar; pkill -f [b]azaar")
-    tarayici_ve_ag(m)
-    firefox_dili(m)
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -x steam; pkill zenity")
+    for i in range(1, 4):
+        m.tikla(1155, 777)
+        m.cek(f"10-karsilama-{i}", 3)
+    m.ssh("pkill -f [a]rristo-karsilama")
+    yenile(m)
+    ses_gecisi(m)
 
 
 def firefox_dili(m):

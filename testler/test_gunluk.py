@@ -60,10 +60,16 @@ esac''')
     def test_onbellek_yalniz_surum_degisince_silinir(self):
         cmd = self.k / "cmdline"
         onbellek = self.k / ".cache/plasmashell/qmlcache"
-        for surum, silinir in (("a/0", True), ("a/0", False), ("b/0", True)):
+        bag = self.k / "ostree/boot.1/a/0"
+        bag.parent.mkdir(parents=True)
+        cmd.write_text("quiet ostree=/ostree/boot.1/a/0 rhgb\n")
+        # Açılış satırı hep aynı, gösterdiği sürüm değişiyor (çekirdek değişmeyen güncelleme)
+        for surum, silinir in (("bir.0", True), ("bir.0", False), ("iki.0", True)):
             onbellek.mkdir(parents=True, exist_ok=True)
-            cmd.write_text(f"quiet ostree=/ostree/boot.1/{surum} rhgb\n")
-            self.calistir("arristo-onbellek", ARRISTO_CMDLINE=str(cmd))
+            bag.unlink(missing_ok=True)
+            bag.symlink_to(f"../../deploy/{surum}")
+            (self.k / "ostree/deploy" / surum).mkdir(parents=True, exist_ok=True)
+            self.calistir("arristo-onbellek", ARRISTO_CMDLINE=str(cmd), ARRISTO_KOK=str(self.k))
             self.assertEqual(onbellek.exists(), not silinir)
 
 
