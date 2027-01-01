@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import unittest.mock
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -31,7 +32,6 @@ class Algilama(Gecici):
         (p / "stat").write_text(f"{pid} ({ad}) S " + " ".join(["0"] * 18) + f" {basla} 0")
         (p / "cmdline").write_bytes(komut)
         (p / "environ").write_bytes(ortam)
-        (p / "cgroup").write_text("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-steam@ab.service\n")
 
     def test_tanima(self):
         t = o.Tarayici(self.k)
@@ -40,7 +40,6 @@ class Algilama(Gecici):
         self.assertEqual(t.tara(), [])
         self.surec(12, "reaper", b"/x/reaper\0SteamLaunch\0AppId=620\0--\0oyun.exe")
         self.assertEqual(t.tara(), [12])
-        self.assertEqual(t.birim(12), "app-steam@ab.service")
         # aynı pid başka programa dönüşürse yeniden bakılır
         self.surec(11, "oyun) x", ortam=b"A=1\0HEROIC_APP_NAME=Fortuna\0")
         self.assertEqual(sorted(t.tara()), [11, 12])
@@ -49,6 +48,81 @@ class Algilama(Gecici):
                 f.unlink()
             (self.k / str(p)).rmdir()
         self.assertEqual(t.tara(), [])
+
+    def test_oyunun_kendisi(self):
+        """Steam'in yardımcıları kaldıysa oyun kapanmış sayılır."""
+        kur = {1: (0, "systemd"), 12: (1, "reaper"), 13: (12, "pv-adverb"), 14: (13, "wineserver"), 15: (13, "explorer.exe"),
+               30: (1, "firefox")}
+        self.assertFalse(o.oyun_penceresi_var([12], kur))
+        self.assertTrue(o.oyun_penceresi_var([12], {**kur, 16: (13, "witcher3.exe")}))
+        self.assertTrue(o.oyun_penceresi_var([12], {**kur, 16: (12, "hades2")}))
+        self.assertFalse(o.oyun_penceresi_var([], {**kur, 16: (13, "witcher3.exe")}))
+        # Heroic ve Lutris'te oyun süreci doğrudan bulunur
+        self.assertTrue(o.oyun_penceresi_var([40], {40: (1, "Fortuna.exe")}))
+
+    def test_surecler(self):
+        self.surec(20, "a) b")
+        (self.k / "21").mkdir()
+        (self.k / "21/stat").write_text("21 (olu) Z 20 " + " ".join(["0"] * 30))
+        self.assertEqual(o.surecler(self.k), {20: (0, "a) b")})
+
+
+class Izleyici(Gecici):
+    def setUp(self):
+        super().setUp()
+        import importlib.machinery
+        import importlib.util
+        try:
+            os.environ["XDG_RUNTIME_DIR"] = os.environ.get("XDG_RUNTIME_DIR") or str(self.k)
+            y = importlib.machinery.SourceFileLoader("izleyici", str(SISTEM / "usr/libexec/arristo-oyun-izleyici"))
+            os.environ["ARRISTO_PYTHON"] = str(SISTEM / "usr/share/arristo/python")
+            self.m = importlib.util.module_from_spec(importlib.util.spec_from_loader("izleyici", y))
+            y.exec_module(self.m)
+        except (ImportError, ValueError) as h:
+            self.skipTest(f"gi yok: {h}")
+        self.i = self.m.Izleyici.__new__(self.m.Izleyici)
+        self.i.oyunda = self.i.basladi = False
+        self.i.bos, self.i.biten, self.olay = 0, set(), []
+        self.m.ISARET = self.k / "isaret"
+
+        def basla():
+            self.i.oyunda = True
+            self.m.ISARET.touch()
+            self.olay.append("basla")
+
+        def bitir():
+            self.i.oyunda, self.i.bos = False, 0
+            self.olay.append("bitir")
+        self.i.basla, self.i.bitir = basla, bitir
+        self.i.tarayici = self
+
+    def tara(self):
+        return self.pidler
+
+    def adim(self, pidler, oyun, kac=1):
+        self.pidler = pidler
+        with mock.patch.object(self.m.o, "surecler", lambda: {}), \
+                mock.patch.object(self.m.o, "oyun_penceresi_var", lambda p, s: oyun):
+            for _ in range(kac):
+                self.i.tara()
+
+    def test_akis(self):
+        self.adim([], False, 3)
+        self.adim([12], False, 30)       # Proton hazırlanıyor, oyun daha yok
+        self.assertEqual(self.olay, ["basla"])
+        self.adim([12], True, 5)
+        self.adim([12], False, 2)        # başlatıcıdan oyuna geçiş
+        self.adim([12], True, 5)
+        self.assertEqual(self.olay, ["basla"])
+        self.adim([12], False, 3)        # oyun kapandı, yardımcıları duruyor
+        self.assertEqual(self.olay, ["basla", "bitir"])
+        self.adim([12], False, 20)
+        self.assertEqual(self.olay, ["basla", "bitir"])
+        self.adim([12], True)            # geç açılan oyun
+        self.assertEqual(self.olay[-1], "basla")
+        self.adim([], False, 3)
+        self.adim([50], False)           # yeni oyun
+        self.assertEqual(self.olay[-2:], ["bitir", "basla"])
 
 
 class Gosterge(Gecici):

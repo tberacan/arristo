@@ -193,6 +193,15 @@ class DenetleTesti(SahteliTest):
         self.assertEqual(e.ad, "var")
         self.assertIn("daha eski", e.aciklama)
 
+    def test_surum_numarasi(self):
+        self.assertEqual(g.surum_yaz({"surum": "0.58", "tarih": "2026-12-20T19:22:16Z"}), "0.58 (20 Aralık 2026)")
+        self.assertEqual(g.surum_yaz({"surum": "latest.20261220-abc1234", "tarih": "2026-12-20T19:22:16Z"}), "20 Aralık 2026")
+        e = g.sonuc_ekrani({"tamam": True, "guncelleme_var": True, "gelen_surum": "0.59", "kurulu": {"surum": "0.58"}})
+        self.assertIn("Yeni sürüm: 0.59, sendeki: 0.58", e.aciklama)
+        e = g.sonuc_ekrani({"tamam": True, "guncelleme_var": True, "gelen_surum": "0.59", "kurulu": {"surum": "latest.2"}})
+        self.assertTrue(e.aciklama.endswith("Yeni sürüm: 0.59"))
+        self.assertIn("Sürüm 0.59 hazır", g.yeniden_ekrani({"yeni": {"surum": "0.59"}}).aciklama)
+
     def test_geri_donus_sirada(self):
         self.ayar(geri_sirada="1", onceki="20261201")
         self.assertIn("önceki sürüme", self.ekran().baslik)

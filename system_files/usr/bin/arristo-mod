@@ -554,7 +554,8 @@ def masaustu_sifirlandi():
 
 def gecis(mod, gorunum=True):
     # Oyun yüklenirken renk, simge ve duvar kağıdı değiştirmek takılma yapar, o yüzden atlanabilir
-    ayarlar = [a for a in AYARLAR if gorunum or not isinstance(a, Gorunum)]
+    # Bildirimler de susturulmaz: Plasma tam ekran oyunda zaten göstermez, pencerede kullanıcı görmek ister
+    ayarlar = [a for a in AYARLAR if gorunum or not isinstance(a, (Gorunum, Bildirim))]
     kayit, eksik, atla, bozuk = kayit_oku(), [], set(), set()
     kendi = kayit["kendi"]
     ayni_mod, birakilan = mod == etkin_mod(), set()

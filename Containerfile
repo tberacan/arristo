@@ -22,16 +22,26 @@ RUN --mount=type=cache,dst=/var/cache \
     --mount=type=tmpfs,dst=/tmp \
     bash /kaynak/derle.sh /kaynak /cikti
 
+# Sallayınca büyüyen imlecin hızlı hali, aynı yöntemle
+FROM temel AS imlec
+COPY kaynak/imlec /kaynak
+RUN --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    bash /kaynak/derle.sh /kaynak /cikti
+
 # Asıl sistem
 FROM temel
+ARG SURUM=0.0
 
 # Bizim değişikliklerimiz
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=renk-noktasi,source=/cikti,target=/renk-noktasi \
+    --mount=type=bind,from=imlec,source=/cikti,target=/imlec \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
-    bash /ctx/build.sh
+    SURUM="${SURUM}" bash /ctx/build.sh
 
 # Son kontrol
 RUN bootc container lint

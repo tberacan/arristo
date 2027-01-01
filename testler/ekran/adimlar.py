@@ -1,6 +1,8 @@
 """Ekran testinin gezdiği yerler."""
 import time
 
+BOY = 900
+
 
 def gecis(m):
     """Eski dock'tan güncelleyen kullanıcı: eskisini kur, işaretleri sil, bilgisayarı yeniden başlat."""
@@ -209,10 +211,10 @@ def oyun_modu(m):
              "head -3 ~/.config/arristo/gosterge.conf; busctl --user call org.kde.Solid.PowerManagement.PolicyAgent "
              "/org/kde/Solid/PowerManagement/PolicyAgent org.kde.Solid.PowerManagement.PolicyAgent ListInhibitions; ")
     m.ssh("systemctl --user status arristo-oyun --no-pager; sed -n 1,10p /usr/bin/bazzite-steam; cat /usr/lib/systemd/system/uupd.service.d/*; "
-          "systemctl cat uupd.service | head -40; cp /usr/bin/bash /tmp/reaper; /usr/libexec/arristo-gosterge hazirla; "
+          "systemctl cat uupd.service | head -40; cp /usr/bin/bash /tmp/reaper; cp /usr/bin/sleep /tmp/wineserver; /usr/libexec/arristo-gosterge hazirla; "
           "busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel action ai 1 $((0x10000047))", cikti="81-once.txt")
     m.ssh("systemd-run --user --collect --unit=app-steam@deneme.service -E MANGOHUD=1 "
-          "-E MANGOHUD_CONFIGFILE=$HOME/.config/arristo/gosterge.conf /tmp/reaper -c 'vkcube --c 100000; sleep 30; :' x SteamLaunch AppId=620")
+          "-E MANGOHUD_CONFIGFILE=$HOME/.config/arristo/gosterge.conf /tmp/reaper -c 'vkcube --c 100000; /tmp/wineserver 120; :' x SteamLaunch AppId=620")
     m.cek("81-oyun", 12)
     m.ssh(durum, 90, "81-oyunda.txt")
     m.tus("meta_l", "g")
@@ -220,8 +222,10 @@ def oyun_modu(m):
     m.cek("82-gosterge-2", 3)
     m.tus("meta_l", "g")
     m.cek("82-gosterge-kapali", 3)
+    # Oyunun kendisi kapanır, Steam'in yardımcıları yaşamaya devam eder: yine de hemen dönmeli
+    m.ssh("pkill -x vkcube; for i in 1 2 3 4 5 6 7 8; do date +%T; cat ~/.config/arristo/mod; sleep 1; done; pgrep -a reaper; pgrep -a wineserver", cikti="83-donus.txt")
+    m.cek("83-oyun-bitti", 1)
     m.ssh("systemctl --user stop app-steam@deneme.service")
-    m.cek("83-oyun-bitti", 14)
     m.ssh(durum + "journalctl --user -b -u arristo-oyun -u app-steam@deneme --no-pager | tail -40", 90, "83-bitti.txt")
 
 
@@ -262,6 +266,54 @@ def dosyalar(m):
     m.ssh("systemctl --user stop t-k2")
 
 
+def masaustu_araclari(m):
+    """Ctrl+Alt+Del, dock'un yanı, ekran alıntısı, imleç, donma önlemleri, sürüm numarası."""
+    m.ssh("cat /usr/share/arristo/surum; sudo bootc status --json | grep -o '\"version\":\"[^\"]*\"'; sysctl vm.dirty_bytes vm.dirty_background_bytes; "
+          "grep . /sys/block/*/queue/scheduler; cd /sys/fs/cgroup/user.slice; grep . memory.low user-*.slice/memory.low user-*.slice/user@*/memory.low "
+          "user-*.slice/user@*/cgroup.controllers user-*.slice/user@*/session.slice/{memory.low,cpu.weight,io.weight,io.bfq.weight}; "
+          "ls user-*.slice/user@*/session.slice; free -m; cat /etc/xdg/kwinrc /etc/xdg/ksmserverrc", cikti="87-sistem.txt")
+    kga = "busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel "
+    m.ssh(kga + "shortcut as 4 ksmserver 'Log Out' '' ''; " + kga + "shortcut as 4 org.arristo.Guvenlik.desktop _launch '' ''; "
+          "cat ~/.config/arristo/gorunum-parcalar; cat ~/.config/kglobalshortcutsrc | grep -i 'guvenlik\\|Log Out\\|spectacle'", cikti="88-kisayol.txt")
+    m.tus("ctrl", "alt", "delete")
+    m.cek("88-guvenlik", 4)
+    m.tus("ret")
+    m.cek("88-gorev-yoneticisi", 8)
+    m.ssh("pkill -f [p]lasma-systemmonitor")
+    m.tus("ctrl", "alt", "delete")
+    time.sleep(3)
+    m.tus("esc")
+    m.cek("88-esc", 2)
+    m.ssh("systemd-run --user --collect --unit=t-p dolphin", cikti="89-pencere.txt")
+    time.sleep(6)
+    m.tus("meta_l", "up")
+    m.cek("89-tam-pencere", 3)
+    for i, ad in enumerate(("89-yana-tik", "89-yana-tik-geri")):
+        m.tikla(200, BOY - 20)
+        m.cek(ad, 2)
+    m.tikla(200, BOY - 20, "right")
+    m.cek("89-sag-tik", 2)
+    m.tus("esc")
+    m.ssh("pkill -x dolphin")
+    time.sleep(2)
+    m.tikla(200, BOY - 20)
+    m.cek("89-penceresiz", 2)
+    # İmleç: salla, hemen bak, yarım saniye sonra bir daha bak
+    m.ssh("busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects; busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects "
+          "isEffectSupported s arristo_imlec; ls -l /usr/lib64/qt6/plugins/kwin/effects/plugins; journalctl --user -b --no-pager | grep -i 'imlec\\|DockYani' | tail", cikti="89-imlec.txt")
+    for _ in range(6):
+        m.sur(600, 400, 900, 420, 6)
+        m.sur(900, 420, 600, 400, 6)
+    m.cek("89-imlec-buyuk")
+    m.cek("89-imlec-kucuk", .7)
+    m.tus("print")
+    m.tus("print")
+    m.cek("90-alinti", 5)
+    m.tus("esc")
+    m.cek("90-alinti-kapali", 3)
+    m.ssh("journalctl -b -t arristo-ekran-alintisi --no-pager; pgrep -a spectacle; coredumpctl list --no-pager", cikti="90-alinti.txt")
+
+
 def kisa(m):
     """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
     m.cek("01-ilk-acilis", 45)
@@ -270,8 +322,7 @@ def kisa(m):
         m.tikla(1155, 750)
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
-    dosyalar(m)
-    ayarlar(m)
+    masaustu_araclari(m)
     oyun_modu(m)
 
 

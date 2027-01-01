@@ -1,0 +1,9 @@
+# Menüde çıkmaz (applications klasöründe değil). NoDisplay yazılmaz: KDE o zaman kısayolu da atlıyor.
+[Desktop Entry]
+Type=Application
+Name=Ctrl+Alt+Del ekranı
+Name[en]=Ctrl+Alt+Del screen
+Exec=/usr/libexec/arristo-guvenlik-ekrani
+Icon=system-lock-screen
+StartupNotify=false
+X-KDE-Shortcuts=Ctrl+Alt+Del

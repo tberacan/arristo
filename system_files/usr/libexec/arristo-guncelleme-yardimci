@@ -167,6 +167,12 @@ def yeni_ozet(cikti):
     return bulunan.group(1) if bulunan else ""
 
 
+def gelen_surum(cikti):
+    """bootc upgrade --check çıktısındaki sürüm numarası."""
+    bulunan = re.search(r"^\s*Version:\s*(\S+)", cikti, re.M)
+    return bulunan.group(1) if bulunan else ""
+
+
 def durum_ozeti(ham):
     """bootc status çıktısından pencerenin ihtiyaç duyduğu bilgileri çıkarır."""
     durum = ham.get("status") or {}
@@ -294,7 +300,7 @@ def komut_denetle():
     else:
         # Çıktı tanınmıyorsa "güncel" diye tahmin yürütme
         raise Hata("genel")
-    return {**durum, "guncelleme_var": var}
+    return {**durum, "guncelleme_var": var, "gelen_surum": gelen_surum(cikti)}
 
 
 def bootc_denetle():

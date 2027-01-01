@@ -32,7 +32,7 @@ jobs:
           # Dal adında "nvidia" geçiyorsa NVIDIA sürümü denenir
           temel=ghcr.io/ublue-os/bazzite:stable
           [[ "${GITHUB_REF_NAME}" == *nvidia* ]] && temel=ghcr.io/ublue-os/bazzite-nvidia-open:stable
-          sudo podman build -t localhost/arristo:deneme --format docker --build-arg TEMEL="$temel" .
+          sudo podman build -t localhost/arristo:deneme --format docker --build-arg TEMEL="$temel" --build-arg SURUM=0.1 .
       - name: Masaüstünü aç ve görüntüle
         run: bash testler/ekran/calistir.sh localhost/arristo:deneme
       - name: Sonuçları ekran-sonuc dalına yaz

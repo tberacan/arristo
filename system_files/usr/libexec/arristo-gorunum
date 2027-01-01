@@ -122,6 +122,9 @@ fi
 if [[ -x "$KISAYOL" ]] && ! yapildi_mi gosterge && plasma_bekle; then
     "$KISAYOL" gosterge && yapildi gosterge
 fi
+if [[ -x "$KISAYOL" ]] && ! yapildi_mi guvenlik && plasma_bekle; then
+    "$KISAYOL" guvenlik && yapildi guvenlik
+fi
 
 kurulu="$(cat "$ISARET" 2>/dev/null)"
 [[ "$kurulu" =~ ^[0-9]+$ ]] || kurulu=0

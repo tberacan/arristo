@@ -4,6 +4,7 @@ Burada pencere kodu yok, böylece ekran olmadan da denenebilir.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 from collections import namedtuple
@@ -62,9 +63,15 @@ def tarih_yaz(iso):
 
 
 def surum_yaz(girdi):
-    """Sürümü okunur yazar: tarih varsa tarih, yoksa sürüm numarası."""
+    """Sürümü okunur yazar: "0.58 (20 Aralık 2026)". Numaradan önceki sürümlerde yalnız tarih vardır."""
     girdi = girdi or {}
-    return tarih_yaz(girdi.get("tarih")) or girdi.get("surum") or ""
+    no, tarih = surum_no(girdi), tarih_yaz(girdi.get("tarih"))
+    return f"{no} ({tarih})" if no and tarih else no or tarih or girdi.get("surum") or ""
+
+
+def surum_no(girdi):
+    surum = str((girdi or {}).get("surum") or "")
+    return surum if re.fullmatch(r"\d+\.\d{1,6}", surum) else ""
 
 
 def hata_ekrani(kod):
@@ -98,7 +105,8 @@ def yeniden_ekrani(sonuc):
         aciklama = "Önceki sürüm hazır. Dosyalarına dokunulmaz."
     else:
         baslik = "Yeniden başlatınca tamamlanacak"
-        aciklama = "Güncelleme hazır."
+        gelen = surum_no(sonuc.get("yeni"))
+        aciklama = f"Sürüm {gelen} hazır." if gelen else "Güncelleme hazır."
         if sonuc.get("programlar_tamam") is False:
             aciklama += " Bazı programlar güncellenemedi, onları sonra tekrar deneyebilirsin."
     return Ekran("yeniden", baslik, aciklama + "\nAçık işlerini kaydetmeyi unutma.",
@@ -138,7 +146,11 @@ def sonuc_ekrani(sonuc):
             ne = f"{sayi} program için"
         else:
             ne = "Programların kullandığı parçalar için"
-        return Ekran("var", "Güncelleme var", f"{ne} yenilik hazır.", "Güncelle", "guncelle", SIMGE)
+        aciklama = f"{ne} yenilik hazır."
+        gelen, simdiki = surum_no({"surum": sonuc.get("gelen_surum")}), surum_no(sonuc.get("kurulu"))
+        if sistem and gelen and gelen != simdiki:
+            aciklama += f"\nYeni sürüm: {gelen}" + (f", sendeki: {simdiki}" if simdiki else "")
+        return Ekran("var", "Güncelleme var", aciklama, "Güncelle", "guncelle", SIMGE)
     if sonuc.get("programlar_tamam") is False:
         return hata_ekrani("programlar")
     aciklama = "Yapman gereken bir şey yok."

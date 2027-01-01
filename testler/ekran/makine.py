@@ -118,6 +118,8 @@ def kapi(m, hazir):
         "Adı Arristo": "grep -q Arristo /etc/os-release",
         "Steam, Firefox ve Mağaza kurulu": "command -v steam firefox bazaar >/dev/null && firefox --version >/dev/null",
         "Sağ tıkta Yenile": "grep -rqs 'refresh.*newMenu' /usr/share/plasma/plasmoids/org.kde.desktopcontainment",
+        "Diske yazma sınırı": "[ $(sysctl -n vm.dirty_bytes) = 268435456 ]",
+        "Ctrl+Alt+Del ekranı": "test -x /usr/libexec/arristo-guvenlik-ekrani && grep -q 'Ctrl.Alt.Del' /usr/share/kglobalaccel/org.arristo.Guvenlik.desktop",
     }
     kalan = [] if hazir else ["Masaüstü süresinde açıldı"]
     for ad, komut in kontroller.items():

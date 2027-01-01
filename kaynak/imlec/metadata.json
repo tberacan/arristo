@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Category": "Accessibility",
+        "Description": "Makes the cursor larger when the pointer is quickly moved back and forth",
+        "Description[tr]": "Fareyi hızlıca sallayınca imleç büyür, bırakınca hemen küçülür",
+        "EnabledByDefault": true,
+        "License": "GPL",
+        "Name": "Shake cursor (Arristo)",
+        "Name[tr]": "Sallayınca büyüyen imleç (Arristo)"
+    }
+}

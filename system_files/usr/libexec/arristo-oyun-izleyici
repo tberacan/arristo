@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Oyun açılınca Oyun moduna geçer, kapanınca eski moda döner.
 
-Oyun sürerken: güncelleme başlamaz, ekran kapanmaz, işlemci ve diskte sıra önce oyunundur.
+Oyun sürerken: güncelleme başlamaz, ekran kapanmaz, işlemci tam hızda çalışır. Başka programlar kısılmaz.
+Oyun kapanınca birkaç saniyede geri dönülür: Steam'in arkada bıraktığı yardımcı süreçler beklenmez.
 Yalnız Standart moddayken kendiliğinden geçer. Eco ve Sneak kullanıcının bilerek seçtiği modlardır.
 """
 import os
@@ -17,7 +18,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 MOD = os.environ.get("ARRISTO_MOD", "/usr/bin/arristo-mod")
 ARALIK = int(os.environ.get("ARRISTO_ARALIK", 3))
 ISARET = Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-oyunda"  # uupd.service buna bakar
-AGIRLIK, OLAGAN = 500, 100
+SABIR = int(os.environ.get("ARRISTO_SABIR", 3))  # başlatıcıdan oyuna geçerken bir an süreç kalmayabilir
 
 
 def kos(*komut, sure=60):
@@ -31,27 +32,39 @@ def kos(*komut, sure=60):
 class Izleyici:
     def __init__(self):
         self.ob = Gio.bus_get_sync(Gio.BusType.SESSION)
-        self.tarayici, self.oyunda, self.bos, self.engel, self.birimler = o.Tarayici(), False, 0, 0, set()
+        self.tarayici, self.oyunda, self.bos, self.engel = o.Tarayici(), False, 0, 0
+        self.basladi = False  # oyunun kendisi görüldü mü (ilk kurulum ve gölge derleme sırasında henüz yoktur)
+        self.biten = set()    # oyunu kapanmış, yardımcıları hâlâ kapanan başlatmalar
         if o.DONUS.exists():  # oyun açıkken bilgisayar kapanmış ya da bu hizmet durmuş
             self.oyunda = True
 
+    def kur(self):
+        """Oyun sürerken her saniye, yoksa üç saniyede bir bakılır."""
+        GLib.timeout_add(1000 if self.oyunda else ARALIK * 1000, self.bak)
+
     def bak(self):
+        try:
+            self.tara()
+        finally:
+            self.kur()
+        return False
+
+    def tara(self):
         pidler = self.tarayici.tara()
-        if pidler:
-            self.bos = 0
+        self.biten.intersection_update(pidler)
+        suruyor = bool(pidler) and o.oyun_penceresi_var(pidler, o.surecler())
+        if suruyor:
+            self.biten.clear()
+        yeni = set(pidler) - self.biten
+        if suruyor or (yeni and not self.basladi):
+            self.bos, self.basladi = 0, self.basladi or suruyor
             if not self.oyunda or not ISARET.exists():
                 self.basla()
-            self.one_al({b for p in pidler if (b := self.tarayici.birim(p))} - self.birimler)
         elif self.oyunda:
             self.bos += 1
-            if self.bos >= 2:  # başlatıcıdan oyuna geçerken bir an süreç kalmayabilir
+            if self.bos >= SABIR:
+                self.biten, self.basladi = set(pidler), False
                 self.bitir()
-        return True
-
-    def one_al(self, yeni):
-        for b in yeni:
-            kos("systemctl", "--user", "set-property", "--runtime", b, f"CPUWeight={AGIRLIK}", f"IOWeight={AGIRLIK}")
-            self.birimler.add(b)
 
     def basla(self):
         self.oyunda = True
@@ -80,9 +93,6 @@ class Izleyici:
             except GLib.Error:
                 pass
             self.engel = 0
-        for b in self.birimler:
-            kos("systemctl", "--user", "set-property", "--runtime", b, f"CPUWeight={OLAGAN}", f"IOWeight={OLAGAN}")
-        self.birimler.clear()
         if o.DONUS.exists():
             # Kullanıcı oyun sırasında elle mod seçtiyse arristo-mod bu dosyayı siler, seçimi kalır
             kos(MOD, "standart")
@@ -94,5 +104,5 @@ if __name__ == "__main__":
     dongu = GLib.MainLoop()
     for s in (signal.SIGTERM, signal.SIGINT):
         signal.signal(s, lambda *_: dongu.quit())
-    GLib.timeout_add_seconds(ARALIK, izleyici.bak)
+    izleyici.kur()
     dongu.run()

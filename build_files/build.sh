@@ -36,6 +36,7 @@ Name=Arristo
 Website=https://github.com/tberacan/arristo
 Variant=Bazzite tabanlıdır
 EOF
+echo "${SURUM:-0.0}" > /usr/share/arristo/surum
 
 ### Türkçe varsayılanlar (kullanıcı Ayarlar'dan değiştirebilir)
 echo 'LANG=tr_TR.UTF-8' > /etc/locale.conf

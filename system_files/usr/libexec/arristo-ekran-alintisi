@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# Ekran alıntısını açar. Bilgisayar takılınca biriken tuş basışları sonradan üst üste pencere açmasın diye
+# 2 saniye içindeki tekrarlar atlanır. Her açılış günlüğe yazılır, kendiliğinden açılırsa nedeni bulunabilsin.
+set -u
+DAMGA="${XDG_RUNTIME_DIR:-/tmp}/arristo-ekran-alintisi"
+ust="$(tr '\0' ' ' < "/proc/$PPID/cmdline" 2>/dev/null)"
+exec 9> "$DAMGA.kilit"
+flock 9
+simdi="$(date +%s%3N)"
+son="$(cat "$DAMGA" 2>/dev/null)"
+[[ "$son" =~ ^[0-9]+$ ]] || son=0
+if (( simdi - son < 2000 )); then
+    logger -t arristo-ekran-alintisi "tekrar, atlandı (${ust})"
+    exit 0
+fi
+echo "$simdi" > "$DAMGA"
+exec 9>&-
+logger -t arristo-ekran-alintisi "açıldı (${ust}) $*"
+exec "${ARRISTO_SPECTACLE:-/usr/bin/spectacle}" "$@"

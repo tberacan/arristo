@@ -56,13 +56,46 @@ class Tarayici:
         self.bilinen = simdi
         return bulunan
 
-    def birim(self, pid):
-        """Sürecin içinde durduğu kullanıcı birimi (app-steam@....service) ya da None."""
-        try:
-            yol = (self.proc / str(pid) / "cgroup").read_text()
-        except OSError:
-            return None
-        for parca in reversed(yol.strip().split("/")):
-            if parca.startswith("app-") and parca.endswith((".service", ".scope")):
-                return parca
-        return None
+
+# Oyun kapandıktan sonra da bir süre yaşayabilen yardımcılar. Yalnız bunlar kaldıysa oyun kapanmıştır.
+YARDIMCI = {
+    "reaper", "steam-launch-wr", "pressure-vessel", "pv-adverb", "srt-bwrap", "srt-logger", "bwrap", "bash", "sh", "env",
+    "python", "python3", "proton", "umu-run", "wineserver", "wine", "wine64", "wine-preloader", "wine64-preloade", "start.exe",
+    "services.exe", "winedevice.exe", "explorer.exe", "plugplay.exe", "svchost.exe", "rpcss.exe", "tabtip.exe", "steam.exe",
+    "conhost.exe", "wineboot.exe", "xalia.exe", "iscriptevaluat", "crashpad_handle", "gamemoderun", "mangohud", "heroic",
+    "legendary", "gogdl", "nile", "lutris-wrapper", "flatpak", "dbus-run-sessio", "xdg-dbus-proxy",
+}
+
+
+def yardimci_mi(ad):
+    return ad.lower() in YARDIMCI or ad.startswith(("pressure-vessel", "python3.", "pv-", "srt-"))
+
+
+def surecler(proc="/proc"):
+    """{pid: (üst pid, ad)}. Zombiler sayılmaz."""
+    sonuc = {}
+    for g in os.scandir(proc):
+        if g.name.isdigit():
+            try:
+                stat = (Path(proc) / g.name / "stat").read_bytes()
+                kalan = stat[stat.rindex(b")") + 2:].split()
+                if kalan[0] not in (b"Z", b"X"):
+                    sonuc[int(g.name)] = (int(kalan[1]), stat[stat.index(b"(") + 1:stat.rindex(b")")].decode(errors="replace"))
+            except (OSError, ValueError, IndexError):
+                pass
+    return sonuc
+
+
+def oyun_penceresi_var(kokler, liste):
+    """Oyunun kendisi (yardımcılar dışında bir süreç) çalışıyor mu? kokler: Tarayici'nin bulduğu süreçler."""
+    kokler = set(kokler)
+    for pid, (ust, ad) in liste.items():
+        if yardimci_mi(ad):
+            continue
+        gorulen = set()
+        while pid in liste and pid not in gorulen:
+            if pid in kokler:
+                return True
+            gorulen.add(pid)
+            pid = liste[pid][0]
+    return False

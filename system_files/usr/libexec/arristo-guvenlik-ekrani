@@ -1,0 +1,99 @@
+#!/usr/bin/python3
+"""Ctrl+Alt+Del ekranı: Görev Yöneticisi, kilit, oturum ve güç. Esc ya da boş yere tıklamak kapatır."""
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+from arristo_ortak import Adw, Gdk, Gtk, Uygulama  # noqa: E402
+
+CSS = """
+window.guvenlik { background-color: #05080b; }
+.guvenlik button.satir { background: transparent; box-shadow: none; padding: 14px 22px; border-radius: 12px; font-size: 17px; }
+.guvenlik button.satir:hover, .guvenlik button.satir:focus { background-color: #16202a; }
+.guvenlik button.guc { background: transparent; box-shadow: none; padding: 12px 18px; border-radius: 12px; }
+.guvenlik button.guc:hover, .guvenlik button.guc:focus { background-color: #16202a; }
+"""
+
+
+def oturum(is_):
+    return ["busctl", "--user", "call", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", is_]
+
+
+ISLER = (
+    ("Görev Yöneticisi", "utilities-system-monitor-symbolic", ["/usr/bin/plasma-systemmonitor"]),
+    ("Kilitle", "system-lock-screen-symbolic", ["busctl", "--user", "call", "org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", "Lock"]),
+    ("Oturumu kapat", "system-log-out-symbolic", oturum("logout")),
+)
+GUC = (
+    ("Uyku", "weather-clear-night-symbolic", ["systemctl", "suspend"]),
+    ("Yeniden başlat", "system-reboot-symbolic", oturum("logoutAndReboot")),
+    ("Kapat", "system-shutdown-symbolic", oturum("logoutAndShutdown")),
+)
+
+
+class Guvenlik(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Guvenlik")
+
+    def do_activate(self):
+        # İkinci basış ekranı kapatır
+        if self.get_active_window():
+            self.quit()
+        else:
+            Uygulama.do_activate(self)
+
+    def dugme(self, yazi, simge, komut, sinif, yon):
+        kutu = Gtk.Box(orientation=yon, spacing=16 if sinif == "satir" else 8)
+        kutu.append(Gtk.Image(icon_name=simge, pixel_size=22))
+        kutu.append(Gtk.Label(label=yazi))
+        d = Gtk.Button(child=kutu)
+        d.add_css_class(sinif)
+        d.connect("clicked", lambda *_: self.calistir(komut))
+        return d
+
+    def calistir(self, komut):
+        try:
+            # Bu pencere kapanınca program da kapanmasın
+            subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet", "--", *komut],
+                             stdin=subprocess.DEVNULL, start_new_session=True)
+        except OSError as h:
+            print(f"{komut[0]}: {h}", file=sys.stderr)
+        self.quit()
+
+    def pencere_ac(self):
+        stil = Gtk.CssProvider()
+        stil.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), stil, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        orta = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
+                       width_request=320)
+        logo = Gtk.Image(icon_name="arristo", pixel_size=72, margin_bottom=22)
+        orta.append(logo)
+        for i in ISLER:
+            orta.append(self.dugme(*i, "satir", Gtk.Orientation.HORIZONTAL))
+        vazgec = Gtk.Button(label="Vazgeç", halign=Gtk.Align.CENTER, margin_top=22, width_request=160)
+        vazgec.add_css_class("pill")
+        vazgec.connect("clicked", lambda *_: self.quit())
+        orta.append(vazgec)
+        guc = Gtk.Box(spacing=6, halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=36, margin_bottom=32)
+        for i in GUC:
+            guc.append(self.dugme(*i, "guc", Gtk.Orientation.VERTICAL))
+        zemin = Gtk.Box(hexpand=True, vexpand=True)
+        bos = Gtk.GestureClick()
+        bos.connect("released", lambda *_: self.quit())
+        zemin.add_controller(bos)
+        ust = Gtk.Overlay(child=zemin)
+        ust.add_overlay(orta)
+        ust.add_overlay(guc)
+        p = Adw.ApplicationWindow(application=self, title="Arristo", content=ust, decorated=False)
+        p.add_css_class("guvenlik")
+        tus = Gtk.EventControllerKey()
+        tus.connect("key-pressed", lambda _t, k, *_: k == Gdk.KEY_Escape and (self.quit() or True))
+        p.add_controller(tus)
+        p.fullscreen()
+        p.set_focus(orta.get_first_child().get_next_sibling())
+        return p
+
+
+if __name__ == "__main__":
+    sys.exit(Guvenlik().run([]))

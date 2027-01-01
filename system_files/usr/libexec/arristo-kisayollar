@@ -11,17 +11,18 @@ cagir() { busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalA
 # Tuş listesini sıradan bağımsız karşılaştırmak için: "ai 2 11 5" -> "11 5" sıralı
 sirala() { tr ' ' '\n' | tail -n +3 | sort | tr '\n' ' '; }
 
-# ata <iş> <tuş...>: KWin'deki bir işin tuşlarını değiştirir
+# ata <iş> <tuş...>: KWin'deki (ya da BILESEN'deki) bir işin tuşlarını değiştirir
+BILESEN=kwin
 ata() {
     local is="$1" simdiki varsayilan
     shift
-    simdiki="$(cagir shortcut as 4 kwin "$is" "" "" | sirala)"
-    varsayilan="$(cagir defaultShortcut as 4 kwin "$is" "" "" | sirala)"
+    simdiki="$(cagir shortcut as 4 "$BILESEN" "$is" "" "" | sirala)"
+    varsayilan="$(cagir defaultShortcut as 4 "$BILESEN" "$is" "" "" | sirala)"
     if [[ "$simdiki" != "$varsayilan" ]]; then
         echo "$is: kullanıcı değiştirmiş, dokunulmadı"
         return 0
     fi
-    cagir setForeignShortcut asai 4 kwin "$is" "" "" "$#" "$@" >/dev/null
+    cagir setForeignShortcut asai 4 "$BILESEN" "$is" "" "" "$#" "$@" >/dev/null
 }
 
 # Win+G: oyun göstergesi. KWin'in ızgara görünümünden alınır, kullanıcı onu değiştirdiyse dokunulmaz.
@@ -29,6 +30,19 @@ if [[ "${1:-}" == gosterge ]]; then
     cagir shortcut as 4 kwin "Grid View" "" "" >/dev/null 2>&1 || exit 1
     ata "Grid View"
     cagir setForeignShortcut asai 4 org.arristo.Gosterge.desktop _launch "" "" 1 $((META + 0x47)) >/dev/null
+    exit 0
+fi
+
+# Ctrl+Alt+Del: bizim ekran. Plasma'nın çıkış ekranından alınır. O kısayol oturum açılınca biraz geç kaydolur.
+if [[ "${1:-}" == guvenlik ]]; then
+    BILESEN=ksmserver
+    for _ in {1..20}; do
+        [[ -n "$(cagir defaultShortcut as 4 ksmserver "Log Out" "" "" 2>/dev/null | sirala)" ]] && break
+        sleep "${ARRISTO_BEKLEME:-2}"
+    done
+    [[ -n "$(cagir defaultShortcut as 4 ksmserver "Log Out" "" "" 2>/dev/null | sirala)" ]] || exit 1
+    ata "Log Out"
+    cagir setForeignShortcut asai 4 org.arristo.Guvenlik.desktop _launch "" "" 1 $((0x04000000 + ALT + 0x01000007)) >/dev/null
     exit 0
 fi
 
