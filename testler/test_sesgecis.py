@@ -321,6 +321,14 @@ class SesGecis(unittest.TestCase):
         e.otomatik = False
         self.assertEqual(e.calis(5).durum, "Kulaklık")
 
+    def test_sistemden_kisilan_mikrofon_kapali_kulaklik_sanilmaz(self):
+        e = acik()
+        e.mik = sg.KISIK
+        e.calis(600)
+        self.assertEqual((e.hedef, e.sorular, e.sorunlar), (KULAKLIK, 0, 0))
+        e.mik = SESSIZLIK
+        self.assertTrue(e.calis(6).soru_acik)
+
     def test_gecici_secim_kullanici_secimi_sanilmaz(self):
         e = acik().calis(3.9)  # düzenli denetim olayın hemen ardına denk gelsin
         e.cikis = "tv"

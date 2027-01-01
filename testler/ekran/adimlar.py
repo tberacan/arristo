@@ -115,7 +115,7 @@ def guncelle(m):
     bak = ("grep -n sharedActions: /usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml; "
            "stat -c '%y %n' /usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml; "
            "ls /usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui | head -40; "
-           "find ~/.cache -maxdepth 3 -iname '*qml*' -printf '%t %p\\n'; find ~/.cache -name '*.qmlc' -printf '%h\\n' | sort | uniq -c; "
+           "find ~/.cache -name '*.qmlc' -printf '%h\\n' | sort | uniq -c; "
            "grep -l FolderViewLayer -r ~/.cache --include=*.qmlc | head; cat ~/.cache/arristo-surum; "
            "systemctl --user cat plasma-plasmashell.service; systemctl --user status plasma-plasmashell --no-pager | head -20; "
            "tr '\\0' '\\n' < /proc/$(pgrep -x plasmashell)/environ | grep -i 'qml\\|cache'; cat ~/.config/arristo/gorunum-parcalar; "
@@ -135,11 +135,17 @@ def guncelle(m):
                 "sudo systemctl disable sshd; sudo ln -sf ../sshd.service /etc/systemd/system/multi-user.target.wants/sshd.service; "
                 "sudo cp /usr/lib/systemd/system/sshd.service /etc/systemd/system/sshd.service; sudo systemctl daemon-reload; "
                 "sudo bootc switch ghcr.io/tberacan/arristo-nvidia:latest 2>&1 | tail -3; sudo bootc status", 1200, "61-gecis.txt")[1][-1500:], flush=True)
+    # Yazma adımı normalde kapanışta olur. Burada elle yaptırılır ki hatası görülebilsin
+    print(m.ssh("df -h / /boot; systemctl status ostree-finalize-staged --no-pager; sudo systemctl stop ostree-finalize-staged; "
+                "sudo journalctl -b --no-pager -o cat -u ostree-finalize-staged -u ostree-finalize-staged-hold -u arristo-onyukleyici; "
+                "sudo ostree admin status; ls -la /boot/loader/entries/; sudo cat /boot/loader/entries/*; "
+                "sudo ausearch -m avc -ts recent | tail -20", 200, "61-yazma.txt")[1][-3500:], flush=True)
     m.ssh("sync; sudo systemctl reboot")
     time.sleep(25)
     print("Güncel sürüm açıldı:", m.masaustu_bekle("62-acilis"), flush=True)
     m.cek("62-yeni", 45)
     menuler("62-yeni")
+    m.ssh("sudo journalctl -b -1 --no-pager | tail -400", 60, "onceki-acilis.txt")
     m.ssh("rm -rf ~/.cache/plasmashell ~/.cache/qmlcache; systemctl --user restart plasma-plasmashell")
     time.sleep(20)
     menuler("63-onbelleksiz")

@@ -10,6 +10,8 @@ import time
 YOK, KULAKLIK, EKRAN = "yok", "kulaklik", "ekran"
 # Mikrofondan duyulan: alıcı yok / var ama dinlenemiyor / henüz veri gelmedi / tam sıfır / ses var
 CIHAZ_YOK, ENGELLI, HENUZ_YOK, SESSIZLIK, SINYAL = "cihaz-yok", "engelli", "henuz-yok", "sessizlik", "sinyal"
+# Mikrofon sistemden kısılmış (Sneak modu, ses menüsü): sıfır gelir ama kulaklık hakkında bir şey söylemez
+KISIK = "kisik"
 KAPATTIM, SESSIZDEYIM = "kapattim", "sessizdeyim"
 CIKIS, GIRIS = 0, 1
 
@@ -198,6 +200,10 @@ class Motor:
             self._son_sinyal = t
             self._engeli_temizle(t)
 
+        if d == KISIK:
+            self._son_sinyal, self._kayip = t, None
+            self._soruyu_kapat()
+            return
         if d == CIHAZ_YOK:
             # Alıcı takılı değil: soracak bir şey yok. Açılışta ve uyanışta cihazlar geç gelebilir.
             if self._kayip is None:
