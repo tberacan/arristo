@@ -137,6 +137,17 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 
 Açık kalan: kulaklık denemesi, güvenlik duvarı 1025-65535 arası kapıları açık bırakıyor (Fedora Workstation varsayılanı).
 
+**SIRADAKİ FAZ (2 Ocak 02:10, Bera "talimatımla başla" dedi: onun "başla" demesi beklenir)**
+
+Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi.
+
+1. **HATA: çöpe tıklayınca "Uygulama Seç" açılıyor** (fotoğraf var). `Dock.qml` > `copuAc` genel açma yolunu kullanıyor, KDE `trash:/` adresinin türünü boş buluyor. Doğrudan Dolphin ile açılacak. Ekran testine çöpe tıklama eklenecek, şimdiye kadar hiç denenmemiş
+2. **HATA: Ses Geçişi, "Ekrandayken mikrofonu kapalı tut" seçili ama mikrofon simgesi sağ üstte duruyor.** Aday: `arristo_sesgecis.py` bunu yalnız kulaklık kapalı bilinirken uyguluyor (`acik is False`), elle ekrana geçilince dinleme sürüyor. Bera'nın kastı simgenin kendisi olabilir, başlarken doğrula
+3. **Klasör ve dosya simgeleri daha sade ve lüks** (Bera: "macinki gibi"). Özgün çizim, Apple'ınki kopyalanmaz. Önce taslak gösterilir, onaydan sonra uygulanır
+4. Denemelerde `kioworker` çöküyor (klasör küçük resimleri sırasında olabilir), nedeni aranacak
+5. "Uygulama Seç" penceresinde Bazzite Portal, Documentation, Account authentication gibi İngilizce ya da gereksiz programlar görünüyor, gizlenecek
+6. Donma ve kulaklık denemelerinden çıkanlar
+
 İkinci disk ekleme de denenecek: araç GNOME Diskler (`gnome-disk-utility`), KDE Partition Manager Bazzite'ta yok.
 
 **1. Güvenli yayın**
