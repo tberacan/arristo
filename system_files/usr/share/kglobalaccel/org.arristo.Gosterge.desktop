@@ -1,8 +1,9 @@
+# Menüde çıkmaz (applications klasöründe değil). NoDisplay yazılmaz: KDE o zaman kısayolu da atlıyor.
 [Desktop Entry]
 Type=Application
 Name=Oyun göstergesi
 Name[en]=Game overlay
 Exec=/usr/libexec/arristo-gosterge degistir
 Icon=utilities-system-monitor
-NoDisplay=true
+StartupNotify=false
 X-KDE-Shortcuts=Meta+G

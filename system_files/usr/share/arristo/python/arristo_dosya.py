@@ -432,7 +432,37 @@ def _yer_imi(ad, adres_, simge_, sira, **ek):
     return b
 
 
-def sol_cubuk(metin, ev, klasorler):
+def renk_adresi(renk, kullaniliyor):
+    """Hiç kullanılmamış renk KDE'de hata verir. O zaman bütün etiketlerin listesi açılır."""
+    return "tags:/" + (quote(renk.ad) if kullaniliyor else f"?{renk.kimlik}")
+
+
+def _xbel(kok):
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n' + ET.tostring(kok, encoding="unicode") + "\n"
+
+
+def renk_baglarini_yenile(kullanilan):
+    """Renk ilk kez kullanılınca ya da bırakılınca sol çubuktaki bağını düzeltir."""
+    yol = veri_klasoru() / "user-places.xbel"
+    for onek, ad in XB.items():
+        ET.register_namespace(onek, ad)
+    try:
+        kok = ET.fromstring(_metin_oku(yol))
+    except ET.ParseError:
+        return False
+    degisti = False
+    for b in kok.findall("bookmark"):
+        simge_ = b.find(f".//{{{XB['bookmark']}}}icon")
+        r = next((r for r in RENKLER if simge_ is not None and simge_.get("name") == r.nokta_simgesi), None)
+        if r and b.get("href", "").startswith("tags:/") and b.get("href") != (yeni := renk_adresi(r, r.kimlik in kullanilan)):
+            b.set("href", yeni)
+            degisti = True
+    if degisti:
+        _yerine_koy(str(yol), _xbel(kok))
+    return degisti
+
+
+def sol_cubuk(metin, ev, klasorler, kullanilan=()):
     """user-places.xbel içeriğini düzenler. klasorler: {"DOWNLOAD": yol, ...}. Kullanıcının eklediği yerler kalır."""
     for onek, ad in XB.items():
         ET.register_namespace(onek, ad)
@@ -459,11 +489,11 @@ def sol_cubuk(metin, ev, klasorler):
         if b.get("href", "").startswith("tags:"):
             kok.remove(b)
     for i, r in enumerate(RENKLER):
-        kok.append(_yer_imi(r.ad, "tags:/" + quote(r.ad), r.nokta_simgesi, 30 + i))
+        kok.append(_yer_imi(r.ad, renk_adresi(r, r.kimlik in kullanilan), r.nokta_simgesi, 30 + i))
         # KIO renk kullanılınca aynı adla ikinci bir satır açar: gizlisini biz önceden koyuyoruz
         kok.append(_yer_imi(r.ad, "tags:/" + quote(r.ad), "tag", 50 + i, tag=r.ad, isSystemItem="true", IsHidden="true"))
     kok.append(_yer_imi("All tags", "tags:/", "tag", 70, isSystemItem="true", IsHidden="true"))
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n' + ET.tostring(kok, encoding="unicode") + "\n")
+    return _xbel(kok)
 
 
 def dosyalar_duzeni(klasorler):

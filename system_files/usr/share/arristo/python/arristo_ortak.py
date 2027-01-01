@@ -12,6 +12,7 @@ button.suggested-action { background-color: #1a77d9; color: #ffffff; }
 button.suggested-action:hover { background-color: #2a86e6; }
 progressbar > trough { background-color: #1c252e; }
 progressbar > trough > progress { background-color: #1a77d9; }
+.sidebar-pane, .sidebar-pane headerbar { background-color: #080b0f; }
 .ikincil { color: #b9bfc6; }
 .buyuk-baslik { font-size: 22px; font-weight: 600; }
 """

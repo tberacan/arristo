@@ -67,7 +67,9 @@ def boya(kimlik, yollar):
             hatalar.append(str(h))
     if tamam:
         try:
-            ad.Dizin().guncelle(tamam)
+            dizin = ad.Dizin()
+            dizin.guncelle(tamam)
+            ad.renk_baglarini_yenile({r for _, r in dizin.listele()})
         except (OSError, sqlite3.Error) as h:  # sonraki taramada yine bulunur
             print(f"Liste güncellenemedi: {h}", file=sys.stderr)
         yayinla(tamam)
@@ -97,6 +99,10 @@ def main(arg):
         klasorler = {t: GLib.get_user_special_dir(getattr(GLib.UserDirectory, f"DIRECTORY_{t}")) for _, t, _ in ad.YERLER}
         ad.dosyalar_duzeni({t: y for t, y in klasorler.items()
                             if y and os.path.isdir(y) and os.path.realpath(y) != ev})
+        try:
+            ad.renk_baglarini_yenile({r for _, r in ad.Dizin().listele()})
+        except (OSError, sqlite3.Error) as h:
+            print(f"Sol çubuk yenilenemedi: {h}", file=sys.stderr)
         return 0
     print(__doc__, file=sys.stderr)
     return 2

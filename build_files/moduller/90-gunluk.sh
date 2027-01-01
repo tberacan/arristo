@@ -42,7 +42,7 @@ PY
 kisayol org.kde.spectacle.desktop Meta+R -              # Win+R çalıştır penceresine kalsın
 kisayol org.kde.krunner.desktop - Meta+R
 kisayol org.kde.dolphin.desktop - Meta+E
-# Win+I: org.arristo.Ayarlar.desktop içinde yazılı
+kisayol systemsettings.desktop Meta+I -                  # Win+I sade Ayarlar'ın (org.arristo.Ayarlar.desktop)
 kisayol org.kde.plasma-systemmonitor.desktop - Ctrl+Shift+Esc
 
 ### Masaüstünde sağ tık > Yenile

@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -104,7 +105,7 @@ class SolCubuk(unittest.TestCase):
     def test_bastan(self):
         a = self.adresler(dosya.sol_cubuk("", "/home/b", self.KLASOR))
         self.assertEqual(a[0], "file:///home/b")
-        self.assertEqual([x for x in a if x.startswith("tags")][0], "tags:/K%C4%B1rm%C4%B1z%C4%B1")
+        self.assertEqual([x for x in a if x.startswith("tags")][0], "tags:/?kirmizi")
         self.assertEqual(a[-1], "tags:/")
 
     def test_kullanicininki_kalir_tekrar_etmez(self):
@@ -116,6 +117,19 @@ class SolCubuk(unittest.TestCase):
         self.assertEqual(len(a), len(self.adresler(bir)) + 1)
         gizli = [b for b in ET.fromstring(iki).findall("bookmark") if "IsHidden>true" in ET.tostring(b, "unicode")]
         self.assertEqual(len(gizli), len(dosya.RENKLER) + 1)
+
+
+class RenkBaglari(Gecici):
+    def test_kullanilan_renk(self):
+        with unittest.mock.patch.dict(os.environ, XDG_DATA_HOME=str(self.k)):
+            self.assertFalse(dosya.renk_baglarini_yenile({"mor"}), "dosya yokken sessizce geçer")
+            f = self.k / "user-places.xbel"
+            f.write_text(dosya.sol_cubuk("", "/home/b", {}))
+            self.assertTrue(dosya.renk_baglarini_yenile({"mor"}))
+            self.assertFalse(dosya.renk_baglarini_yenile({"mor"}))
+            a = [b.get("href") for b in ET.parse(f).getroot().findall("bookmark")]
+            self.assertEqual(a.count("tags:/Mor"), 2)
+            self.assertIn("tags:/?gri", a)
 
 
 class ZatenKurulu(Gecici):
