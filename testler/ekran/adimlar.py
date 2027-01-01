@@ -110,6 +110,41 @@ def onyukleyici(m):
     yeniden("53-f4", "sleep 12", f4=True)
 
 
+def guncelle(m):
+    """Gerçek güncelleme: eski yayındaki kullanıcı yeni yayına geçer, yenilikler ona ulaşıyor mu?"""
+    bak = ("grep -n sharedActions: /usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml; "
+           "stat -c '%y %n' /usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml; "
+           "ls /usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui | head -40; "
+           "find ~/.cache -maxdepth 3 -iname '*qml*' -printf '%t %p\\n'; find ~/.cache -name '*.qmlc' -printf '%h\\n' | sort | uniq -c; "
+           "grep -l FolderViewLayer -r ~/.cache --include=*.qmlc | head; cat ~/.cache/arristo-surum; "
+           "systemctl --user cat plasma-plasmashell.service; systemctl --user status plasma-plasmashell --no-pager | head -20; "
+           "tr '\\0' '\\n' < /proc/$(pgrep -x plasmashell)/environ | grep -i 'qml\\|cache'; cat ~/.config/arristo/gorunum-parcalar; "
+           "journalctl --user -b --no-pager | grep -i 'onbellek\\|arristo-gorunum\\|contextual'")
+
+    def menuler(ad):
+        m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity")
+        m.ssh(bak, cikti=f"{ad}.txt")
+        m.tikla(300, 450, "right")
+        m.cek(f"{ad}-sagtik", 2)
+        m.tus("esc")
+    m.cek("60-eski", 45)
+    menuler("60-eski")
+    # Deneme kullanıcısı imajın kendi /etc'sinde: dokunulmamış dosya güncellemede silinir, o yüzden yeniden yazılır
+    print(m.ssh("sudo useradd -M yedek; for f in /etc/sudoers.d/deneme /etc/ssh/sshd_config.d/01-deneme.conf /etc/plasmalogin.conf /etc/sddm.conf "
+                "/etc/plasmalogin.conf.d/90-deneme.conf /etc/sddm.conf.d/90-deneme.conf; do echo '# kalsin' | sudo tee -a $f >/dev/null; done; "
+                "sudo systemctl disable sshd; sudo ln -sf ../sshd.service /etc/systemd/system/multi-user.target.wants/sshd.service; "
+                "sudo cp /usr/lib/systemd/system/sshd.service /etc/systemd/system/sshd.service; sudo systemctl daemon-reload; "
+                "sudo bootc switch ghcr.io/tberacan/arristo-nvidia:latest 2>&1 | tail -3; sudo bootc status", 1200, "61-gecis.txt")[1][-1500:], flush=True)
+    m.ssh("sync; sudo systemctl reboot")
+    time.sleep(25)
+    print("Güncel sürüm açıldı:", m.masaustu_bekle("62-acilis"), flush=True)
+    m.cek("62-yeni", 45)
+    menuler("62-yeni")
+    m.ssh("rm -rf ~/.cache/plasmashell ~/.cache/qmlcache; systemctl --user restart plasma-plasmashell")
+    time.sleep(20)
+    menuler("63-onbelleksiz")
+
+
 def kisa(m):
     """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
     m.cek("01-ilk-acilis", 45)

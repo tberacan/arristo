@@ -127,7 +127,8 @@ def main():
         hazir = m.masaustu_bekle("00-acilis")
         print("Masaüstü hazır:", hazir, f"{time.time() - m.basla:.0f} sn", flush=True)
         import adimlar
-        (adimlar.kisa if "kisa" in os.environ.get("GITHUB_REF_NAME", "") else adimlar.gez)(m)
+        dal = os.environ.get("GITHUB_REF_NAME", "")
+        (adimlar.guncelle if "guncelleme" in dal else adimlar.kisa if "kisa" in dal else adimlar.gez)(m)
     finally:
         for komut, ad in (("journalctl --user --no-pager -b", "oturum.log"), ("sudo journalctl --no-pager -b", "sistem.log"),
                           ("systemd-analyze; systemd-analyze blame | head -40; systemd-analyze critical-chain --no-pager", "acilis-suresi.txt"),
