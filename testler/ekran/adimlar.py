@@ -330,7 +330,9 @@ def ust_cubuk(m):
     m.ssh("pgrep -a dolphin; pkill -x dolphin", cikti="92-cop-acilan.txt")
     m.ssh("grep -n -B12 hiddenItems ~/.config/plasma-org.kde.plasma.desktop-appletsrc; cat ~/.config/arristo/gorunum-parcalar", cikti="93-tepsi.txt")
     m.cek("93-mikrofon-once", 1)
-    m.ssh("systemd-run --user --collect --unit=t-rec parecord --client-name=Deneme /tmp/kayit.wav; sleep 1; pactl list short source-outputs; pactl list short sources", cikti="93-kayit.txt")
+    m.ssh("pactl load-module module-null-sink sink_name=mikkay; systemd-run --user --collect --unit=t-mikk pw-loopback --capture-props='{ target.object=mikkay stream.capture.sink=true }' "
+          "--playback-props='{ media.class=Audio/Source node.name=deneme_mik node.description=Mikrofon }'; sleep 3; "
+          "systemd-run --user --collect --unit=t-rec parecord -d deneme_mik --client-name=Deneme /tmp/kayit.wav; sleep 1; pactl list short source-outputs; pactl list short sources", cikti="93-kayit.txt")
     m.cek("93-mikrofon-isik", 3)
     m.git(1235, 12)
     m.cek("93-mikrofon-ipucu", 3)
@@ -350,7 +352,7 @@ def ust_cubuk(m):
           "echo \"$(basename $f)|$(grep -m1 ^Name= $f)|$(grep -m1 ^Name.tr. $f)|$(grep -m1 ^NoDisplay= $f)|$p\"; done | sort; echo =====; "
           "for p in $(rpm -qf --qf '%{NAME}\\n' /usr/share/applications/*.desktop 2>/dev/null | grep -v ' ' | sort -u); do "
           "s=$(rpm -q --qf '%{SIZE}' $p | head -c 12); rpm -e --test $p >/tmp/e 2>&1 && echo \"$p|$s|silinebilir\" || echo \"$p|$s|$(grep -c needed /tmp/e) bağlı\"; done", 180, "95-programlar.txt")
-    m.ssh("sudo coredumpctl info kioworker --no-pager 2>/dev/null | grep -v Module | head -120", 60, "95-cokme.txt")
+    m.ssh("sudo coredumpctl info COREDUMP_COMM=kioworker --no-pager 2>&1 | grep -v Module | head -120", 60, "95-cokme.txt")
 
 
 def kisa(m):
@@ -363,6 +365,22 @@ def kisa(m):
     m.ssh("pkill -f [a]rristo-karsilama")
     ust_cubuk(m)
     dosyalar(m)
+    for b in ("internet", "ekran", "klavye"):
+        m.ssh(f"systemd-run --user --collect --unit=t-a arristo-ayarlar {b}")
+        m.cek(f"96-ayarlar-{b}", 4)
+        m.ssh("systemctl --user stop t-a")
+    m.ssh("mkdir -p ~/Simge; cd ~/Simge; touch a.txt b.odt c.pdf d.ods e.odp f.flac g.mp4 h.zip i.py j.iso; python3 -c \"open('k.png','wb').write(b'x')\"; "
+          "systemd-run --user --collect --unit=t-s dolphin $HOME/Simge")
+    m.cek("96-dosya-simgeleri", 7)
+    m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-s2 dolphin $HOME")
+    m.cek("96-klasorler", 6)
+    m.ssh("pkill -x dolphin")
+    m.tus("meta_l")
+    m.cek("96-baslat", 4)
+    m.tus("esc")
+    m.ssh("systemd-run --user --collect --unit=t-ss systemsettings")
+    m.cek("96-gelismis", 7)
+    m.ssh("systemctl --user stop t-ss; rpm -q btrfs-assistant cardwire-gui kdebugsettings khelpcenter waydroid; ls /usr/share/applications | wc -l", cikti="96-paket.txt")
 
 
 def firefox_dili(m):

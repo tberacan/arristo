@@ -93,6 +93,10 @@ gizle fish.desktop
 gizle htop.desktop
 gizle btop.desktop
 gizle yad-settings.desktop
+gizle yad-icon-browser.desktop
+gizle nvtop.desktop
+gizle org.kde.kdeconnect.nonplasma.desktop
+gizle com.gerbilsoft.rom-properties.rp-config.desktop
 
 ### Sağ tık > Yeni oluştur
 sablon_ad() {

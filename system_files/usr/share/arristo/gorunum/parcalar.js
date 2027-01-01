@@ -144,11 +144,10 @@ var parcalar = {
         if (tepsi.length === 0) {
             return "tamam";
         }
+        // Plasma 6.8'de tepsinin ayarı kendi içindedir, eskiden ayrı bir kaptaydı
         tepsi[0].currentConfigGroup = [];
-        var ic = desktopById(tepsi[0].readConfig("SystrayContainmentId"));
-        if (!ic) {
-            return "bekle";
-        }
+        var kap = Number(tepsi[0].readConfig("SystrayContainmentId", 0));
+        var ic = kap > 0 && desktopById(kap) || tepsi[0];
         ic.currentConfigGroup = ["General"];
         var deger = ic.readConfig("hiddenItems");
         var gizli = (Array.isArray(deger) ? deger : String(deger || "").split(",")).filter(function (x) { return x !== ""; });

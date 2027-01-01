@@ -37,33 +37,45 @@ static QAction *dugme(QMainWindow *pencere, const char *ad, const QString &yazi,
     return a;
 }
 
-// Düğmeler hep en sağda durur: araç çubuğu yeniden kurulursa sona geri alınır
+// Düğmelerin ayrı, daralmayan bir çubuğu vardır: aynı çubukta olsalar dar pencerede "»" menüsüne düşüyorlardı.
+// Çubuk ana çubuğun satırındadır, Dolphin pencere düzenini geri yükleyince yeri yeniden denetlenir.
 static void dugmeleriKoy(QMainWindow *pencere)
 {
-    QToolBar *c = cubuk(pencere);
-    if (!c) {
+    QToolBar *ana = cubuk(pencere);
+    if (!ana) {
         return;
     }
-    const bool ilk = !pencere->findChild<QAction *>(QStringLiteral("arristo_kapat"), Qt::FindDirectChildrenOnly);
-    QAction *kucult = dugme(pencere, "kucult", QStringLiteral("Küçült"), "window-minimize-symbolic");
-    QAction *buyutme = dugme(pencere, "buyut", QStringLiteral("Büyüt"), "window-maximize-symbolic");
-    QAction *kapat = dugme(pencere, "kapat", QStringLiteral("Kapat"), "window-close-symbolic");
-    if (ilk) {
+    ana->setMovable(false);
+    ana->setContentsMargins(8, 6, 0, 6);
+    auto *c = pencere->findChild<QToolBar *>(QStringLiteral("arristoPencere"), Qt::FindDirectChildrenOnly);
+    if (!c) {
+        QAction *kucult = dugme(pencere, "kucult", QStringLiteral("Küçült"), "window-minimize-symbolic");
+        QAction *buyutme = dugme(pencere, "buyut", QStringLiteral("Büyüt"), "window-maximize-symbolic");
+        QAction *kapat = dugme(pencere, "kapat", QStringLiteral("Kapat"), "window-close-symbolic");
         QObject::connect(kucult, &QAction::triggered, pencere, &QWidget::showMinimized);
         QObject::connect(buyutme, &QAction::triggered, pencere, [pencere] {
             buyut(pencere);
         });
         QObject::connect(kapat, &QAction::triggered, pencere, &QWidget::close);
+        c = new QToolBar(QStringLiteral("Pencere düğmeleri"), pencere);
+        c->setObjectName(QStringLiteral("arristoPencere"));
+        c->setMovable(false);
+        c->setFloatable(false);
+        c->setContextMenuPolicy(Qt::PreventContextMenu);
+        c->toggleViewAction()->setEnabled(false);
+        c->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        c->setIconSize(ana->iconSize());
+        c->setContentsMargins(0, 6, 8, 6);
+        c->addActions({kucult, buyutme, kapat});
+        pencere->addToolBar(Qt::TopToolBarArea, c);
     }
-    const QList<QAction *> simdiki = c->actions();
-    if (!simdiki.endsWith(kapat) || !simdiki.contains(kucult)) {
-        for (QAction *a : {kucult, buyutme, kapat}) {
-            c->removeAction(a);
-            c->addAction(a);
-        }
+    c->setFixedWidth(c->sizeHint().width());
+    if (pencere->toolBarArea(c) != Qt::TopToolBarArea || pencere->toolBarBreak(c) || (ana->isVisible() && c->isVisible() && c->y() != ana->y())) {
+        pencere->removeToolBar(c);
+        pencere->addToolBar(Qt::TopToolBarArea, c);
+        pencere->removeToolBarBreak(c);
     }
-    c->setMovable(false);
-    c->setContentsMargins(8, 6, 8, 6);
+    c->show();
 }
 
 static void baslikIsaretle(QWidget *pencere)
@@ -96,18 +108,13 @@ bool TekSira::eventFilter(QObject *nesne, QEvent *olay)
             break;
         }
         dugmeleriKoy(p);
+        if (olay->type() == QEvent::Show) {
+            QMetaObject::invokeMethod(p, [p] { dugmeleriKoy(p); }, Qt::QueuedConnection);
+        }
         baslikIsaretle(p);
         if (auto *a = p->findChild<QAction *>(QStringLiteral("arristo_buyut"), Qt::FindDirectChildrenOnly)) {
             a->setIcon(QIcon::fromTheme(p->isMaximized() ? QStringLiteral("window-restore-symbolic") : QStringLiteral("window-maximize-symbolic")));
             a->setText(p->isMaximized() ? QStringLiteral("Önceki boyut") : QStringLiteral("Büyüt"));
-        }
-        break;
-    }
-    case QEvent::ActionAdded: {
-        auto *c = qobject_cast<QToolBar *>(nesne);
-        auto *p = c ? qobject_cast<QMainWindow *>(c->parentWidget()) : nullptr;
-        if (p && p->isVisible() && c->objectName() == QLatin1String("mainToolBar") && p->inherits("DolphinMainWindow")) {
-            QMetaObject::invokeMethod(p, [p] { dugmeleriKoy(p); }, Qt::QueuedConnection);
         }
         break;
     }

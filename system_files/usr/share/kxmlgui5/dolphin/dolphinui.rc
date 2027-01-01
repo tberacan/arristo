@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Arristo: Dolphin'in kendi dosyası, yalnız araç çubukları değişti (tek sıra, gerisi sağ tıkta ve üç noktada) -->
-<gui name="dolphin" version="1001">
+<gui name="dolphin" version="1002">
     <MenuBar>
         <Menu name="file">
             <Action name="new_menu" />
@@ -117,7 +117,6 @@
         <Action name="toggle_search" />
         <Action name="view_mode" />
         <Action name="hamburger_menu" />
-        <Separator/>
     </ToolBar>
     <ActionProperties scheme="Default">
         <Action priority="0" name="go_back"/>
