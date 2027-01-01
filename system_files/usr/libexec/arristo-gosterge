@@ -1,0 +1,31 @@
+#!/usr/bin/bash
+# Oyun içi performans göstergesi.  hazirla: ayar dosyasını koyar.  degistir: gösterir ya da gizler (Win+G).
+# MangoHud ayar dosyasını sürekli izler: satır değişince açık oyunda anında görünür ya da kaybolur.
+set -u
+AYAR="${XDG_CONFIG_HOME:-$HOME/.config}/arristo"
+DOSYA="$AYAR/gosterge.conf"
+KAYNAK="${ARRISTO_GOSTERGE:-/usr/share/arristo/oyun/gosterge.conf}"
+yaz() {
+    busctl --user call org.kde.plasmashell /org/kde/osdService org.kde.osdService showText ss \
+        utilities-system-monitor "$1" >/dev/null 2>&1 || true
+}
+mkdir -p "$AYAR"
+[[ -s "$DOSYA" ]] || cp "$KAYNAK" "$DOSYA" || exit 1
+case "${1:-}" in
+    hazirla) ;;
+    degistir)
+        if [[ -e "$AYAR/gosterge-kapali" ]]; then
+            yaz "Gösterge kapalı: Ayarlar > Oyun"
+            exit 0
+        fi
+        icerik="$(<"$DOSYA")"
+        # Dosya yerinde değiştirilir, yenisiyle değiştirilirse MangoHud izlemeyi kaybedebilir
+        if grep -qx 'no_display' <<< "$icerik"; then
+            grep -vx 'no_display' <<< "$icerik" > "$DOSYA"
+            yaz "Gösterge açık"
+        else
+            printf 'no_display\n%s\n' "$icerik" > "$DOSYA"
+            yaz "Gösterge kapalı"
+        fi ;;
+    *) echo "kullanım: arristo-gosterge hazirla|degistir" >&2; exit 2 ;;
+esac

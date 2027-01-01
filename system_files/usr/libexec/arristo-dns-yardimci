@@ -1,0 +1,58 @@
+#!/usr/bin/python3 -I
+"""DNS seçimini yazan küçük yetkili parça. Yalnız hazır seçenek adlarını kabul eder, adres almaz.
+
+Çıkış kodu: 0 oldu, 2 geçersiz seçenek, 3 yeni DNS bu ağda yanıt vermedi (eskisi geri kondu).
+"""
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/share/arristo/python")
+import arristo_dns as d  # noqa: E402
+
+ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8"}
+
+
+def yaz(metin):
+    if metin is None:
+        d.AYAR.unlink(missing_ok=True)
+    else:
+        d.AYAR.parent.mkdir(parents=True, exist_ok=True)
+        gecici = d.AYAR.with_suffix(".yeni")
+        gecici.write_text(metin, encoding="utf-8")
+        os.chmod(gecici, 0o644)
+        gecici.replace(d.AYAR)
+    subprocess.run(["systemctl", "restart", "systemd-resolved.service"], check=True, timeout=30, env=ORTAM)
+
+
+def calisiyor_mu(deneme=1):
+    for i in range(deneme):
+        if i:
+            time.sleep(1)
+        try:
+            if subprocess.run(["resolvectl", "query", "--cache=no", "flathub.org"], capture_output=True, timeout=5,
+                              env=ORTAM).returncode == 0:
+                return True
+        except subprocess.TimeoutExpired:
+            pass
+    return False
+
+
+def main(arg):
+    if len(arg) != 1 or arg[0] not in d.SECENEK:
+        return 2
+    try:
+        eski = d.AYAR.read_text(encoding="utf-8")
+    except OSError:
+        eski = None
+    vardi = calisiyor_mu(2)
+    yaz(None if arg[0] == d.VARSAYILAN else d.icerik(arg[0]))
+    if vardi and not calisiyor_mu(8):
+        yaz(eski)
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

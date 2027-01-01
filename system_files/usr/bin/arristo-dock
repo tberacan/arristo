@@ -27,7 +27,7 @@ SORUNLU = AYAR / "dock-sorunlu"    # dock'un açılamadığı sürüm
 DENETIM = AYAR / "dock-denetim"    # en son çalıştığı görülen sürüm
 SURE = float(os.environ.get("ARRISTO_DOCK_SURE", 45))
 BEKLEME = float(os.environ.get("ARRISTO_DOCK_BEKLEME", 60))
-VARSAYILAN = ["applications:io.github.kolunmi.Bazaar.desktop", "applications:org.arristo.Dosyalar.desktop", "applications:steam.desktop"]
+VARSAYILAN = ["applications:io.github.kolunmi.Bazaar.desktop", "applications:org.kde.dolphin.desktop", "applications:steam.desktop"]
 
 
 class Hata(Exception):

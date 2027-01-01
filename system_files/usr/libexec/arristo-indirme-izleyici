@@ -100,7 +100,7 @@ class Izleyici:
         baslik, metin, dugme = ak.bildirim(yol)
         veri = GLib.Variant("(susssasa{sv}i)", (
             "Program Kur", 0, KURUCU, baslik, metin, ["default", dugme, "kur", dugme],
-            {"desktop-entry": GLib.Variant("s", KURUCU)}, 20000))
+            {"desktop-entry": GLib.Variant("s", KURUCU)}, 0))  # kendiliğinden kaybolmaz
 
         def bitti(yolu, sonuc):
             try:

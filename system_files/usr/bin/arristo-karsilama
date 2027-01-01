@@ -18,6 +18,7 @@ import arristo_karsilama as k  # noqa: E402
 if __name__ == "__main__" and sys.argv[1:] == ["--ilk"] and k.goruldu_mu():
     sys.exit(0)
 
+import arristo_dns as dns  # noqa: E402
 import arristo_kurulum as ak  # noqa: E402
 import arristo_sesayar as sesayar  # noqa: E402
 from arristo_ortak import Uygulama  # noqa: E402
@@ -54,13 +55,6 @@ button.kart.secili, .kart.secili { border-color: #4a9ff0; background-color: alph
 .yuvarlak-kirmizi { color: #ff9a8b; }
 .uyari { color: #f0c36d; font-size: 14px; }
 """
-
-MODLAR = (
-    ("standart", "Standart", "Arristo", "Günlük kullanım için. Kendi ayarların geçerli."),
-    ("oyun", "Oyun", "ArristoOyun", "Tam güç. Oynarken bildirim gelmez."),
-    ("eco", "Eco", "ArristoEco", "Pil uzun gitsin diye ekran kısılır, animasyonlar durur."),
-    ("sneak", "Sneak", "ArristoSneak", "Ses, mikrofon ve bildirimler kapanır, ekran kısılır."),
-)
 
 
 def arkada(is_, bitince):
@@ -247,9 +241,11 @@ class ProgramKarti(Gtk.Box):
 
 
 class Pencere(Adw.ApplicationWindow):
-    SAYFALAR = ("hosgeldin", "dil", "mod", "ses", "programlar", "steam", "oyunlar", "hazir")
+    SAYFALAR = ("hosgeldin", "dil", "internet", "ses", "programlar", "steam", "oyunlar", "hazir")
 
     def __init__(self, uygulama):
+        if not k.usb_kulaklik_var():  # ilgilendirmeyen soru sorulmasın, Ayarlar > Ses'te duruyor
+            self.SAYFALAR = tuple(s for s in self.SAYFALAR if s != "ses")
         super().__init__(application=uygulama, title="Karşılama", default_width=920, default_height=710)
         self.set_size_request(640, 480)
         self.boyut, self.bos_yer = {}, None
@@ -329,7 +325,6 @@ class Pencere(Adw.ApplicationWindow):
                 self.klavye_secimi.sec(sonuc[1])
                 self.baska_klavye.set_visible(not sonuc[1])
         arkada(lambda: (k.dil(), k.klavye()), dil_geldi)
-        arkada(k.mod, lambda sonuc, hata: None if hata else self.mod_secimi.sec(sonuc[0]))
         self.programlari_sor()
 
     def programlari_sor(self):
@@ -422,47 +417,6 @@ class Pencere(Adw.ApplicationWindow):
             self.deneme.set_text("")
             self.deneme.grab_focus()
         self.secim_yap(self.klavye_secimi, lambda: k.klavye_sec(ad), eski, bitti)
-
-    # --- 3. Mod
-
-    def sayfa_mod(self):
-        self.mod_secimi = Secim(self.mod_secildi)
-        izgara = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True)
-        for i, (ad, isim, tema, alt) in enumerate(MODLAR):
-            icerik = dikey(self.mod_onizleme(ad, tema), yazi(isim, "kart-adi", margin_top=6), yazi(alt, "ayrinti"),
-                           bosluk=2)
-            izgara.attach(self.mod_secimi.ekle(ad, icerik, isim), i % 2, i // 2, 1, 1)
-        self.mod_notu = yazi("Modu istediğin an sağ üstteki düğmeden değiştirirsin.", "ayrinti")
-        return baslikli_sayfa("Görünümünü seç", "Her mod renkleri de bilgisayarın davranışını da değiştirir. "
-                              "Tıkla, hemen gör.", izgara, self.mod_notu, bosluk=16)
-
-    @staticmethod
-    def mod_onizleme(ad, tema):
-        """Modun duvar kağıdı, üst çubuğu ve dock'u ile küçük bir masaüstü."""
-        resim = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, height_request=104, can_shrink=True)
-        resim.set_filename(f"{PAYLASIM}/wallpapers/{tema}/contents/screenshot.jpg")
-        amblem = tema_simgesi("arristo" if ad == "standart" else f"arristo-{ad}", 20)
-        dock = yatay(amblem, bosluk=5, halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=7,
-                     css_classes=["mini-dock"])
-        for dosya in ("apps/system-software-install", "apps/system-file-manager", "apps/web-browser",
-                      "apps/applications-games", "places/user-trash"):
-            yol = f"{PAYLASIM}/icons/{tema}/scalable/{dosya}.svg"
-            if os.path.exists(yol):
-                dock.append(simge(yol, 18))
-        ust = Gtk.Box(valign=Gtk.Align.START, css_classes=["mini-ust"])
-        katman = Gtk.Overlay(child=resim, overflow=Gtk.Overflow.HIDDEN, css_classes=["onizleme"])
-        katman.add_overlay(ust)
-        katman.add_overlay(dock)
-        return katman
-
-    def mod_secildi(self, ad, eski):
-        self.mod_notu.set_text("Hazırlanıyor…")
-
-        def bitti(sonuc):
-            _etkin, eksik = sonuc
-            self.mod_notu.set_text(f"Bu bilgisayarda yapılamadı: {eksik}." if eksik else
-                                   "Hazır. Modu istediğin an sağ üstteki düğmeden değiştirirsin.")
-        self.secim_yap(self.mod_secimi, lambda: k.mod_sec(ad), eski, bitti)
 
     # --- 4. Programlar
 
@@ -657,6 +611,46 @@ class Pencere(Adw.ApplicationWindow):
 
     # --- Kablosuz kulaklık
 
+    def sayfa_internet(self):
+        self.dns_notu = yazi("", "ayrinti")
+        self.dns_kimlik = dns.simdiki()
+        sira = [s.kimlik for s in dns.SECENEKLER]
+        self.dns_liste = Gtk.DropDown(model=Gtk.StringList.new([s.ad for s in dns.SECENEKLER]), width_request=240,
+                                      valign=Gtk.Align.CENTER)
+        self.dns_liste.update_property([Gtk.AccessibleProperty.LABEL], ["DNS"])
+
+        def goster():
+            s = dns.SECENEK.get(self.dns_kimlik)
+            self.dns_notu.set_text(s.aciklama if s else "Kendi yazdığın bir DNS ayarı kullanılıyor.")
+            if s:
+                self.dns_liste.set_selected(sira.index(self.dns_kimlik))
+
+        def secildi(liste, _o):
+            yeni = sira[liste.get_selected()]
+            if yeni == self.dns_kimlik:
+                return
+            liste.set_sensitive(False)
+            self.dns_notu.set_text("Deneniyor…")
+
+            def bitti(mesaj, hata):
+                if mesaj or hata:
+                    self.soyle(mesaj or hata_yazisi(hata))
+                else:
+                    self.dns_kimlik = yeni
+                liste.set_sensitive(True)
+                goster()
+            arkada(lambda: dns.sec(yeni), bitti)
+        goster()
+        self.dns_liste.connect("notify::selected", secildi)
+        kart = yatay(tema_simgesi("network-wired", 56),
+                     dikey(yazi("DNS", "kart-adi"), self.dns_notu, bosluk=3, hexpand=True, valign=Gtk.Align.CENTER),
+                     self.dns_liste, bosluk=18, css_classes=["kart", "secilir"])
+        return baslikli_sayfa(
+            "İnternet", "DNS, yazdığın site adının adresini bulan servistir. Hangisini kullanalım?", kart,
+            yazi("Emin değilsen böyle bırak. Sonradan Ayarlar > İnternet'ten değiştirebilirsin.", "ayrinti"),
+            dugme("Wi-Fi'ye bağlan", lambda: self.ayar_ac("kcm_networkmanagement"), halign=Gtk.Align.START),
+            bosluk=20, en=760)
+
     def sayfa_ses(self):
         self.ses_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, active=sesayar.acik_mi())
         self.ses_anahtar.update_property([Gtk.AccessibleProperty.LABEL], ["Ses Geçişi"])
@@ -669,7 +663,7 @@ class Pencere(Adw.ApplicationWindow):
         return baslikli_sayfa(
             "Kablosuz kulaklığın var mı?", "USB alıcılı kulaklık kullanıyorsan aç. Kullanmıyorsan kapalı kalsın.", kart,
             yazi("Kulaklığın açık olduğunu anlamak için mikrofona yalnızca ses geliyor mu diye bakılır, hiçbir şey kaydedilmez. "
-                 "Sonradan Ayarlar'daki Ses Geçişi'nden değiştirebilirsin.", "ayrinti"), bosluk=20, en=760)
+                 "Sonradan Ayarlar > Ses'ten değiştirebilirsin.", "ayrinti"), bosluk=20, en=760)
 
     def ses_degisti(self, anahtar, _ozellik):
         acik = anahtar.get_active()
@@ -706,7 +700,7 @@ class Pencere(Adw.ApplicationWindow):
         izgara = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True)
         for i, (resim, baslik, metin) in enumerate((
                 ("arristo", "Dock", "Alttaki çubuk. Baştaki logoya basınca bütün programların açılır."),
-                ("arristo-oyun", "Modlar", "Sağ üstteki düğme. Oyun, pil ya da sessizlik için tek tık."),
+                ("arristo-oyun", "Modlar", "Sağ üstteki düğme. Oyun modu, oyun açılınca kendiliğinden devreye girer."),
                 ("org.arristo.Kurucu", "Program Kur", "İnternetten indirdiğin programı çift tıkla, "
                                                        "gerisini bu pencere halleder."),
                 ("org.arristo.Guncelleme", "Güncelleme", "Sistemini ve programlarını tek düğmeyle yeniler. "
@@ -802,7 +796,7 @@ class Karsilama(Uygulama):
     def programlar(self):
         self.do_activate()
         pencere = next(p for p in self.get_windows() if isinstance(p, Pencere))
-        pencere.sayfaya_git(Pencere.SAYFALAR.index("programlar"))
+        pencere.sayfaya_git(pencere.SAYFALAR.index("programlar"))
 
 
 def main(arg):

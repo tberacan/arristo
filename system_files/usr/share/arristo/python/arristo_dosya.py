@@ -8,6 +8,8 @@ import os
 import re
 import sqlite3
 import tempfile
+import time
+import xml.etree.ElementTree as ET
 from collections import namedtuple
 from contextlib import closing
 from pathlib import Path
@@ -389,6 +391,109 @@ def dolphin_etiketlerini_ayarla(nokta=None):
     isaret.parent.mkdir(parents=True, exist_ok=True)
     isaret.write_text(yeni + "\n", encoding="utf-8")
     return degisti
+
+
+# --- Sol çubuk (Mac'teki gibi: sık kullanılanlar, diskler, en altta renkler) --------
+
+XB = {"bookmark": "http://www.freedesktop.org/standards/desktop-bookmarks",
+      "mime": "http://www.freedesktop.org/standards/shared-mime-info", "kdepriv": "http://www.kde.org/kdepriv"}
+KDE, FDO = "http://www.kde.org", "http://freedesktop.org"
+# KIO bu adları kendisi Türkçeye çevirir
+YERLER = (("Desktop", "DESKTOP", "user-desktop"), ("Downloads", "DOWNLOAD", "folder-downloads"),
+          ("Documents", "DOCUMENTS", "folder-documents"), ("Pictures", "PICTURES", "folder-pictures"),
+          ("Music", "MUSIC", "folder-music"), ("Videos", "VIDEOS", "folder-videos"))
+
+
+def _meta(oge, sahip):
+    bilgi = oge.find("info")
+    if bilgi is None:
+        bilgi = ET.SubElement(oge, "info")
+    for m in bilgi.findall("metadata"):
+        if m.get("owner") == sahip:
+            return m
+    return ET.SubElement(bilgi, "metadata", owner=sahip)
+
+
+def _meta_yaz(oge, **degerler):
+    m = _meta(oge, KDE)
+    for ad, deger in degerler.items():
+        ad = ad.replace("_", "-") if ad.startswith("GroupState") else ad
+        e = m.find(ad)
+        if e is None:
+            e = ET.SubElement(m, ad)
+        e.text = deger
+
+
+def _yer_imi(ad, adres_, simge_, sira, **ek):
+    b = ET.Element("bookmark", href=adres_)
+    ET.SubElement(b, "title").text = ad
+    ET.SubElement(_meta(b, FDO), f"{{{XB['bookmark']}}}icon", name=simge_)
+    _meta_yaz(b, ID=f"{int(time.time())}/{100 + sira}", **ek)
+    return b
+
+
+def sol_cubuk(metin, ev, klasorler):
+    """user-places.xbel içeriğini düzenler. klasorler: {"DOWNLOAD": yol, ...}. Kullanıcının eklediği yerler kalır."""
+    for onek, ad in XB.items():
+        ET.register_namespace(onek, ad)
+    kok = ET.fromstring(metin) if metin.strip() else ET.Element("xbel")
+    var = {b.get("href", "").rstrip("/"): b for b in kok.findall("bookmark")}
+    _meta_yaz(kok, kde_places_version="4", withRecentlyUsed="true", withBaloo="true",
+              GroupState_RecentlySaved_IsHidden="true", GroupState_SearchFor_IsHidden="true")
+    bas = []
+    for i, (ad, adres_, simge_) in enumerate(
+            [("Home", adres(ev), "user-home"),
+             *((ad, adres(klasorler[t]), s) for ad, t, s in YERLER if klasorler.get(t))]):
+        b = var.pop(adres_.rstrip("/"), None)
+        bas.append(b if b is not None else _yer_imi(ad, adres_, simge_, i, isSystemItem="true"))
+    for b in bas:
+        if b in list(kok):
+            kok.remove(b)
+    yer = 1 if len(kok) and kok[0].tag == "info" else 0
+    for i, b in enumerate(bas):
+        kok.insert(yer + i, b)
+    for i, (ad, adres_, simge_) in enumerate((("Network", "remote:/", "folder-network"), ("Trash", "trash:/", "user-trash"))):
+        if adres_.rstrip("/") not in var:
+            kok.append(_yer_imi(ad, adres_, simge_, 20 + i, isSystemItem="true"))
+    for b in kok.findall("bookmark"):  # KIO'nun kendi eklediği etiket satırları renksiz, yerlerine bizimkiler
+        if b.get("href", "").startswith("tags:"):
+            kok.remove(b)
+    for i, r in enumerate(RENKLER):
+        kok.append(_yer_imi(r.ad, "tags:/" + quote(r.ad), r.nokta_simgesi, 30 + i))
+        # KIO renk kullanılınca aynı adla ikinci bir satır açar: gizlisini biz önceden koyuyoruz
+        kok.append(_yer_imi(r.ad, "tags:/" + quote(r.ad), "tag", 50 + i, tag=r.ad, isSystemItem="true", IsHidden="true"))
+    kok.append(_yer_imi("All tags", "tags:/", "tag", 70, isSystemItem="true", IsHidden="true"))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n' + ET.tostring(kok, encoding="unicode") + "\n")
+
+
+def dosyalar_duzeni(klasorler):
+    """Sol çubuğu ve ayrıntılı görünümü kullanıcıya bir kez kurar."""
+    isaret = ayar_klasoru() / "arristo/dosyalar-duzeni"
+    if isaret.exists():
+        return False
+    yol = veri_klasoru() / "user-places.xbel"
+    try:
+        yeni = sol_cubuk(_metin_oku(yol), str(Path.home()), klasorler)
+    except ET.ParseError:
+        yeni = sol_cubuk("", str(Path.home()), klasorler)
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    _yerine_koy(str(yol), yeni)
+    klasor = veri_klasoru() / "dolphin/view_properties/global"
+    ayar, oznitelikte = _gorunum_oku(klasor)
+    if ayar.al("Dolphin", "ViewMode") is None:  # kullanıcı seçmediyse: Windows'taki gibi ad, tarih, tür, boyut
+        roller = [r for r in (ayar.al("Dolphin", "VisibleRoles") or "").split(",") if r and not r.startswith("Details_")]
+        ayar.yaz("Dolphin", "ViewMode", "1")
+        ayar.yaz("Dolphin", "Version", ayar.al("Dolphin", "Version") or "4")
+        ayar.yaz("Dolphin", "VisibleRoles", ",".join(
+            [*roller, "CustomizedDetails", "Details_text", "Details_modificationtime", "Details_type", "Details_size"]))
+        klasor.mkdir(parents=True, exist_ok=True)
+        if oznitelikte:
+            os.setxattr(klasor, GORUNUM_OZNITELIGI, os.fsencode(ayar.metin()))
+        else:
+            _yerine_koy(str(klasor / KLASOR_DOSYASI), ayar.metin())
+    isaret.parent.mkdir(parents=True, exist_ok=True)
+    isaret.touch()
+    return True
 
 
 # --- Diskler ---------------------------------------------------------------------

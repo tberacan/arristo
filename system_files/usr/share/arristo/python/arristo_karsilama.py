@@ -200,6 +200,14 @@ def mod_sec(ad):
     return etkin, eksik
 
 
+def usb_kulaklik_var(asound="/proc/asound"):
+    """Hem hoparlörü hem mikrofonu olan bir USB ses aygıtı takılı mı? (Kulaklık alıcısı böyledir.)"""
+    for kart in Path(asound).glob("card[0-9]*"):
+        if (kart / "usbid").is_file() and any(kart.glob("pcm*p")) and any(kart.glob("pcm*c")):
+            return True
+    return False
+
+
 # ---------------------------------------------------------------- programlar
 
 @dataclasses.dataclass(frozen=True)
@@ -223,9 +231,9 @@ PROGRAMLAR = (
     Program("LibreOffice", "org.libreoffice.LibreOffice", "Yazı, tablo ve sunum; Word ve Excel dosyalarını açar",
             "libreoffice", True),
     Program("Bottles (Şişeler)", "com.usebottles.bottles", "Windows programlarını Arristo'da açar. Çoğu çalışır, hepsi değil",
-            "bottles", True),
+            "bottles"),
     Program("Boxes (Kutular)", "org.gnome.Boxes", "Pencere içinde ikinci bilgisayar. Windows 10 ya da başka bir sistemin ISO dosyasını sen indirirsin",
-            "boxes", True),
+            "boxes"),
     Program("GIMP", "org.gimp.GIMP", "Fotoğraf düzenle", "gimp"),
     Program("Inkscape", "org.inkscape.Inkscape", "Logo ve çizim hazırla", "inkscape"),
     Program("Kdenlive", "org.kde.kdenlive", "Video kes, birleştir, düzenle", "kdenlive"),

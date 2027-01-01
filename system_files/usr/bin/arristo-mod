@@ -2,6 +2,7 @@
 """Arristo modları: standart, eco, sneak, oyun.
 
     arristo-mod standart|eco|sneak|oyun   moda geç
+    arristo-mod oyun-otomatik             oyun açılınca: Oyun modu, görünüm değişmeden
     arristo-mod durum                     etkin modu yaz (varsa yapılamayanlarla)
     arristo-mod giris                     oturum açılışında etkin modu yeniden uygula
 
@@ -24,6 +25,7 @@ from pathlib import Path
 AYAR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "arristo"
 MOD_DOSYASI = AYAR / "mod"
 KAYIT_DOSYASI = AYAR / "mod-kayit.json"
+DONUS = AYAR / "oyun-donus"  # arristo-oyun-izleyici yazar: oyun bitince dönülecek mod
 SIFIRLAMA_ISARETI = AYAR / "gorunum-surumu"  # arristo-gorunum masaüstünü baştan kurunca yazar
 MODLAR = {"standart": "Arristo", "eco": "ArristoEco", "sneak": "ArristoSneak", "oyun": "ArristoOyun"}
 MOD_GORUNUMLERI = {ad for mod, ad in MODLAR.items() if mod != "standart"}
@@ -550,7 +552,9 @@ def masaustu_sifirlandi():
         return False
 
 
-def gecis(mod):
+def gecis(mod, gorunum=True):
+    # Oyun yüklenirken renk, simge ve duvar kağıdı değiştirmek takılma yapar, o yüzden atlanabilir
+    ayarlar = [a for a in AYARLAR if gorunum or not isinstance(a, Gorunum)]
     kayit, eksik, atla, bozuk = kayit_oku(), [], set(), set()
     kendi = kayit["kendi"]
     ayni_mod, birakilan = mod == etkin_mod(), set()
@@ -571,7 +575,7 @@ def gecis(mod):
         return None
 
     # 1. Önce kullanıcının değerlerini diske yaz: yarıda kesilse bile geri dönülebilsin
-    for a in AYARLAR:
+    for a in ayarlar:
         if secimlere_bak and isinstance(a, Gorunum) and a.ad in kendi:
             secim = dene(a, lambda: a.yeni_secim(kendi[a.ad]))
             # Mod o ayarı hiç uygulayamadıysa eski değer duruyordur, seçim sayılmaz
@@ -591,7 +595,7 @@ def gecis(mod):
     yaz(MOD_DOSYASI, mod + "\n")
 
     # 2. Uygula ya da geri koy
-    for a in AYARLAR:
+    for a in ayarlar:
         if a.ad not in kendi or a.ad in atla or a.ad in birakilan:
             continue
         if mod in a.modlar:
@@ -613,7 +617,7 @@ def gecis(mod):
     panel.ad, panel.insan = "panel", "dock'taki logoyu değiştirme"
     dene(panel, lambda: plasma_betigi(PANEL_BETIGI % ("arristo" if mod == "standart" else f"arristo-{mod}", mod)))
     kayit["eksik"] = eksik
-    kayit["uygulanan"] = [a.ad for a in AYARLAR
+    kayit["uygulanan"] = [a.ad for a in ayarlar
                           if isinstance(a, Gorunum) and mod in a.modlar and a.ad in kendi and a.ad not in atla]
     kayit_yaz(kayit)
 
@@ -649,7 +653,7 @@ def giris():
 
 
 def main(arg):
-    if len(arg) != 1 or arg[0] not in (*MODLAR, "durum", "giris"):
+    if len(arg) != 1 or arg[0] not in (*MODLAR, "oyun-otomatik", "durum", "giris"):
         print(__doc__, file=sys.stderr)
         return 2
     if arg[0] == "durum":
@@ -660,8 +664,14 @@ def main(arg):
     AYAR.mkdir(parents=True, exist_ok=True)
     with open(AYAR / ".mod-kilit", "w") as kilit:
         fcntl.flock(kilit, fcntl.LOCK_EX)  # iki hızlı tıklama sırayla işlensin
-        if arg[0] != "giris":
+        if arg[0] == "oyun-otomatik":
+            gecis("oyun", gorunum=False)
+        elif arg[0] != "giris":
+            DONUS.unlink(missing_ok=True)  # kullanıcı kendisi seçti, oyun bitince değişmesin
             gecis(arg[0])
+        elif DONUS.exists():  # oyun açıkken bilgisayar kapanmış
+            DONUS.unlink(missing_ok=True)
+            gecis("standart")
         elif etkin_mod() != "standart" or kayit_oku()["kendi"]:
             gecis(etkin_mod())
     durum_yaz()

@@ -36,7 +36,7 @@ except ImportError:
     yaml = None
 
 FIREFOX = "applications:org.mozilla.firefox.desktop"
-DOSYALAR = "applications:org.arristo.Dosyalar.desktop"
+DOSYALAR = "applications:org.kde.dolphin.desktop"
 MAGAZA = "applications:io.github.kolunmi.Bazaar.desktop"
 STEAM = "applications:steam.desktop"
 
@@ -114,7 +114,7 @@ class Duzen(unittest.TestCase):
         self.assertEqual(s["paneller"][1]["baslatici"], [MAGAZA, "preferred://filemanager", STEAM])
 
     def test_dock_hepsi_kuruluyken(self):
-        s = node(DUZEN.read_text("utf-8"), kurulu=["org.arristo.Dosyalar.desktop", "org.mozilla.firefox.desktop"])
+        s = node(DUZEN.read_text("utf-8"), kurulu=["org.kde.dolphin.desktop", "org.mozilla.firefox.desktop"])
         self.assertEqual(s["paneller"][1]["baslatici"], [MAGAZA, DOSYALAR, FIREFOX, STEAM])
 
 
@@ -139,18 +139,18 @@ class Parcalar(unittest.TestCase):
         self.assertEqual(len(s["paneller"]), 1)
 
     def test_dosyalar_yerinde_degisir(self):
-        kurulu = ["org.arristo.Dosyalar.desktop"]
-        s = parca("dosyalar", v1(self.ESKI + ["applications:x.desktop"]), kurulu)
+        kurulu = ["org.kde.dolphin.desktop"]
+        s = parca("dosyalar2", v1(self.ESKI + ["applications:x.desktop"]), kurulu)
         self.assertEqual(s["paneller"][1]["baslatici"], [MAGAZA, DOSYALAR, STEAM, "applications:x.desktop"])
-        s = parca("dosyalar", v1([STEAM, "applications:org.kde.dolphin.desktop"]), kurulu)
+        s = parca("dosyalar2", v1([STEAM, "applications:org.arristo.Dosyalar.desktop"]), kurulu)
         self.assertEqual(s["paneller"][1]["baslatici"], [STEAM, DOSYALAR])
 
     def test_dosyalar_kaldirilmissa_eklenmez(self):
-        s = parca("dosyalar", v1([STEAM]), ["org.arristo.Dosyalar.desktop"])
+        s = parca("dosyalar2", v1([STEAM]), ["org.kde.dolphin.desktop"])
         self.assertEqual((s["paneller"][1]["baslatici"], s["paneller"][1]["yazma"]), ([STEAM], 0))
 
     def test_dosyalar_program_yoksa_bekler(self):
-        s = parca("dosyalar", v1(self.ESKI))
+        s = parca("dosyalar2", v1(self.ESKI))
         self.assertEqual(s["cikti"], ["SONUC:bekle"])
         self.assertEqual(s["paneller"][1]["baslatici"], self.ESKI)
 
@@ -243,8 +243,8 @@ class Gorunum(unittest.TestCase):
         self.calistir()
         (self.sistem / "plasma/plasmoids/org.arristo.modlar").mkdir()
         (self.sistem / "applications").mkdir()
-        (self.sistem / "applications/org.arristo.Dosyalar.desktop").touch()
-        self.assertEqual(self.calistir(), ["parca modlar", "parca dosyalar"])
+        (self.sistem / "applications/org.kde.dolphin.desktop").touch()
+        self.assertEqual(self.calistir(), ["parca modlar", "parca dosyalar2"])
         self.assertEqual(self.calistir(), [])
 
     def test_bekleyen_parca_yeniden_denenir(self):
@@ -355,7 +355,7 @@ class Modul(unittest.TestCase):
         self.calistir()
         d = self.oku("usr/share/applications/org.kde.dolphin.desktop")
         ana, eylem = d.split("[Desktop Action yeni]")
-        self.assertEqual(re.findall(r"^Name\[tr\]=(.*)", ana, re.M), ["Dosya Yöneticisi"])
+        self.assertEqual(re.findall(r"^Name\[tr\]=(.*)", ana, re.M), ["Dosyalar"])
         self.assertIn("Name[tr]=Yeni Pencere", eylem)
         self.assertIn("NoDisplay=true", self.oku("usr/share/applications/discourse.desktop"))
         self.assertFalse((self.kok / "etc/skel/.config/autostart/bazzite-portal.desktop").exists())

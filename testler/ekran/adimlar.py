@@ -200,6 +200,66 @@ def windows_araclari(m):
         m.ssh(f"flatpak kill {kimlik}")
 
 
+def oyun_modu(m):
+    """Steam'in oyunu başlattığı gibi adlandırılmış sahte oyun: mod, öncelik, güncelleme engeli, gösterge."""
+    durum = ("arristo-mod durum; cat ~/.config/arristo/mod; ls -l $XDG_RUNTIME_DIR/arristo-oyunda; "
+             "systemctl --user show app-steam@deneme.service -p CPUWeight -p IOWeight; powerprofilesctl get; "
+             "kreadconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until; "
+             "sudo systemctl start uupd.service; systemctl show uupd.service -p ConditionResult -p Result -p ActiveState -p ExecCondition; "
+             "head -3 ~/.config/arristo/gosterge.conf; busctl --user call org.kde.Solid.PowerManagement.PolicyAgent "
+             "/org/kde/Solid/PowerManagement/PolicyAgent org.kde.Solid.PowerManagement.PolicyAgent ListInhibitions; ")
+    m.ssh("systemctl --user status arristo-oyun --no-pager; sed -n 1,10p /usr/bin/bazzite-steam; cat /usr/lib/systemd/system/uupd.service.d/*; "
+          "systemctl cat uupd.service | head -40; cp /usr/bin/bash /tmp/reaper; /usr/libexec/arristo-gosterge hazirla; "
+          "busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel action ai 1 $((0x10000047))", cikti="81-once.txt")
+    m.ssh("systemd-run --user --collect --unit=app-steam@deneme.service -E MANGOHUD=1 "
+          "-E MANGOHUD_CONFIGFILE=$HOME/.config/arristo/gosterge.conf /tmp/reaper -c 'vkcube --c 100000; sleep 30; :' x SteamLaunch AppId=620")
+    m.cek("81-oyun", 12)
+    m.ssh(durum, 90, "81-oyunda.txt")
+    m.tus("meta_l", "g")
+    m.cek("82-gosterge", 2)
+    m.cek("82-gosterge-2", 3)
+    m.tus("meta_l", "g")
+    m.cek("82-gosterge-kapali", 3)
+    m.ssh("systemctl --user stop app-steam@deneme.service")
+    m.cek("83-oyun-bitti", 14)
+    m.ssh(durum + "journalctl --user -b -u arristo-oyun -u app-steam@deneme --no-pager | tail -40", 90, "83-bitti.txt")
+
+
+def ayarlar(m):
+    for b in ("internet", "ekran", "ses", "gorunum", "oyun", "klavye", "programlar", "cihazlar", "guncelleme"):
+        m.ssh(f"systemd-run --user --collect --unit=t-a arristo-ayarlar {b}")
+        m.cek(f"84-ayarlar-{b}", 4)
+        m.ssh("systemctl --user stop t-a")
+    m.tus("meta_l", "i")
+    m.cek("84-win-i", 5)
+    m.ssh("pkill -f [a]rristo-ayarlar; for s in quad9 google adguard otomatik yok cloudflare; do pkexec /usr/libexec/arristo-dns-yardimci $s; echo $s kod=$?; "
+          "cat /etc/systemd/resolved.conf.d/50-arristo-dns.conf; resolvectl dns; resolvectl query flathub.org | head -3; done", 180, "84-dns.txt")
+    m.ssh("python3 - <<'P'\nimport importlib.machinery as i,sys\nm=i.SourceFileLoader('a','/usr/bin/arristo-ayarlar').load_module()\n"
+          "print(m.ekran_suresi_oku()); print(m.ekran_suresi_yaz(None), m.ekran_suresi_oku()); print(m.ekran_suresi_yaz(1200), m.ekran_suresi_oku())\nP\n"
+          "cat ~/.config/powerdevilrc", cikti="84-ekran.txt")
+
+
+def dosyalar(m):
+    m.ssh("mkdir -p ~/Belgeler/Renkli/{Kirmizi,Mavi,Duz}; cd ~/Belgeler/Renkli; touch mor.txt sari.txt duz.txt; "
+          "arristo-etiket renk kirmizi Kirmizi; arristo-etiket renk mavi Mavi; arristo-etiket renk mor $PWD/mor.txt; "
+          "arristo-etiket renk sari $PWD/sari.txt; cp ~/.local/share/user-places.xbel /tmp/p; balooctl6 status", cikti="85-etiket.txt")
+    m.tus("meta_l", "e")
+    m.cek("85-win-e", 7)
+    m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d dolphin $HOME/Belgeler/Renkli")
+    m.cek("85-dosyalar", 7)
+    m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d2 dolphin 'tags:/Mor'")
+    m.cek("85-renk-mor", 7)
+    m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d3 dolphin 'tags:/Gri'")
+    m.cek("85-renk-bos", 7)
+    m.ssh("pkill -x dolphin; cat /tmp/p; echo; echo =====; cat ~/.local/share/user-places.xbel; cat ~/.config/arristo/gorunum-parcalar; "
+          "cat ~/.local/share/dolphin/view_properties/global/.directory; journalctl --user -b --no-pager | grep -i 'dolphin\\|kxmlgui' | tail -20", cikti="85-yerler.txt")
+    m.ssh("cd /tmp; for a in SteamSetup.exe EpicInstaller-17.exe; do printf 'MZ%0200d' 0 > $a; done; systemd-run --user --collect --unit=t-k arristo-kurucu /tmp/SteamSetup.exe")
+    m.cek("86-steam-exe", 6)
+    m.ssh("systemctl --user stop t-k; systemd-run --user --collect --unit=t-k2 arristo-kurucu /tmp/EpicInstaller-17.exe")
+    m.cek("86-epic-exe", 6)
+    m.ssh("systemctl --user stop t-k2")
+
+
 def kisa(m):
     """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
     m.cek("01-ilk-acilis", 45)
@@ -208,8 +268,9 @@ def kisa(m):
         m.tikla(1155, 750)
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
-    windows_araclari(m)
-    ses_gecisi(m)
+    dosyalar(m)
+    ayarlar(m)
+    oyun_modu(m)
 
 
 def firefox_dili(m):
@@ -261,7 +322,7 @@ def gez(m):
     m.tikla(740, 865, "right")
     m.cek("08-dock-sagtik", 1.5)
     m.tus("esc")
-    for ad, komut in (("11-dosyalar", "arristo-dosyalar"), ("12-guncelleme", "arristo-guncelleme"),
+    for ad, komut in (("11-dosyalar", "dolphin"), ("12-guncelleme", "arristo-guncelleme"),
                       ("13-kurucu", "arristo-kurucu"), ("14-araclar", "arristo-araclar")):
         m.ac(komut, ad)
     m.ssh("mkdir -p ~/Belgeler/Renkli/{Kirmizi,Mavi,Duz}; cd ~/Belgeler/Renkli; touch mor.txt sari.txt duz.txt; "

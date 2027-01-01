@@ -41,9 +41,8 @@ PY
 }
 kisayol org.kde.spectacle.desktop Meta+R -              # Win+R çalıştır penceresine kalsın
 kisayol org.kde.krunner.desktop - Meta+R
-kisayol org.kde.dolphin.desktop Meta+E -                # Win+E, Windows'taki gibi "Bilgisayar"ı açsın
-kisayol org.arristo.Dosyalar.desktop - Meta+E
-kisayol systemsettings.desktop - Meta+I
+kisayol org.kde.dolphin.desktop - Meta+E
+# Win+I: org.arristo.Ayarlar.desktop içinde yazılı
 kisayol org.kde.plasma-systemmonitor.desktop - Ctrl+Shift+Esc
 
 ### Masaüstünde sağ tık > Yenile

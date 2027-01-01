@@ -505,7 +505,16 @@ class Pencere(Adw.ApplicationWindow):
         kutu.append(yazi(aciklama, "durum", justify=Gtk.Justification.CENTER, max_width_chars=52))
         alt = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER, margin_top=8)
         ara = dugme("Mağazada ara", self.magazada_ara, "ana")
-        if d.arsiv_uyesi:
+        if d.hazir:
+            try:
+                uyg = Gio.DesktopAppInfo.new(d.hazir[1])
+            except TypeError:
+                uyg = None
+            if uyg:
+                alt.append(dugme(f"{d.hazir[0]} aç", lambda: self.hazir_ac(uyg), "suggested-action", "ana"))
+            else:
+                alt.append(dugme("Mağazada aç", lambda: self.magazada_ara("heroic"), "suggested-action", "ana"))
+        elif d.arsiv_uyesi:
             alt.append(ara)
             alt.append(dugme("İçindekini kur", self.arsivden_kur, "suggested-action", "ana"))
         elif d.tur == "baska" and "mağazada" in aciklama:
@@ -516,6 +525,13 @@ class Pencere(Adw.ApplicationWindow):
         kutu.append(alt)
         self.birak_alani = None
         self.goster("olmaz", kutu, d.ad)
+
+    def hazir_ac(self, uyg):
+        try:
+            uyg.launch([], self.get_display().get_app_launch_context())
+            self.close()
+        except GLib.Error:
+            self.soyle("Açılamadı. Menüden açmayı dene.")
 
     def arsivden_kur(self):
         d = self.dosya
@@ -543,8 +559,8 @@ class Pencere(Adw.ApplicationWindow):
                 self.dosya_ac(str(yol))
         arkada(al, bitti)
 
-    def magazada_ara(self):
-        ad = self.dosya.ad
+    def magazada_ara(self, ad=None):
+        ad = ad or self.dosya.ad
 
         def bitti(aradi, hata):
             if hata:

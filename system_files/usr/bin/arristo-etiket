@@ -92,6 +92,11 @@ def main(arg):
         return 0
     if komut == "hazirla" and not kalan:
         ad.dolphin_etiketlerini_ayarla()
+        from gi.repository import GLib
+        ev = os.path.realpath(os.path.expanduser("~"))
+        klasorler = {t: GLib.get_user_special_dir(getattr(GLib.UserDirectory, f"DIRECTORY_{t}")) for _, t, _ in ad.YERLER}
+        ad.dosyalar_duzeni({t: y for t, y in klasorler.items()
+                            if y and os.path.isdir(y) and os.path.realpath(y) != ev})
         return 0
     print(__doc__, file=sys.stderr)
     return 2

@@ -410,6 +410,23 @@ class Dayaniklilik(Ortam):
             self.assertEqual(s.returncode, 0, s.stderr)
             self.assertEqual(self.mod("standart"), ["standart"])
 
+    def test_oyun_otomatik_gorunume_dokunmaz(self):
+        def gorunum():
+            a = json.loads((self.k / "dunya.json").read_text())
+            return a["ayar"].get("kdeglobals/General/ColorScheme"), a["ayar"].get("kdeglobals/Icons/Theme"), a.get("masalar")
+        once, donus = gorunum(), self.k / "ayar/arristo/oyun-donus"
+        self.assertEqual(self.mod("oyun-otomatik")[0], "oyun")
+        self.assertEqual(gorunum(), once)
+        donus.write_text("standart\n")
+        self.assertEqual(self.mod("giris")[0], "standart", "oyun açıkken kapanan bilgisayar Standart'la açılır")
+        self.assertFalse(donus.exists())
+        self.mod("oyun-otomatik")
+        donus.write_text("standart\n")
+        self.assertEqual(self.mod("eco")[0], "eco")
+        self.assertFalse(donus.exists(), "elle seçilen mod oyun bitince değişmesin")
+        self.mod("standart")
+        self.assertEqual(gorunum(), once)
+
     def test_gecersiz_komut(self):
         for ad in ("", "turbo", "eco; rm -rf /"):
             self.mod(ad, kod=2)

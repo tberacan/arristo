@@ -6,7 +6,7 @@
     <group name="General">
         <!-- Adı ve biçimi icontasks ile aynı: parcalar.js ve geri dönüş ikisini de okuyabilsin -->
         <entry name="launchers" type="StringList">
-            <default>applications:io.github.kolunmi.Bazaar.desktop,applications:org.arristo.Dosyalar.desktop,applications:org.mozilla.firefox.desktop,applications:steam.desktop</default>
+            <default>applications:io.github.kolunmi.Bazaar.desktop,applications:org.kde.dolphin.desktop,applications:org.mozilla.firefox.desktop,applications:steam.desktop</default>
         </entry>
         <!-- Başlatıcının logosu, arristo-mod mod değişince buraya yazar -->
         <entry name="icon" type="String">

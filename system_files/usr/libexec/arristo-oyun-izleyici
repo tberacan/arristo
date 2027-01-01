@@ -1,0 +1,98 @@
+#!/usr/bin/python3
+"""Oyun açılınca Oyun moduna geçer, kapanınca eski moda döner.
+
+Oyun sürerken: güncelleme başlamaz, ekran kapanmaz, işlemci ve diskte sıra önce oyunundur.
+Yalnız Standart moddayken kendiliğinden geçer. Eco ve Sneak kullanıcının bilerek seçtiği modlardır.
+"""
+import os
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_oyun as o  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+MOD = os.environ.get("ARRISTO_MOD", "/usr/bin/arristo-mod")
+ARALIK = int(os.environ.get("ARRISTO_ARALIK", 3))
+ISARET = Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-oyunda"  # uupd.service buna bakar
+AGIRLIK, OLAGAN = 500, 100
+
+
+def kos(*komut, sure=60):
+    try:
+        return subprocess.run(komut, capture_output=True, text=True, timeout=sure).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as h:
+        print(f"{komut[0]}: {h}", flush=True)
+        return ""
+
+
+class Izleyici:
+    def __init__(self):
+        self.ob = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.tarayici, self.oyunda, self.bos, self.engel, self.birimler = o.Tarayici(), False, 0, 0, set()
+        if o.DONUS.exists():  # oyun açıkken bilgisayar kapanmış ya da bu hizmet durmuş
+            self.oyunda = True
+
+    def bak(self):
+        pidler = self.tarayici.tara()
+        if pidler:
+            self.bos = 0
+            if not self.oyunda or not ISARET.exists():
+                self.basla()
+            self.one_al({b for p in pidler if (b := self.tarayici.birim(p))} - self.birimler)
+        elif self.oyunda:
+            self.bos += 1
+            if self.bos >= 2:  # başlatıcıdan oyuna geçerken bir an süreç kalmayabilir
+                self.bitir()
+        return True
+
+    def one_al(self, yeni):
+        for b in yeni:
+            kos("systemctl", "--user", "set-property", "--runtime", b, f"CPUWeight={AGIRLIK}", f"IOWeight={AGIRLIK}")
+            self.birimler.add(b)
+
+    def basla(self):
+        self.oyunda = True
+        ISARET.touch()
+        print("Oyun açıldı", flush=True)
+        try:
+            self.engel = self.ob.call_sync(
+                "org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", "Inhibit",
+                GLib.Variant("(ss)", ("Arristo", "Oyun açık")), None, 0, 3000).unpack()[0]
+        except GLib.Error as h:
+            print(f"Ekranın kapanması engellenemedi: {h.message}", flush=True)
+        if not o.OTOMATIK_KAPALI.exists() and not o.DONUS.exists() and \
+                kos(MOD, "durum").split("\n")[0] == "standart":
+            o.KLASOR.mkdir(parents=True, exist_ok=True)
+            o.DONUS.write_text("standart\n")
+            kos(MOD, "oyun-otomatik")
+
+    def bitir(self):
+        self.oyunda, self.bos = False, 0
+        ISARET.unlink(missing_ok=True)
+        print("Oyun kapandı", flush=True)
+        if self.engel:
+            try:
+                self.ob.call_sync("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver",
+                                  "UnInhibit", GLib.Variant("(u)", (self.engel,)), None, 0, 3000)
+            except GLib.Error:
+                pass
+            self.engel = 0
+        for b in self.birimler:
+            kos("systemctl", "--user", "set-property", "--runtime", b, f"CPUWeight={OLAGAN}", f"IOWeight={OLAGAN}")
+        self.birimler.clear()
+        if o.DONUS.exists():
+            # Kullanıcı oyun sırasında elle mod seçtiyse arristo-mod bu dosyayı siler, seçimi kalır
+            kos(MOD, "standart")
+            o.DONUS.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    izleyici = Izleyici()
+    dongu = GLib.MainLoop()
+    for s in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(s, lambda *_: dongu.quit())
+    GLib.timeout_add_seconds(ARALIK, izleyici.bak)
+    dongu.run()

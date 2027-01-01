@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Service
+Name=Kur
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;application/x-appimage;application/vnd.flatpak;application/vnd.flatpak.ref;application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-installer;
+X-KDE-Priority=TopLevel
+X-KDE-RequiredNumberOfUrls=1
+Actions=arristoKur;
+
+[Desktop Action arristoKur]
+Name=Kur
+Name[en]=Install
+Icon=org.arristo.Kurucu
+Exec=/usr/bin/arristo-kurucu %F

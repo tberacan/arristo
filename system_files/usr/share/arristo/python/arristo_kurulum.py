@@ -169,6 +169,15 @@ CALISMAZ = {
     "riot": "Riot oyunları", "call of duty": "Call of Duty",
 }
 
+# Windows sürümü gereksiz olan programlar: (ad, .desktop, açıklama)
+HEROIC = ("Heroic Games Launcher", "com.heroicgameslauncher.hgl.desktop")
+HAZIR = {
+    "steam": ("Steam", "steam.desktop", "Steam, Arristo'da hazır kurulu. Windows sürümüne gerek yok."),
+    "firefox": ("Firefox", "org.mozilla.firefox.desktop", "Firefox, Arristo'da hazır kurulu. Bu dosyaya gerek yok."),
+    "epic": (*HEROIC, "Epic oyunların için Heroic var. Epic hesabınla oradan giriş yaparsın."),
+    "gog": (*HEROIC, "GOG oyunların için Heroic var. GOG hesabınla oradan giriş yaparsın."),
+}
+
 
 def _onekten_bul(tablo, ad):
     ad = ad.casefold()
@@ -196,6 +205,7 @@ class Dosya:
     kaynak_kimlik: str = ""  # aynı programın yeni sürümünü tanımak için
     flatpak_kimlik: str = ""
     girdi: dict = dataclasses.field(default_factory=dict)
+    hazir: tuple = ()  # zaten kurulu ya da yerini tutan program: (ad, .desktop)
     arsiv_uyesi: str = ""  # arşivin içindeki AppImage
 
     @property
@@ -273,6 +283,9 @@ def _tani(d, bas, boyut):
         if oyun := _onekten_bul(CALISMAZ, d.ad):
             d.tur = "baska"
             raise Hata(f"{oyun} burada çalışmaz, çünkü hile koruması Linux'ta açılmasına izin vermiyor.")
+        if hazir := _onekten_bul(HAZIR, d.ad):
+            d.tur, d.hazir = "baska", hazir[:2]
+            raise Hata(hazir[2])
         # "setup.exe" gibi adlar her programda aynı. Yalnız adla eşleştirirsek ikinci oyun
         # birincinin klasörüne kurulur. O yüzden yalnız birebir aynı dosya "aynı program" sayılır.
         d.kaynak_kimlik = f"{slug(d.ad)}-{_icerik_ozeti(d.yol, boyut)}"

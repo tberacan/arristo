@@ -1,14 +1,8 @@
 [Desktop Entry]
+# Eskiden ayrı bir pencereydi. Dock'unda hâlâ bu simge olan kullanıcı boş kalmasın diye duruyor.
 Type=Application
 Name=Dosyalar
 Name[en]=Files
-GenericName=Bilgisayar
-GenericName[en]=Computer
-Comment=Klasörlerin, disklerin ve renklerin tek pencerede
-Comment[en]=Your folders, disks and colors in one window
-Exec=/usr/bin/arristo-dosyalar
+Exec=dolphin --new-window %u
 Icon=system-file-manager
-Categories=System;FileTools;
-Keywords=dosya;klasör;disk;bilgisayar;usb;renk;bilgisayarım;
-StartupNotify=true
-StartupWMClass=org.arristo.Dosyalar
+NoDisplay=true

@@ -1,0 +1,254 @@
+#!/usr/bin/python3
+"""Arristo Ayarlar: günlük işler tek pencerede. Gerisi Gelişmiş ayarlar'da (KDE Sistem Ayarları).
+
+    arristo-ayarlar [ekran|ses|internet|...]
+"""
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_dns as dns  # noqa: E402
+import arristo_oyun as oyun  # noqa: E402
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+SES = "/usr/libexec/arristo-ses"
+SES_KAPALI = oyun.KLASOR / "ses-kapali"
+# (yazı, saniye). None: hiç kapanmaz
+SURELER = (("5 dakika", 300), ("10 dakika", 600), ("20 dakika", 1200), ("30 dakika", 1800), ("1 saat", 3600),
+           ("Hiçbir zaman", None))
+
+
+def kcm(ad):
+    return ["systemsettings", ad]
+
+
+# Bölüm: kimlik, ad, simge, satırlar. Satır: (başlık, açıklama, simge, komut) ya da özel satırın adı
+BOLUMLER = (
+    ("internet", "İnternet ve Bluetooth", "network-wireless", (
+        ("Wi-Fi ve kablolu ağ", "Bağlan, şifre gir, kayıtlı ağları gör", "network-wireless", kcm("kcm_networkmanagement")),
+        ("Bluetooth", "Kulaklık, oyun kolu, klavye eşle", "preferences-system-bluetooth", kcm("kcm_bluetooth")),
+        "dns")),
+    ("ekran", "Ekran", "video-display", (
+        ("Çözünürlük ve yenileme hızı", "Boyut, Hz, HDR, birden çok ekran", "video-display", kcm("kcm_kscreen")),
+        "ekran_suresi",
+        ("Gece ışığı", "Akşamları ekran sararır, göz yormaz", "redshift-status-on", kcm("kcm_nightlight")))),
+    ("ses", "Ses", "audio-volume-high", (
+        ("Hoparlör ve mikrofon", "Çıkışı seç, düzeyleri ayarla", "audio-volume-high", kcm("kcm_pulseaudio")),
+        ("Ses Geçişi", "Kablosuz kulaklığı açınca ses ona geçsin", "audio-headphones", ["/usr/libexec/arristo-ses-ayarlari"]),
+        "acilis_sesi")),
+    ("gorunum", "Görünüm", "preferences-desktop-wallpaper", (
+        ("Duvar kağıdı", "Masaüstünün resmini değiştir", "preferences-desktop-wallpaper", kcm("kcm_wallpaper")),
+        ("Renkler", "Koyu, açık ve vurgu rengi", "preferences-desktop-color", kcm("kcm_colors")),
+        ("Yazı boyutu", "Yazıları büyüt ya da küçült", "preferences-desktop-font", kcm("kcm_fonts")),
+        ("Bildirimler", "Kim rahatsız edebilir, ne kadar süre", "preferences-desktop-notification-bell",
+         kcm("kcm_notifications")))),
+    ("oyun", "Oyun", "applications-games", (
+        "oyun_modu", "gosterge",
+        ("Oyun kolu", "Bağlı kolu gör ve düğmelerini dene", "input-gamepad", kcm("kcm_gamecontroller")))),
+    ("klavye", "Klavye, fare ve dil", "input-keyboard", (
+        ("Dil ve bölge", "Arristo'nun dili, tarih ve sayı biçimi", "preferences-desktop-locale", kcm("kcm_regionandlang")),
+        ("Klavye düzeni", "Türkçe Q, Türkçe F ve diğerleri", "input-keyboard", kcm("kcm_keyboard")),
+        ("Kısayollar", "Hangi tuş ne yapar", "preferences-desktop-keyboard-shortcut", kcm("kcm_keys")),
+        ("Fare", "Hız, kaydırma yönü", "input-mouse", kcm("kcm_mouse")),
+        ("Dokunmatik yüzey", "Dizüstü bilgisayarlar için", "input-touchpad", kcm("kcm_touchpad")))),
+    ("programlar", "Programlar", "system-software-install", (
+        ("Kurduklarım", "İndirip kurduğun programlar", "org.arristo.Kurucu", ["arristo-kurucu", "--kurduklarim"]),
+        ("Açılışta çalışanlar", "Bilgisayarla birlikte başlayan programlar", "system-run", kcm("kcm_autostart")),
+        ("Varsayılan programlar", "Tarayıcı, müzik, video hangisiyle açılsın", "preferences-desktop-default-applications",
+         kcm("kcm_componentchooser")))),
+    ("cihazlar", "Yazıcı, güç ve hesap", "printer", (
+        ("Yazıcılar", "Yazıcı ekle ve seç", "printer", kcm("kcm_printer_manager")),
+        ("Güç", "Uyku, kapak ve pil", "preferences-system-power-management", kcm("kcm_powerdevilprofilesconfig")),
+        ("Kullanıcı hesabı", "Ad, resim ve şifre", "system-users", kcm("kcm_users")),
+        ("Kilit ekranı", "Ne zaman kilitlensin", "preferences-desktop-user-password", kcm("kcm_screenlocker")))),
+    ("guncelleme", "Güncelleme ve hakkında", "org.arristo.Guncelleme", (
+        ("Güncelleme", "Arristo'yu yenile ya da önceki sürüme dön", "org.arristo.Guncelleme", ["arristo-guncelleme"]),
+        ("Araçlar", "Sorun giderme ve ek parçalar", "applications-utilities", ["arristo-araclar"]),
+        ("Bu bilgisayar", "Donanımın ve Arristo sürümün", "computer", kcm("kcm_about-distro")))),
+)
+
+
+def arkada(is_, bitince):
+    def calis():
+        sonuc = is_()
+        GLib.idle_add(lambda: bitince(sonuc) and False)
+    threading.Thread(target=calis, daemon=True).start()
+
+
+def oku(anahtar, varsayilan):
+    try:
+        return subprocess.run(["kreadconfig6", "--file", "powerdevilrc", "--group", "AC", "--group", "Display", "--key",
+                               anahtar, "--default", varsayilan], capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return varsayilan
+
+
+def ekran_suresi_oku():
+    if oku("TurnOffDisplayWhenIdle", "true") == "false":
+        return None
+    sure = oku("TurnOffDisplayIdleTimeoutSec", "1200")
+    return int(sure) if sure.isdigit() else 1200
+
+
+def ekran_suresi_yaz(sure):
+    """Değişmezse False."""
+    try:
+        for anahtar, deger in (("TurnOffDisplayWhenIdle", "false" if sure is None else "true"),
+                               *((("TurnOffDisplayIdleTimeoutSec", str(sure)),) if sure else ())):
+            subprocess.run(["kwriteconfig6", "--file", "powerdevilrc", "--group", "AC", "--group", "Display", "--key",
+                            anahtar, deger], check=True, timeout=10)
+        subprocess.run(["busctl", "--user", "call", "org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement",
+                        "org.kde.Solid.PowerManagement", "refreshStatus"], check=True, capture_output=True, timeout=10)
+        return True
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+class Ayarlar(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Ayarlar", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.pencere = None
+
+    def do_command_line(self, satir):
+        self.activate()
+        istenen = satir.get_arguments()[1:]
+        for i, b in enumerate(BOLUMLER):
+            if istenen and istenen[0] == b[0]:
+                self.liste.select_row(self.liste.get_row_at_index(i))
+        return 0
+
+    def pencere_ac(self):
+        self.yigin = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120)
+        self.liste = Gtk.ListBox(css_classes=["navigation-sidebar"], vexpand=True)
+        for kimlik, ad, simge, satirlar in BOLUMLER:
+            ic = Gtk.Box(spacing=12, margin_top=7, margin_bottom=7, margin_start=4)
+            ic.append(Gtk.Image(icon_name=simge, pixel_size=24))
+            ic.append(Gtk.Label(label=ad, xalign=0))
+            self.liste.append(Gtk.ListBoxRow(child=ic, name=kimlik))
+            self.yigin.add_named(self.sayfa(satirlar), kimlik)
+        sol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        sol.append(Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=self.liste))
+        gelismis = Gtk.Button(label="Gelişmiş ayarlar", margin_start=12, margin_end=12, margin_top=8, margin_bottom=12,
+                              css_classes=["flat"])
+        gelismis.connect("clicked", lambda *_: self.calistir(["systemsettings"]))
+        sol.append(gelismis)
+
+        def cubuklu(icerik, **ek):
+            g = Adw.ToolbarView(content=icerik)
+            g.add_top_bar(Adw.HeaderBar(**ek))
+            return g
+        self.sag = Adw.NavigationPage(title="Ayarlar", child=cubuklu(self.yigin))
+        self.bol = Adw.NavigationSplitView(
+            sidebar=Adw.NavigationPage(title="Ayarlar", child=cubuklu(sol)), content=self.sag,
+            min_sidebar_width=250, max_sidebar_width=270, show_content=True)
+        self.liste.connect("row-selected", self.secildi)
+        self.toast = Adw.ToastOverlay(child=self.bol)
+        self.pencere = Adw.ApplicationWindow(application=self, title="Ayarlar", default_width=920, default_height=640,
+                                             content=self.toast)
+        self.pencere.set_size_request(640, 440)
+        self.liste.select_row(self.liste.get_row_at_index(0))
+        return self.pencere
+
+    def secildi(self, _liste, satir):
+        if satir:
+            self.yigin.set_visible_child_name(satir.get_name())
+            self.sag.set_title(next(b[1] for b in BOLUMLER if b[0] == satir.get_name()))
+
+    def sayfa(self, satirlar):
+        grup = Adw.PreferencesGroup()
+        for s in satirlar:
+            grup.add(getattr(self, f"satir_{s}")() if isinstance(s, str) else self.baglanti(*s))
+        sayfa = Adw.PreferencesPage()
+        sayfa.add(grup)
+        return sayfa
+
+    def baglanti(self, baslik, aciklama, simge, komut):
+        satir = Adw.ActionRow(title=baslik, subtitle=aciklama, activatable=True)
+        satir.add_prefix(Gtk.Image(icon_name=simge, pixel_size=24))
+        satir.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        satir.connect("activated", lambda *_: self.calistir(komut))
+        return satir
+
+    def calistir(self, komut):
+        try:
+            Gio.Subprocess.new(komut, Gio.SubprocessFlags.NONE)
+        except GLib.Error:
+            self.soyle("Bu ayar açılamadı.")
+
+    def soyle(self, metin):
+        self.toast.add_toast(Adw.Toast(title=metin, use_markup=False))
+
+    @staticmethod
+    def anahtar(baslik, aciklama, acik, degisti):
+        satir = Adw.SwitchRow(title=baslik, subtitle=aciklama, active=acik)
+        satir.connect("notify::active", lambda s, _o: degisti(s.get_active()))
+        return satir
+
+    # --- kendi satırlarımız
+    def satir_dns(self):
+        satir = Adw.ComboRow(title="DNS", model=Gtk.StringList.new([s.ad for s in dns.SECENEKLER]))
+        durum = {"kimlik": dns.simdiki(), "geri": False}
+        sira = [s.kimlik for s in dns.SECENEKLER]
+
+        def goster():
+            s = dns.SECENEK.get(durum["kimlik"])
+            satir.set_subtitle(s.aciklama if s else "Kendi yazdığın bir DNS ayarı kullanılıyor")
+            durum["geri"] = True
+            satir.set_selected(sira.index(durum["kimlik"]) if s else Gtk.INVALID_LIST_POSITION)
+            durum["geri"] = False
+
+        def secildi(s, _o):
+            if durum["geri"] or s.get_selected() >= len(sira) or sira[s.get_selected()] == durum["kimlik"]:
+                return
+            yeni = sira[s.get_selected()]
+            satir.set_sensitive(False)
+            satir.set_subtitle("Deneniyor…")
+
+            def bitti(hata):
+                if hata:
+                    self.soyle(hata)
+                else:
+                    durum["kimlik"] = yeni
+                satir.set_sensitive(True)
+                goster()
+            arkada(lambda: dns.sec(yeni), bitti)
+        goster()
+        satir.connect("notify::selected", secildi)
+        return satir
+
+    def satir_ekran_suresi(self):
+        sureler = list(SURELER)
+        simdi = ekran_suresi_oku()
+        if simdi not in [s for _, s in sureler]:
+            sureler.insert(0, (f"{max(1, round(simdi / 60))} dakika", simdi))
+        satir = Adw.ComboRow(title="Boşta ekran kapansın", subtitle="Prize takılıyken. Oyun ve film sırasında kapanmaz",
+                             model=Gtk.StringList.new([y for y, _ in sureler]),
+                             selected=[s for _, s in sureler].index(simdi))
+        satir.connect("notify::selected", lambda s, _o: arkada(
+            lambda: ekran_suresi_yaz(sureler[s.get_selected()][1]),
+            lambda oldu: None if oldu else self.soyle("Ekran süresi değiştirilemedi.")))
+        return satir
+
+    def satir_acilis_sesi(self):
+        return self.anahtar("Açılış ve kapanış sesi", "Arristo açılırken ve kapanırken çalar", not SES_KAPALI.exists(),
+                            lambda acik: self.calistir([SES, "ac" if acik else "kapat"]))
+
+    def satir_oyun_modu(self):
+        return self.anahtar("Oyun modu kendiliğinden açılsın",
+                            "Oyun açılınca bildirim, dosya taraması ve güncelleme durur, güç en yükseğe çıkar. "
+                            "Oyun kapanınca eski haline döner",
+                            not oyun.OTOMATIK_KAPALI.exists(), lambda acik: oyun.isaretle(oyun.OTOMATIK_KAPALI, not acik))
+
+    def satir_gosterge(self):
+        return self.anahtar("Performans göstergesi",
+                            "Steam oyununda Win+G ile FPS, sıcaklık ve kullanım görünür, yine Win+G ile gizlenir. "
+                            "Değişiklik için Steam'i kapatıp aç",
+                            not oyun.GOSTERGE_KAPALI.exists(), lambda acik: oyun.isaretle(oyun.GOSTERGE_KAPALI, not acik))
+
+
+if __name__ == "__main__":
+    sys.exit(Ayarlar().run(sys.argv))

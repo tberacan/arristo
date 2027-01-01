@@ -1,0 +1,16 @@
+# Arristo varsayılanları: Windows'taki gibi. Kullanıcı Dosyalar'ın ayarlarından değiştirebilir.
+[General]
+RememberOpenedTabs=false
+ShowFullPath=false
+ShowFullPathInTitlebar=false
+ConfirmClosingMultipleTabs=false
+OpenExternallyCalledFolderInNewTab=true
+
+[DetailsMode]
+PreviewSize=32
+
+[PlacesPanel]
+IconSize=22
+
+[MainWindow]
+MenuBar=Disabled

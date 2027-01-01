@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Ayarlar
+Name[en]=Settings
+GenericName=Sistem ayarları
+GenericName[en]=System settings
+Comment=Ekran, ses, internet, oyun ve görünüm
+Comment[en]=Display, sound, internet, games and appearance
+Exec=/usr/bin/arristo-ayarlar
+Icon=preferences-system
+Categories=Settings;
+Keywords=ayar;ekran;ses;wifi;bluetooth;dns;oyun;klavye;yazıcı;güncelleme;
+StartupNotify=true
+StartupWMClass=org.arristo.Ayarlar
+X-KDE-Shortcuts=Meta+I

@@ -29,8 +29,8 @@ dock.hiding = "none";  // hep görünür, pencereler üstüne binmez
 // Kurulu olmayan program boş simge bırakır. Firefox ilk açılışta sonradan kurulur,
 // o zaman dock'a arristo-gorunum ekler.
 var baslaticilar = ["applications:io.github.kolunmi.Bazaar.desktop"];
-baslaticilar.push(applicationExists("org.arristo.Dosyalar.desktop")
-    ? "applications:org.arristo.Dosyalar.desktop" : "preferred://filemanager");
+baslaticilar.push(applicationExists("org.kde.dolphin.desktop")
+    ? "applications:org.kde.dolphin.desktop" : "preferred://filemanager");
 if (applicationExists("org.mozilla.firefox.desktop")) {
     baslaticilar.push("applications:org.mozilla.firefox.desktop");
 }

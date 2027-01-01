@@ -336,7 +336,7 @@ class YeniKullanici(unittest.TestCase):
         self.assertEqual((dock["location"], dock["height"], dock["hiding"]), ("bottom", 56, "none"))
         self.assertEqual([w["tur"] for w in dock["parcalar"]], ["org.arristo.dock"])
         self.assertEqual(dock["parcalar"][0]["ayar"]["launchers"],
-                         ["applications:io.github.kolunmi.Bazaar.desktop", "applications:org.arristo.Dosyalar.desktop", STEAM])
+                         ["applications:io.github.kolunmi.Bazaar.desktop", "applications:org.kde.dolphin.desktop", STEAM])
 
 
 class Gorunum(unittest.TestCase):

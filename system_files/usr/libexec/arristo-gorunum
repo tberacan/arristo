@@ -8,7 +8,7 @@
 #   parcalar.js dosyasına aynı adla bir işlev ekle.
 set -u
 ANA_SURUM=1
-PARCALAR=(ustbar modlar dosyalar dock sabitdock)
+PARCALAR=(ustbar modlar dosyalar2 dock sabitdock)
 
 AYAR="${XDG_CONFIG_HOME:-$HOME/.config}"
 VERI="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -119,6 +119,10 @@ if [[ -x "$KISAYOL" ]] && ! yapildi_mi kisayollar && plasma_bekle; then
     "$KISAYOL" && yapildi kisayollar
 fi
 
+if [[ -x "$KISAYOL" ]] && ! yapildi_mi gosterge && plasma_bekle; then
+    "$KISAYOL" gosterge && yapildi gosterge
+fi
+
 kurulu="$(cat "$ISARET" 2>/dev/null)"
 [[ "$kurulu" =~ ^[0-9]+$ ]] || kurulu=0
 
@@ -127,7 +131,7 @@ for parca in "${PARCALAR[@]}"; do
     yapildi_mi "$parca" && continue
     case "$parca" in
         ustbar|modlar) [[ -d "$SISTEM/plasma/plasmoids/org.arristo.$parca" ]] || continue ;;
-        dosyalar) [[ -f "$SISTEM/applications/org.arristo.Dosyalar.desktop" ]] || continue ;;
+        dosyalar2) [[ -f "$SISTEM/applications/org.kde.dolphin.desktop" ]] || continue ;;
         dock) [[ -x "$DOCK" && -d "$SISTEM/plasma/plasmoids/org.arristo.dock" ]] || continue ;;
     esac
     kalan+=("$parca")

@@ -4,7 +4,8 @@
 //   "bekle": şimdi olmadı, sonraki oturumda yeniden denenir
 
 var FIREFOX = "applications:org.mozilla.firefox.desktop";
-var DOSYALAR = "applications:org.arristo.Dosyalar.desktop";
+var DOSYALAR = "applications:org.kde.dolphin.desktop";
+var ESKI_DOSYALAR = "applications:org.arristo.Dosyalar.desktop";
 
 // Üst çubuğumuz: sistem tepsisi olan üst panel, yoksa ilk üst panel
 function ustPanel() {
@@ -70,7 +71,7 @@ function baslaticilariYaz(dock, liste) {
 
 function dosyaMi(baslatici) {
     return baslatici.indexOf("preferred://filemanager") >= 0
-        || baslatici.indexOf("applications:org.kde.dolphin.desktop") >= 0
+        || baslatici.indexOf(ESKI_DOSYALAR) >= 0
         || baslatici.indexOf(DOSYALAR) >= 0;
 }
 
@@ -106,9 +107,9 @@ var parcalar = {
         return panelVar("org.arristo.modlar") ? "tamam" : "bekle";
     },
 
-    // Dock'taki dosya yöneticisi düğmesi bizim Dosyalar penceremizi açsın
-    dosyalar: function () {
-        if (!applicationExists("org.arristo.Dosyalar.desktop")) {
+    // Dock'taki dosya düğmesi doğrudan Dosyalar'ı (Dolphin) açsın, aradaki eski pencere kalktı
+    dosyalar2: function () {
+        if (!applicationExists("org.kde.dolphin.desktop")) {
             return "bekle";
         }
         var dock = dockGorevleri();

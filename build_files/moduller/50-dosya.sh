@@ -1,15 +1,12 @@
 #!/bin/bash
-# Bilgisayar penceresi (org.arristo.Dosyalar) ve dosya renkleri
+# Dosyalar (Dolphin): Windows gibi üst çubuk, Mac gibi sol çubuk, dosya renkleri
 set -euxo pipefail
 
 MENU=/usr/share/kio/servicemenus/arristo-renk.desktop
 UYGULAMALAR=/usr/share/applications
 
-# USB bellek ve bağlı olmayan diskleri görmek için gvfs gerekiyor
-dnf5 install -y gvfs
-
 # GitHub'a tarayıcıdan yükleme çalıştırma iznini silebilir
-chmod 0755 /usr/bin/arristo-dosyalar /usr/bin/arristo-etiket "${MENU}"
+chmod 0755 /usr/bin/arristo-etiket "${MENU}"
 chmod 0644 "${UYGULAMALAR}/org.arristo.Dosyalar.desktop" /etc/xdg/autostart/arristo-dosya.desktop \
     /usr/share/arristo/python/arristo_dosya.py
 chown root:root "${MENU}"
@@ -34,8 +31,7 @@ gtk-update-icon-cache -f /usr/share/icons/Arristo || true
 
 # Bunlar olmadan pencere ya da renkler çalışmaz, derleme burada dursun
 [[ -x /usr/bin/dolphin ]]
-[[ -x /usr/libexec/gvfs-udisks2-volume-monitor ]]
-python3 - /usr/bin/arristo-dosyalar /usr/bin/arristo-etiket <<'PY'
+python3 - /usr/bin/arristo-etiket <<'PY'
 import sys
 sys.path.insert(0, "/usr/share/arristo/python")
 import arristo_dosya
@@ -49,6 +45,11 @@ for renk in arristo_dosya.RENKLER:
     open(f"/usr/share/icons/hicolor/scalable/apps/{renk.nokta_simgesi}-nokta.svg").close()
     open(f"/usr/share/icons/Arristo/scalable/places/{renk.klasor_simgesi}.svg").close()
 PY
+
+# Dolphin kendi çubuğunu içinde taşır, sürüm numarası büyük olan dosya kazanır
+python3 -c 'import xml.dom.minidom; xml.dom.minidom.parse("/usr/share/kxmlgui5/dolphin/dolphinui.rc")'
+# Renklere göre filtre KDE'nin etiket arayüzünü kullanır
+[[ -e /usr/lib64/qt6/plugins/kf6/kio/tags.so ]] || echo "::warning::UYARI: tags:/ yok, soldaki renkler çalışmaz"
 
 # Bunlar eksikse pencere yine çalışır, sadece uyar
 if [[ ! -f "${NOKTA}" ]] && grep -qsi '^Indexing-Enabled=false' /etc/xdg/baloofilerc /usr/share/kde-settings/kde-profile/default/xdg/baloofilerc; then

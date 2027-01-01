@@ -43,11 +43,11 @@ rm -f "${KOK}/etc/skel/.config/autostart/bazzite-portal.desktop" \
 
 ### Türkçe adlar
 turkce_ad io.github.kolunmi.Bazaar.desktop "Mağaza" "Program mağazası" "Program bul, kur ve kaldır"
-# "Dosyalar" adı org.arristo.Dosyalar.desktop programının, karışmasın
-turkce_ad org.kde.dolphin.desktop "Dosya Yöneticisi" "Klasörler" "Dosyalarını gez ve düzenle"
+turkce_ad org.kde.dolphin.desktop "Dosyalar" "Klasörler ve diskler" "Dosyalarını gez ve düzenle"
 turkce_ad org.kde.konsole.desktop "Terminal" "Komut satırı" "Komutla çalışmak isteyenler için"
-turkce_ad systemsettings.desktop "Ayarlar" "Sistem ayarları" "Bilgisayarını ayarla"
-turkce_ad kdesystemsettings.desktop "Ayarlar" "Sistem ayarları" "Bilgisayarını ayarla"
+# Günlük işler org.arristo.Ayarlar penceresinde
+turkce_ad systemsettings.desktop "Gelişmiş Ayarlar" "Bütün sistem ayarları" "KDE'nin bütün ayarları"
+turkce_ad kdesystemsettings.desktop "Gelişmiş Ayarlar" "Bütün sistem ayarları" "KDE'nin bütün ayarları"
 turkce_ad org.kde.kate.desktop "Metin Düzenleyici" "Gelişmiş metin düzenleyici" "Metin ve kod dosyalarını düzenle"
 turkce_ad org.kde.kwrite.desktop "Not Defteri" "Basit metin düzenleyici" "Kısa notlar ve düz metin yaz"
 turkce_ad org.kde.spectacle.desktop "Ekran Görüntüsü" "Ekran görüntüsü alma" "Ekranın resmini veya videosunu çek"
