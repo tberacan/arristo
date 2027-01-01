@@ -136,7 +136,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 **2. Gerçek bilgisayarda oyun**
 
 - [ ] Bera'nın boş 1 TB HDD'si oyun diski olsun (ext4). HDD yavaş: yeni ve büyük oyunlar SSD'de
-- [ ] En az 5 oyun (Hades tamam. Subnautica tamam: 1 Ocak, RTX 3060, 144 FPS, Bera "stabil" dedi. Witcher 3 açıldı: 1 Ocak, High ayar, FSR, DLSS ve ışın izleme kapalı, 60 FPS dolayında. Öncesinde Remastered 5.02 siyah ekran veriyordu, 5.01'e dönüldü. Hangisinin düzelttiği ayrılmadı: sürüm mü, kapatılan ayarlar mı)
+- [ ] En az 5 oyun (Hades tamam. Subnautica tamam: 1 Ocak, RTX 3060, 144 FPS, Bera "stabil" dedi. Witcher 3 açıldı: 1 Ocak, High ayar, FSR, DLSS ve ışın izleme kapalı, 60 FPS dolayında. Öncesinde Remastered 5.02 siyah ekran veriyordu, 5.01'e dönüldü. FSR açıkken 80 FPS dolayında, takılma yok. DLSS'i oyun Linux'ta kendisi kapatıyor. Hangisinin düzelttiği ayrılmadı: sürüm mü, kapatılan ayarlar mı)
 
 **3. Küçük düzeltmeler**
 
@@ -161,7 +161,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [~] Oyun sürerken durur: bildirimler, dosya tarama, otomatik güncelleme. Ekran kapanmaz, güç profili en yüksek
 - [~] İşlemci ve diskte sıra önce oyunun (CPUWeight, IOWeight 500)
 - [~] Win+G: FPS, ekran kartı, işlemci, sıcaklık, bellek (MangoHud, yalnız Steam oyunları). Ayarlar > Oyun'dan kapatılır
-- [ ] **HATA: Subnautica'dan çıkınca Standart'a dönmedi** (Bera, 1 Ocak akşamı, Steam açıktı). Kod Steam'i oyun saymıyor, yalnız `reaper SteamLaunch AppId=` sürecini sayıyor. Şüpheler: kapanmayan oyun ya da başlatıcı süreci (Witcher'ın REDlauncher'ı olabilir), ya da Oyun modu daha önce elle seçilmişti. Sanal makinedeki sahte oyunda dönüyordu
+- [ ] **Oyundan çıkınca Standart'a geç dönüyor** (Bera, 1 Ocak akşamı). Witcher 3'ten çıkınca geç de olsa döndü, Subnautica'da dönmemişti (o sırada sistem donuyordu). Kod en az 6 saniye bekliyor, buna oyunun arkada kapanma süresi ekleniyor. Hızlandırılacak, takılı kalan süreç de ele alınacak
 - [x] Göstergede işlemci ve sıcaklıklar var, Bera sonradan gördü
 - [ ] **ACİL: sistem donuyor** (Bera, 1 Ocak 22:30, son güncellemeden sonra): pencereler grileşiyor, sonra fare imleci bile takılıyor. O sırada Witcher 3 iniyordu, Subnautica kapanmıştı, mod "Oyun"da kalmıştı, Ses Geçişi yeni açılmıştı. Fare de donduğu için yalnız CPU/IO önceliğiyle açıklanamaz. Bakılacaklar: bellek dolması, disk, NVIDIA sürücüsü, MangoHud, KWin
 - [ ] Oyun modu hafiflesin (Bera: "bu kadar da kısmayalım"). Steam'in bütününe verilen CPU/IO önceliği kalksın: indirme de o önceliği alıyor
