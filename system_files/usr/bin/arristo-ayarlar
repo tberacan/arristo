@@ -38,7 +38,7 @@ BOLUMLER = (
         ("Gece ışığı", "Akşamları ekran sararır, göz yormaz", "redshift-status-on", kcm("kcm_nightlight")))),
     ("ses", "Ses", "audio-volume-high", (
         ("Hoparlör ve mikrofon", "Çıkışı seç, düzeyleri ayarla", "audio-volume-high", kcm("kcm_pulseaudio")),
-        ("Ses Geçişi", "Kablosuz kulaklığı açınca ses ona geçsin", "audio-headset", ["/usr/libexec/arristo-ses-ayarlari"]),
+        ("Ses Geçişi", "Kablosuz kulaklığı açınca ses ona geçsin", "audio-headphones-symbolic", ["/usr/libexec/arristo-ses-ayarlari"]),
         "acilis_sesi")),
     ("gorunum", "Görünüm", "preferences-desktop-wallpaper", (
         ("Duvar kağıdı", "Masaüstünün resmini değiştir", "preferences-desktop-wallpaper", kcm("kcm_wallpaper")),
