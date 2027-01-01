@@ -123,6 +123,7 @@ class Hiz(unittest.TestCase):
     def test_karsilama_gorulduyse_pencere_yuklenmez(self):
         self.yaz("py/arristo_karsilama.py", "def goruldu_mu(): return True\n")
         self.yaz("py/arristo_kurulum.py", "raise SystemExit(7)\n")
+        self.yaz("py/arristo_dns.py", "")
         ortam = {**os.environ, "ARRISTO_PYTHON": str(self.kok / "py"), "PYTHONDONTWRITEBYTECODE": "1"}
         betik = [sys.executable, KOK / "system_files/usr/bin/arristo-karsilama"]
         self.assertEqual(subprocess.run([*betik, "--ilk"], env=ortam).returncode, 0)
