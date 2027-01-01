@@ -149,6 +149,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [ ] **Sürüm numarası** (Bera, 1 Ocak akşamı): Güncelleme ekranında sayılı sürüm kodu olsun. Hangi sürümde olduğu ve gelen güncellemenin numarası ilk bakışta anlaşılsın
 - [x] Sağ tıkta Yenile: Bera'nın bilgisayarında var, adı "Masaüstünü Yenile". Büyük ihtimalle "Yenile" diye aradığı için görmemişti
 - [ ] **Fareyi sallayınca büyüyen imleç** (Bera beğendi, "daha akıcı olsun"): geç büyüyor, geç küçülüyor. KWin `shakecursor` eklentisi. Büyüme `kwinrc` > `Effect-shakecursor` içindeki Sensitivity ve TimeInterval ile hızlanır. Küçülmeden önceki 2 saniye ve 0,2 saniyelik canlandırma kodda sabit, kısaltmak için eklentiyi kendimiz derlemeliyiz
+- [ ] **Dock'un iki yanındaki boşluk masaüstünü göstersin** (Bera, 1 Ocak akşamı, "mac gibi"): pencere ekranı kaplarken dock'un sağında ve solunda masaüstü görünüyor. Oraya tıklanınca pencereler kenara çekilsin, yeniden tıklanınca geri gelsin. Masaüstüne sağ tık menüsü bozulmamalı
 - [ ] Steam indirirken Mağaza açılsın
 
 **4. Gerçek Oyun modu** (Bera: "neredeyse her şeyi durdurup bütün performansı oyuna vermeli")
