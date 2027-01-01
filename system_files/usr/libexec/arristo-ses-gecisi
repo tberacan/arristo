@@ -211,7 +211,7 @@ class Hizmet:
 
     def simge(self):
         if self.motor.hedef == g.EKRAN:
-            return "video-display-symbolic" if self.motor.otomatik else "audio-speakers-symbolic"
+            return "arristo-ekran-symbolic"
         return "audio-headphones-symbolic" if self.motor.otomatik else "audio-headset-symbolic"
 
     def ozellik(self, _ob, _kim, _yol, _arayuz, ad):

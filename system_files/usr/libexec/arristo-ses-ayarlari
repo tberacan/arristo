@@ -125,7 +125,7 @@ class SesAyarlari(Uygulama):
         if d:
             ayar, kulaklikta = d["ayar"], d["hedef"] == "kulaklik"
             secili = bool(ayar["kulaklik"])
-            self.kart.set_title(d["yazi"] if secili else "Kulaklığını seç")
+            self.kart.set_title("Şu an: " + d["yazi"] if secili else "Kulaklığını seç")
             self.kart.set_subtitle("" if secili else "Kulaklığın USB alıcısını tak, sonra aşağıdan seç")
             self.gec.set_label("Ekrana geç" if kulaklikta else "Kulaklığa geç")
             self.gec.set_visible(secili and (kulaklikta or not d["alici_yok"]))
