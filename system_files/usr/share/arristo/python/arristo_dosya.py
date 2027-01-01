@@ -397,6 +397,7 @@ def dolphin_etiketlerini_ayarla(nokta=None):
 
 XB = {"bookmark": "http://www.freedesktop.org/standards/desktop-bookmarks",
       "mime": "http://www.freedesktop.org/standards/shared-mime-info", "kdepriv": "http://www.kde.org/kdepriv"}
+KOK_UDI = "/org/kde/fstab/overlay/"
 KDE, FDO = "http://www.kde.org", "http://freedesktop.org"
 # KIO bu adları kendisi Türkçeye çevirir
 YERLER = (("Desktop", "DESKTOP", "user-desktop"), ("Downloads", "DOWNLOAD", "folder-downloads"),
@@ -434,7 +435,7 @@ def _yer_imi(ad, adres_, simge_, sira, **ek):
 
 def renk_adresi(renk, kullaniliyor):
     """Hiç kullanılmamış renk KDE'de hata verir. O zaman bütün etiketlerin listesi açılır."""
-    return "tags:/" + (quote(renk.ad) if kullaniliyor else f"?{renk.kimlik}")
+    return "tags:/" + (quote(renk.ad) if kullaniliyor else "")
 
 
 def _xbel(kok):
@@ -492,6 +493,10 @@ def sol_cubuk(metin, ev, klasorler, kullanilan=()):
         kok.append(_yer_imi(r.ad, renk_adresi(r, r.kimlik in kullanilan), r.nokta_simgesi, 30 + i))
         # KIO renk kullanılınca aynı adla ikinci bir satır açar: gizlisini biz önceden koyuyoruz
         kok.append(_yer_imi(r.ad, "tags:/" + quote(r.ad), "tag", 50 + i, tag=r.ad, isSystemItem="true", IsHidden="true"))
+    # Sistemin salt okunur kökü "Aygıtlar"da adsız ve hep dolu bir disk gibi görünüyor, işe yaramıyor
+    if not any((u := s.find(".//UDI")) is not None and u.text == KOK_UDI for s in kok.findall("separator")):
+        gizli = ET.SubElement(kok, "separator")
+        _meta_yaz(gizli, UDI=KOK_UDI, isSystemItem="true", IsHidden="true")
     kok.append(_yer_imi("All tags", "tags:/", "tag", 70, isSystemItem="true", IsHidden="true"))
     return _xbel(kok)
 
@@ -521,6 +526,12 @@ def dosyalar_duzeni(klasorler):
             os.setxattr(klasor, GORUNUM_OZNITELIGI, os.fsencode(ayar.metin()))
         else:
             _yerine_koy(str(klasor / KLASOR_DOSYASI), ayar.metin())
+    # Pencere düzeni: sol çubuk adların sığacağı genişlikte, üst çubuk iki sıra
+    duzen = Path(os.environ.get("ARRISTO_DUZEN", "/usr/share/arristo/gorunum/dolphinstaterc"))
+    durum = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "dolphinstaterc"
+    if duzen.is_file():
+        durum.parent.mkdir(parents=True, exist_ok=True)
+        _yerine_koy(str(durum), duzen.read_text(encoding="utf-8"))
     isaret.parent.mkdir(parents=True, exist_ok=True)
     isaret.touch()
     return True

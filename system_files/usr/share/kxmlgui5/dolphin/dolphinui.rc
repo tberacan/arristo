@@ -129,8 +129,6 @@
         <Separator/>
         <Action name="sort" />
         <Action name="view_mode" />
-        <Separator/>
-        <Action name="properties" />
     </ToolBar>
     <ActionProperties scheme="Default">
         <Action priority="0" name="go_back"/>

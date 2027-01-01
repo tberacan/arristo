@@ -234,34 +234,24 @@ def ayarlar(m):
     m.cek("84-win-i", 5)
     m.ssh("pkill -f [a]rristo-ayarlar; for s in quad9 google adguard otomatik yok cloudflare; do systemd-run --user --pipe --wait -q pkexec /usr/libexec/arristo-dns-yardimci $s; echo $s kod=$?; "
           "cat /etc/systemd/resolved.conf.d/50-arristo-dns.conf; resolvectl dns; resolvectl query flathub.org | head -3; done", 180, "84-dns.txt")
-    m.ssh("python3 - <<'P'\nimport runpy,types\nm=types.SimpleNamespace(**runpy.run_path('/usr/bin/arristo-ayarlar'))\n"
+    m.ssh("python3 - <<'P'\nimport importlib.machinery as i,importlib.util as u\ny=i.SourceFileLoader('a','/usr/bin/arristo-ayarlar')\nm=u.module_from_spec(u.spec_from_loader('a',y))\ny.exec_module(m)\n"
           "print(m.ekran_suresi_oku()); print(m.ekran_suresi_yaz(None), m.ekran_suresi_oku()); print(m.ekran_suresi_yaz(1200), m.ekran_suresi_oku())\nP\n"
           "cat ~/.config/powerdevilrc", cikti="84-ekran.txt")
 
 
 def dosyalar(m):
-    m.ssh("mkdir -p ~/Belgeler/Renkli/{Kirmizi,Mavi,Duz}; cd ~/Belgeler/Renkli; touch mor.txt sari.txt duz.txt; "
+    m.ssh("systemd-run --user --collect --unit=t-d0 dolphin tags:/")
+    m.cek("85-hic-renk-yok", 7)
+    m.ssh("pkill -x dolphin; mkdir -p ~/Belgeler/Renkli/{Kirmizi,Mavi,Duz}; cd ~/Belgeler/Renkli; touch mor.txt sari.txt duz.txt; "
           "arristo-etiket renk kirmizi Kirmizi; arristo-etiket renk mavi Mavi; arristo-etiket renk mor $PWD/mor.txt; "
           "arristo-etiket renk sari $PWD/sari.txt; cp ~/.local/share/user-places.xbel /tmp/p; balooctl6 status", cikti="85-etiket.txt")
     m.tus("meta_l", "e")
     m.cek("85-win-e", 7)
     m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d dolphin $HOME/Belgeler/Renkli")
     m.cek("85-dosyalar", 7)
-    # Sol çubuğu ve pencereyi büyüt, düzgün kapat: kaydedilen düzen varsayılanımız olacak
-    for x0, y0, x1, y1 in ((1184, 725, 1420, 800), (523, 480, 680, 480)):
-        m.git(x0, y0)
-        time.sleep(.5)
-        m.qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "left"}}])
-        m.sur(x0, y0, x1, y1)
-        m.qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "left"}}])
-        m.cek(f"85-boyut-{x0}", 1)
-    m.tus("alt", "f4")
-    time.sleep(3)
-    m.ssh("cat ~/.local/state/dolphinstaterc; echo; cat ~/.config/dolphinrc; cat ~/.local/share/user-places.xbel; lsblk -f; "
-          "findmnt -l | head -30; solid-hardware6 list details 2>&1 | head -400", 60, "85-durum.txt")
     m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d2 dolphin 'tags:/Mor'")
     m.cek("85-renk-mor", 7)
-    m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d3 dolphin 'tags:/?gri'")
+    m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d3 dolphin 'tags:/'")
     m.cek("85-renk-bos", 7)
     m.ssh("pkill -x dolphin; cat /tmp/p; echo; echo =====; cat ~/.local/share/user-places.xbel; cat ~/.config/arristo/gorunum-parcalar; "
           "cat ~/.local/share/dolphin/view_properties/global/.directory; journalctl --user -b --no-pager | grep -i 'dolphin\\|kxmlgui' | tail -20", cikti="85-yerler.txt")

@@ -141,18 +141,20 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 **3. Küçük düzeltmeler**
 
 - [~] Ekran varsayılan olarak 20 dakikada kapansın. Denenecek: film ve oyun koluyla oynarken kapanmamalı. Dizüstünde pilde kilit de normale dönsün
-- [ ] **Ayarlar sadeleşsin** (Bera: "çok karışık"): az sayıda, günlük işe göre adlandırılmış başlık (Ekran, Ses, İnternet, Görünüm, Oyun, Güncelleme...). Gerisi "Gelişmiş" altında
-- [ ] Cloudflare DNS için fareyle aç/kapat
-- [ ] Karşılama ekranı kısalsın: kulaklık sorusu yalnız alıcı takılıysa çıksın. Bottles ve Boxes "İstersen" bölümüne
-- [ ] Zaten kurulu programın .exe'si indirilirse "Steam zaten kurulu, aç"; İndirilenler'de kaybolmayan "Kur" düğmesi
+- [~] **Sade Ayarlar** (`arristo-ayarlar`, Win+I): dokuz başlık, KDE'nin bütün ayarları "Gelişmiş ayarlar" düğmesinde
+- [~] DNS seçimi karşılamada ve Ayarlar'da: Cloudflare, Google, Quad9, AdGuard, internet sağlayıcı. Yeni DNS yanıt vermezse eskisi geri konur (`arristo-dns-yardimci`)
+- [~] Karşılama kısaldı: mod sayfası kalktı, kulaklık sayfası yalnız USB alıcı takılıysa çıkar. Bottles ve Boxes "İstersen" bölümünde
+- [~] SteamSetup.exe, Epic, GOG ve Firefox dosyaları için "zaten kurulu, aç". Dosyaya sağ tıkta "Kur", indirme bildirimi kendiliğinden kaybolmaz
+- [~] **Dosyalar** (Bera, 1 Ocak): ayrı Bilgisayar penceresi kaldırıldı, doğrudan Dolphin açılır. Üstte Windows gibi iki sıra çubuk, solda Mac gibi yerler, diskler ve renkler (`arristo_dosya.sol_cubuk`, `kxmlgui5/dolphin/dolphinui.rc`). Renkler Baloo dizinini kullanır
 - [ ] Steam indirirken Mağaza açılsın
 
 **4. Gerçek Oyun modu** (Bera: "neredeyse her şeyi durdurup bütün performansı oyuna vermeli")
 
-- [ ] Oyun açılınca kendiliğinden girsin, kapanınca geri dönsün
-- [ ] Durdurulacaklar: dosya tarama, sistem ve program güncellemeleri, Steam dışı indirmeler, arka plandaki program hizmetleri, masaüstü efektleri. Dokunulmayacaklar: ses, ağ, oyun kolu, Ses Geçişi, Discord
-- [ ] İşlemci ve disk önceliği oyuna verilsin, güç profili en yüksek
-- [ ] Kısayolla açılıp kapanan performans göstergesi (FPS, ekran kartı, işlemci, sıcaklık, bellek)
+- [~] Oyun açılınca kendiliğinden girer, kapanınca Standart'a döner (`arristo-oyun-izleyici`: Steam, Heroic, Lutris). Eco ve Sneak'teyken karışmaz. Yükleme takılmasın diye renkler değişmez
+- [~] Oyun sürerken durur: bildirimler, dosya tarama, otomatik güncelleme. Ekran kapanmaz, güç profili en yüksek
+- [~] İşlemci ve diskte sıra önce oyunun (CPUWeight, IOWeight 500)
+- [~] Win+G: FPS, ekran kartı, işlemci, sıcaklık, bellek (MangoHud, yalnız Steam oyunları). Ayarlar > Oyun'dan kapatılır
+- [ ] Heroic oyunlarında gösterge. Arka plandaki tarayıcı gibi programları dondurma seçeneği
 - [ ] Kazanç aynı oyunda modlu ve modsuz ölçülsün. Ölçülmeden "şu kadar hızlandırır" yazılmaz
 - [ ] HDR, değişken yenileme hızı ve oyun kolu deneme sayfası
 

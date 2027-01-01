@@ -105,7 +105,7 @@ class SolCubuk(unittest.TestCase):
     def test_bastan(self):
         a = self.adresler(dosya.sol_cubuk("", "/home/b", self.KLASOR))
         self.assertEqual(a[0], "file:///home/b")
-        self.assertEqual([x for x in a if x.startswith("tags")][0], "tags:/?kirmizi")
+        self.assertEqual([x for x in a if x.startswith("tags")][0], "tags:/")
         self.assertEqual(a[-1], "tags:/")
 
     def test_kullanicininki_kalir_tekrar_etmez(self):
@@ -129,7 +129,7 @@ class RenkBaglari(Gecici):
             self.assertFalse(dosya.renk_baglarini_yenile({"mor"}))
             a = [b.get("href") for b in ET.parse(f).getroot().findall("bookmark")]
             self.assertEqual(a.count("tags:/Mor"), 2)
-            self.assertIn("tags:/?gri", a)
+            self.assertEqual(a.count("tags:/"), len(dosya.RENKLER), "6 kullanılmayan renk ve gizli liste")
 
 
 class ZatenKurulu(Gecici):
