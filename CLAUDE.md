@@ -148,6 +148,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [~] **Dosyalar** (Bera, 1 Ocak): ayrı Bilgisayar penceresi kaldırıldı, doğrudan Dolphin açılır. Üstte Windows gibi iki sıra çubuk, solda Mac gibi yerler, diskler ve renkler (`arristo_dosya.sol_cubuk`, `kxmlgui5/dolphin/dolphinui.rc`). Renkler Baloo dizinini kullanır
 - [ ] **Sürüm numarası** (Bera, 1 Ocak akşamı): Güncelleme ekranında sayılı sürüm kodu olsun. Hangi sürümde olduğu ve gelen güncellemenin numarası ilk bakışta anlaşılsın
 - [x] Sağ tıkta Yenile: Bera'nın bilgisayarında var, adı "Masaüstünü Yenile". Büyük ihtimalle "Yenile" diye aradığı için görmemişti
+- [ ] **Fareyi sallayınca büyüyen imleç** (Bera beğendi, "daha akıcı olsun"): geç büyüyor, geç küçülüyor. KWin `shakecursor` eklentisi. Büyüme `kwinrc` > `Effect-shakecursor` içindeki Sensitivity ve TimeInterval ile hızlanır. Küçülmeden önceki 2 saniye ve 0,2 saniyelik canlandırma kodda sabit, kısaltmak için eklentiyi kendimiz derlemeliyiz
 - [ ] Steam indirirken Mağaza açılsın
 
 **4. Gerçek Oyun modu** (Bera: "neredeyse her şeyi durdurup bütün performansı oyuna vermeli")
