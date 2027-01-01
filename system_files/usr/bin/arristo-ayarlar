@@ -28,47 +28,47 @@ def kcm(ad):
 
 # Bölüm: kimlik, ad, simge, satırlar. Satır: (başlık, açıklama, simge, komut) ya da özel satırın adı
 BOLUMLER = (
-    ("internet", "İnternet ve Bluetooth", "network-wireless", (
-        ("Wi-Fi ve kablolu ağ", "Bağlan, şifre gir, kayıtlı ağları gör", "network-wireless", kcm("kcm_networkmanagement")),
-        ("Bluetooth", "Kulaklık, oyun kolu, klavye eşle", "preferences-system-bluetooth", kcm("kcm_bluetooth")),
+    ("internet", "İnternet ve Bluetooth", "arristo-ayar-ag", (
+        ("Wi-Fi ve kablolu ağ", "Bağlan, şifre gir, kayıtlı ağları gör", "arristo-ayar-ag", kcm("kcm_networkmanagement")),
+        ("Bluetooth", "Kulaklık, oyun kolu, klavye eşle", "arristo-ayar-bluetooth", kcm("kcm_bluetooth")),
         "dns")),
-    ("ekran", "Ekran", "video-display", (
-        ("Çözünürlük ve yenileme hızı", "Boyut, Hz, HDR, birden çok ekran", "video-display", kcm("kcm_kscreen")),
+    ("ekran", "Ekran", "arristo-ayar-ekran", (
+        ("Çözünürlük ve yenileme hızı", "Boyut, Hz, HDR, birden çok ekran", "arristo-ayar-ekran", kcm("kcm_kscreen")),
         "ekran_suresi",
-        ("Gece ışığı", "Akşamları ekran sararır, göz yormaz", "redshift-status-on", kcm("kcm_nightlight")))),
-    ("ses", "Ses", "audio-volume-high", (
-        ("Hoparlör ve mikrofon", "Çıkışı seç, düzeyleri ayarla", "audio-volume-high", kcm("kcm_pulseaudio")),
-        ("Ses Geçişi", "Kablosuz kulaklığı açınca ses ona geçsin", "audio-headphones-symbolic", ["/usr/libexec/arristo-ses-ayarlari"]),
+        ("Gece ışığı", "Akşamları ekran sararır, göz yormaz", "arristo-ayar-gece", kcm("kcm_nightlight")))),
+    ("ses", "Ses", "arristo-ayar-ses", (
+        ("Hoparlör ve mikrofon", "Çıkışı seç, düzeyleri ayarla", "arristo-ayar-ses", kcm("kcm_pulseaudio")),
+        ("Ses Geçişi", "Kablosuz kulaklığı açınca ses ona geçsin", "arristo-ayar-kulaklik", ["/usr/libexec/arristo-ses-ayarlari"]),
         "acilis_sesi")),
-    ("gorunum", "Görünüm", "preferences-desktop-wallpaper", (
-        ("Duvar kağıdı", "Masaüstünün resmini değiştir", "preferences-desktop-wallpaper", kcm("kcm_wallpaper")),
-        ("Renkler", "Koyu, açık ve vurgu rengi", "preferences-desktop-color", kcm("kcm_colors")),
-        ("Yazı boyutu", "Yazıları büyüt ya da küçült", "preferences-desktop-font", kcm("kcm_fonts")),
-        ("Bildirimler", "Kim rahatsız edebilir, ne kadar süre", "preferences-desktop-notification-bell",
+    ("gorunum", "Görünüm", "arristo-ayar-duvar", (
+        ("Duvar kağıdı", "Masaüstünün resmini değiştir", "arristo-ayar-duvar", kcm("kcm_wallpaper")),
+        ("Renkler", "Koyu, açık ve vurgu rengi", "arristo-ayar-renk", kcm("kcm_colors")),
+        ("Yazı boyutu", "Yazıları büyüt ya da küçült", "arristo-ayar-yazi", kcm("kcm_fonts")),
+        ("Bildirimler", "Kim rahatsız edebilir, ne kadar süre", "arristo-ayar-bildirim",
          kcm("kcm_notifications")))),
-    ("oyun", "Oyun", "applications-games", (
+    ("oyun", "Oyun", "arristo-ayar-oyun", (
         "oyun_modu", "gosterge",
-        ("Oyun kolu", "Bağlı kolu gör ve düğmelerini dene", "input-gamepad", kcm("kcm_gamecontroller")))),
-    ("klavye", "Klavye, fare ve dil", "input-keyboard", (
-        ("Dil ve bölge", "Arristo'nun dili, tarih ve sayı biçimi", "preferences-desktop-locale", kcm("kcm_regionandlang")),
-        ("Klavye düzeni", "Türkçe Q, Türkçe F ve diğerleri", "input-keyboard", kcm("kcm_keyboard")),
-        ("Kısayollar", "Hangi tuş ne yapar", "preferences-desktop-keyboard-shortcut", kcm("kcm_keys")),
-        ("Fare", "Hız, kaydırma yönü", "input-mouse", kcm("kcm_mouse")),
-        ("Dokunmatik yüzey", "Dizüstü bilgisayarlar için", "input-touchpad", kcm("kcm_touchpad")))),
-    ("programlar", "Programlar", "system-software-install", (
+        ("Oyun kolu", "Bağlı kolu gör ve düğmelerini dene", "arristo-ayar-oyun", kcm("kcm_gamecontroller")))),
+    ("klavye", "Klavye, fare ve dil", "arristo-ayar-klavye", (
+        ("Dil ve bölge", "Arristo'nun dili, tarih ve sayı biçimi", "arristo-ayar-dil", kcm("kcm_regionandlang")),
+        ("Klavye düzeni", "Türkçe Q, Türkçe F ve diğerleri", "arristo-ayar-klavye", kcm("kcm_keyboard")),
+        ("Kısayollar", "Hangi tuş ne yapar", "arristo-ayar-kisayol", kcm("kcm_keys")),
+        ("Fare", "Hız, kaydırma yönü", "arristo-ayar-fare", kcm("kcm_mouse")),
+        ("Dokunmatik yüzey", "Dizüstü bilgisayarlar için", "arristo-ayar-dokunmatik", kcm("kcm_touchpad")))),
+    ("programlar", "Programlar", "arristo-ayar-programlar", (
         ("Kurduklarım", "İndirip kurduğun programlar", "org.arristo.Kurucu", ["arristo-kurucu", "--kurduklarim"]),
-        ("Açılışta çalışanlar", "Bilgisayarla birlikte başlayan programlar", "system-run", kcm("kcm_autostart")),
-        ("Varsayılan programlar", "Tarayıcı, müzik, video hangisiyle açılsın", "preferences-desktop-default-applications",
+        ("Açılışta çalışanlar", "Bilgisayarla birlikte başlayan programlar", "arristo-ayar-acilis", kcm("kcm_autostart")),
+        ("Varsayılan programlar", "Tarayıcı, müzik, video hangisiyle açılsın", "arristo-ayar-varsayilan",
          kcm("kcm_componentchooser")))),
-    ("cihazlar", "Yazıcı, güç ve hesap", "printer", (
-        ("Yazıcılar", "Yazıcı ekle ve seç", "printer", kcm("kcm_printer_manager")),
-        ("Güç", "Uyku, kapak ve pil", "preferences-system-power-management", kcm("kcm_powerdevilprofilesconfig")),
-        ("Kullanıcı hesabı", "Ad, resim ve şifre", "system-users", kcm("kcm_users")),
-        ("Kilit ekranı", "Ne zaman kilitlensin", "preferences-desktop-user-password", kcm("kcm_screenlocker")))),
-    ("guncelleme", "Güncelleme ve hakkında", "org.arristo.Guncelleme", (
-        ("Güncelleme", "Arristo'yu yenile ya da önceki sürüme dön", "org.arristo.Guncelleme", ["arristo-guncelleme"]),
-        ("Araçlar", "Sorun giderme ve ek parçalar", "applications-utilities", ["arristo-araclar"]),
-        ("Bu bilgisayar", "Donanımın ve Arristo sürümün", "computer", kcm("kcm_about-distro")))),
+    ("cihazlar", "Yazıcı, güç ve hesap", "arristo-ayar-yazici", (
+        ("Yazıcılar", "Yazıcı ekle ve seç", "arristo-ayar-yazici", kcm("kcm_printer_manager")),
+        ("Güç", "Uyku, kapak ve pil", "arristo-ayar-guc", kcm("kcm_powerdevilprofilesconfig")),
+        ("Kullanıcı hesabı", "Ad, resim ve şifre", "arristo-ayar-kisi", kcm("kcm_users")),
+        ("Kilit ekranı", "Ne zaman kilitlensin", "arristo-ayar-kilit", kcm("kcm_screenlocker")))),
+    ("guncelleme", "Güncelleme ve hakkında", "arristo-ayar-guncelleme", (
+        ("Güncelleme", "Arristo'yu yenile ya da önceki sürüme dön", "arristo-ayar-guncelleme", ["arristo-guncelleme"]),
+        ("Araçlar", "Sorun giderme ve ek parçalar", "arristo-ayar-araclar", ["arristo-araclar"]),
+        ("Bu bilgisayar", "Donanımın ve Arristo sürümün", "arristo-ayar-bilgisayar", kcm("kcm_about-distro")))),
 )
 
 
@@ -126,7 +126,7 @@ class Ayarlar(Uygulama):
         self.liste = Gtk.ListBox(css_classes=["navigation-sidebar"], vexpand=True)
         for kimlik, ad, simge, satirlar in BOLUMLER:
             ic = Gtk.Box(spacing=12, margin_top=7, margin_bottom=7, margin_start=4)
-            ic.append(Gtk.Image(icon_name=simge, pixel_size=24))
+            ic.append(Gtk.Image(icon_name=simge, pixel_size=28))
             ic.append(Gtk.Label(label=ad, xalign=0))
             self.liste.append(Gtk.ListBoxRow(child=ic, name=kimlik))
             self.yigin.add_named(self.sayfa(satirlar), kimlik)
@@ -168,7 +168,7 @@ class Ayarlar(Uygulama):
 
     def baglanti(self, baslik, aciklama, simge, komut):
         satir = Adw.ActionRow(title=baslik, subtitle=aciklama, activatable=True)
-        satir.add_prefix(Gtk.Image(icon_name=simge, pixel_size=24))
+        satir.add_prefix(Gtk.Image(icon_name=simge, pixel_size=30))
         satir.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         satir.connect("activated", lambda *_: self.calistir(komut))
         return satir
