@@ -71,7 +71,7 @@ Kurulduğu anda oyun oynamaya hazır, sapsade görünen, terminal bilmeyen birin
 | Ofis | LibreOffice | Flathub |
 | Müzik | Spotify | Flathub |
 | Windows programları | Bottles (çift tıklanan .exe yine Arristo kurucusunda açılır) | Flathub |
-| Sanal bilgisayar | GNOME Boxes, Windows ISO'sunu kullanıcı indirir | Flathub |
+| Sanal bilgisayar | GNOME Boxes, Windows ISO'sunu kullanıcı indirir. Mağazadaki 50.2 sürümünde sanal TPM yok, Windows 11 için yeni sürüm beklenecek | Flathub |
 | Yerel yapay zeka | Alpaca | Flathub, ilk açılışta isteğe bağlı |
 
 - **ArtCraft Launcher** (Adobe benzeri açık kaynak programlar: PhotoCraft, VectorCraft, FilmCraft...) hazır gelir. Kaynak: https://github.com/storytold/craft-launcher (MIT / Apache-2.0). Flatpak sürümü kullanılır, çünkü .rpm ve .deb kurulumu salt okunur sistemimize uymaz. Programların kendisi erken aşamada, bunu kullanıcıya açıkça söyle.
