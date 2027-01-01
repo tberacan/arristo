@@ -182,6 +182,7 @@ rows:
           - com.rustdesk.RustDesk
           - io.missioncenter.MissionCenter
           - io.github.ilya_zlobintsev.LACT
+          - org.gnome.Boxes
           - io.github.thetumultuousunicornofdarkness.cpu-x
           - io.github.peazip.PeaZip
           - it.mijorus.gearlever

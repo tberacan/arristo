@@ -180,7 +180,7 @@ class Programlar(Temel):
     def test_liste(self):
         self.assertTrue(all(ak.FLATPAK_KIMLIK.fullmatch(p.kimlik) for p in k.PROGRAMLAR))
         secili = {p.ad for p in k.PROGRAMLAR if p.secili}
-        self.assertEqual(secili, {"Heroic Games Launcher", "Discord", "OBS Studio", "LibreOffice", "Spotify"})
+        self.assertEqual(secili, {"Heroic Games Launcher", "Discord", "OBS Studio", "LibreOffice", "Spotify", "Bottles", "Boxes"})
         self.assertIn("Erken aşamada", next(p for p in k.PROGRAMLAR if p.kaynak == "artcraft").aciklama)
         for s in (*(p.simge for p in k.PROGRAMLAR), "steam"):
             self.assertTrue((SISTEM / f"usr/share/arristo/karsilama/{s}.svg").is_file(), s)

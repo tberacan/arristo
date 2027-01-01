@@ -187,15 +187,27 @@ def ses_gecisi(m):
     m.ssh("journalctl --user -b -u t-ay -u t-ay2 --no-pager; systemctl --user stop t-ay2", cikti="75-ayarlar.txt")
 
 
+def windows_araclari(m):
+    """Bottles ve Boxes kuruluyor ve açılıyor mu? .exe dosyaları yine bizim kurucuda mı açılıyor?"""
+    m.ssh("flatpak remotes; flatpak install -y --noninteractive flathub com.usebottles.bottles org.gnome.Boxes 2>&1 | tail -5; flatpak list --app; "
+          "ls -l /dev/kvm; for t in vnd.microsoft.portable-executable x-ms-dos-executable x-msdownload x-msi; do xdg-mime query default application/$t; done; "
+          "flatpak run --command=sh org.gnome.Boxes -c 'command -v swtpm qemu-system-x86_64; find /app -iname \"*OVMF*\" -o -iname \"*edk2*code*\" | head; ls /app/share/osinfo /app/share/locale | grep -i \"^tr\"'",
+          900, "80-windows.txt")
+    for ad, kimlik in (("bottles", "com.usebottles.bottles"), ("boxes", "org.gnome.Boxes")):
+        m.ssh(f"systemd-run --user --collect --unit=t-{ad} flatpak run {kimlik}")
+        m.cek(f"80-{ad}", 25)
+        m.ssh(f"flatpak kill {kimlik}")
+
+
 def kisa(m):
     """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
     m.cek("01-ilk-acilis", 45)
     m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -x steam; pkill zenity")
-    for i in range(1, 4):
+    for i in range(1, 5):
         m.tikla(1155, 750)
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
-    yenile(m)
+    windows_araclari(m)
     ses_gecisi(m)
 
 
@@ -241,7 +253,7 @@ def gez(m):
     m.tus("esc")
     m.cek("07-baslatici-kapandi", 2)
     # Karşılama kendiliğinden açık: ilk sayfaları gez, program kurmadan kapat
-    for i in range(1, 4):
+    for i in range(1, 5):
         m.tikla(1155, 750)
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
