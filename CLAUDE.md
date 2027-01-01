@@ -146,6 +146,8 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [~] Karşılama kısaldı: mod sayfası kalktı, kulaklık sayfası yalnız USB alıcı takılıysa çıkar. Bottles ve Boxes "İstersen" bölümünde
 - [~] SteamSetup.exe, Epic, GOG ve Firefox dosyaları için "zaten kurulu, aç". Dosyaya sağ tıkta "Kur", indirme bildirimi kendiliğinden kaybolmaz
 - [~] **Dosyalar** (Bera, 1 Ocak): ayrı Bilgisayar penceresi kaldırıldı, doğrudan Dolphin açılır. Üstte Windows gibi iki sıra çubuk, solda Mac gibi yerler, diskler ve renkler (`arristo_dosya.sol_cubuk`, `kxmlgui5/dolphin/dolphinui.rc`). Renkler Baloo dizinini kullanır
+- [ ] **Sürüm numarası** (Bera, 1 Ocak akşamı): Güncelleme ekranında sayılı sürüm kodu olsun. Hangi sürümde olduğu ve gelen güncellemenin numarası ilk bakışta anlaşılsın
+- [x] Sağ tıkta Yenile: Bera'nın bilgisayarında var, adı "Masaüstünü Yenile". Büyük ihtimalle "Yenile" diye aradığı için görmemişti
 - [ ] Steam indirirken Mağaza açılsın
 
 **4. Gerçek Oyun modu** (Bera: "neredeyse her şeyi durdurup bütün performansı oyuna vermeli")
