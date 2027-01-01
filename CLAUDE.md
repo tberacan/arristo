@@ -124,6 +124,22 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 
 Çalışma sırası budur. Aşağıdaki aşamalar ve fazlar ayrıntı listesi olarak durur. Sıradaki bitmeden yeni özellik eklenmez.
 
+**SIRADAKİ FAZ (Bera "başla" deyince). Hepsi tek güncellemede**
+
+Ayrıntılar aşağıdaki notlarda. Sıra:
+
+1. Donma: yavaş diskte büyük indirme masaüstünü kilitlemesin, Steam'e verilen öncelik kalksın
+2. Ekran alıntısının kendiliğinden açılması
+3. Oyun modu: hafiflesin, oyun bitince hemen Standart'a dönsün
+4. **Dosyalar baştan sadeleşsin** (Bera, 1 Ocak gece: "hâlâ çok karmaşık, çok daha güzel, basit, premium ve kaliteli durmalı"). Önce görünüşü çizilip Bera'ya gösterilir, onayından sonra yapılır. Windows mantığı, solda Mac gibi çubuk ve renkler, üstte çubuk kalır, kalabalık azalır
+5. Güncelleme ekranında sayılı sürüm kodu
+6. Ctrl+Alt+Delete ekranı ve içinde Görev Yöneticisi
+7. Dock'un iki yanındaki boşluğa tıklayınca masaüstü
+8. Büyüyen imleç daha hızlı
+9. Kulaklık denemesinden çıkanlar
+
+İkinci disk ekleme de denenecek: araç GNOME Diskler (`gnome-disk-utility`), KDE Partition Manager Bazzite'ta yok.
+
 **1. Güvenli yayın**
 
 - [~] Her sürüm önce sanal makinede açılır, geçemezse `latest` olmaz (`build.yml` > `dene_yayinla`, kontroller `makine.py` > `kapi`)
