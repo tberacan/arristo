@@ -124,19 +124,18 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 
 Çalışma sırası budur. Aşağıdaki aşamalar ve fazlar ayrıntı listesi olarak durur. Sıradaki bitmeden yeni özellik eklenmez.
 
-**SIRADAKİ FAZ (Bera "başla" deyince). Hepsi tek güncellemede**
+**2 OCAK GÜNCELLEMESİ (sanal makinede denendi, Bera'nın bilgisayarında denenecek)**
 
-Ayrıntılar aşağıdaki notlarda. Sıra:
+1. Donma: diske yazılmayı bekleyen veri 256 MB ile sınırlı (`75-arristo-disk.conf`), SATA SSD'de bfq (`61-arristo-disk.rules`), Steam önceliği kalktı. Donmanın nedeni kanıtlanmadı, en güçlü aday buydu
+2. Ekran alıntısı `arristo-ekran-alintisi` üzerinden açılır: üst üste istekler atlanır, her açılış günlüğe yazılır (`journalctl -t arristo-ekran-alintisi`). İlk nedeni bilinmiyor
+3. Oyun modu yalnız güç profilini ve dosya taramasını değiştirir. Oyunun kendisi kapanınca 3 saniyede Standart'a döner, Steam'in yardımcı süreçleri beklenmez
+4. Dosyalar: Bera **A taslağını** (tek sıra) seçti. Pencere düğmeleri araç çubuğunda (`kaynak/renk-noktasi/tek_sira.cpp`), başlık çubuğu breezerc kuralıyla gizli. Taslaktan fark: araç çubuğu sol çubuğun da üstünden geçer
+5. Sürüm numarası: `0.<GitHub derleme sayısı>`
+6. Ctrl+Alt+Del: `arristo-guvenlik-ekrani`
+7. Dock'un yanı: `masaustu/DockYani.qml`
+8. Hızlı imleç: `kaynak/imlec`, KWin'in kendi efektinin değiştirilmiş hali. Derlenemezse KDE'ninki kalır
 
-1. Donma: yavaş diskte büyük indirme masaüstünü kilitlemesin, Steam'e verilen öncelik kalksın
-2. Ekran alıntısının kendiliğinden açılması
-3. Oyun modu: hafiflesin, oyun bitince hemen Standart'a dönsün
-4. **Dosyalar baştan sadeleşsin** (Bera, 1 Ocak gece: "hâlâ çok karmaşık, çok daha güzel, basit, premium ve kaliteli durmalı"). Önce görünüşü çizilip Bera'ya gösterilir, onayından sonra yapılır. Windows mantığı, solda Mac gibi çubuk ve renkler, üstte çubuk kalır, kalabalık azalır
-5. Güncelleme ekranında sayılı sürüm kodu
-6. Ctrl+Alt+Delete ekranı ve içinde Görev Yöneticisi
-7. Dock'un iki yanındaki boşluğa tıklayınca masaüstü
-8. Büyüyen imleç daha hızlı
-9. Kulaklık denemesinden çıkanlar
+Açık kalan: kulaklık denemesi, güvenlik duvarı 1025-65535 arası kapıları açık bırakıyor (Fedora Workstation varsayılanı).
 
 İkinci disk ekleme de denenecek: araç GNOME Diskler (`gnome-disk-utility`), KDE Partition Manager Bazzite'ta yok.
 
