@@ -19,6 +19,7 @@ if __name__ == "__main__" and sys.argv[1:] == ["--ilk"] and k.goruldu_mu():
     sys.exit(0)
 
 import arristo_kurulum as ak  # noqa: E402
+import arristo_sesayar as sesayar  # noqa: E402
 from arristo_ortak import Uygulama  # noqa: E402
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
@@ -246,7 +247,7 @@ class ProgramKarti(Gtk.Box):
 
 
 class Pencere(Adw.ApplicationWindow):
-    SAYFALAR = ("hosgeldin", "dil", "mod", "programlar", "steam", "oyunlar", "hazir")
+    SAYFALAR = ("hosgeldin", "dil", "mod", "ses", "programlar", "steam", "oyunlar", "hazir")
 
     def __init__(self, uygulama):
         super().__init__(application=uygulama, title="Karşılama", default_width=920, default_height=710)
@@ -653,6 +654,27 @@ class Pencere(Adw.ApplicationWindow):
             self.soyle("Steam açılamadı. Menüden açmayı dene.")
             return
         self.soyle("Steam açılıyor, ilk seferde biraz bekletebilir.")
+
+    # --- Kablosuz kulaklık
+
+    def sayfa_ses(self):
+        self.ses_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, active=sesayar.acik_mi())
+        self.ses_anahtar.update_property([Gtk.AccessibleProperty.LABEL], ["Ses Geçişi"])
+        self.ses_anahtar.connect("notify::active", self.ses_degisti)
+        kart = yatay(tema_simgesi("audio-headphones", 64),
+                     dikey(yazi("Ses Geçişi", "kart-adi"),
+                           yazi("Kulaklığı açınca ses ve mikrofon ona geçer, kapatınca ekran hoparlörüne döner.", "ayrinti"),
+                           bosluk=3, hexpand=True, valign=Gtk.Align.CENTER),
+                     self.ses_anahtar, bosluk=18, css_classes=["kart", "secilir"])
+        return baslikli_sayfa(
+            "Kablosuz kulaklığın var mı?", "USB alıcılı kulaklık kullanıyorsan aç. Kullanmıyorsan kapalı kalsın.", kart,
+            yazi("Kulaklığın açık olduğunu anlamak için mikrofona yalnızca ses geliyor mu diye bakılır, hiçbir şey kaydedilmez. "
+                 "Sonradan Ayarlar'daki Ses Geçişi'nden değiştirebilirsin.", "ayrinti"), bosluk=20, en=760)
+
+    def ses_degisti(self, anahtar, _ozellik):
+        acik = anahtar.get_active()
+        arkada(lambda: sesayar.ac(acik),
+               lambda _s, hata: self.soyle("Ses Geçişi başlatılamadı. Ayarlar'dan yeniden dene.") if hata else None)
 
     # --- 6. Hangi oyunlar çalışır?
 

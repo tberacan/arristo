@@ -1,0 +1,373 @@
+#!/usr/bin/python3
+"""Ses Geçişi hizmeti: kablosuz kulaklık açılınca sesi ona, kapanınca ekran hoparlörüne verir.
+
+Penceresi yoktur. Soru bildirimle, geçiş göstergesi Plasma'nın ses göstergesiyle çıkar. Üst çubuktaki
+simgesine tıklayınca kulaklık ile ekran arasında geçer, sağ tıklayınca ayarları açar.
+"""
+import json
+import math
+import os
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+
+import arristo_ses as s  # noqa: E402
+import arristo_sesayar as a  # noqa: E402
+import arristo_sesgecis as g  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+ARAYUZ = f"""<node>
+<interface name="{a.OB_AD}">
+  <method name="Durum"><arg type="s" direction="out"/></method>
+  <method name="Gec"><arg type="s" direction="in"/></method>
+  <method name="Ayarla"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
+  <signal name="Degisti"/>
+</interface>
+<interface name="org.kde.StatusNotifierItem">
+  <property name="Category" type="s" access="read"/><property name="Id" type="s" access="read"/>
+  <property name="Title" type="s" access="read"/><property name="Status" type="s" access="read"/>
+  <property name="IconName" type="s" access="read"/><property name="ToolTip" type="(sa(iiay)ss)" access="read"/>
+  <property name="ItemIsMenu" type="b" access="read"/>
+  <method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+  <method name="SecondaryActivate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+  <method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+  <method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
+  <signal name="NewIcon"/><signal name="NewToolTip"/><signal name="NewStatus"><arg type="s"/></signal>
+</interface></node>"""
+CTRL, SHIFT, ALT, F9 = 0x04000000, 0x02000000, 0x08000000, 0x01000038
+TUSLAR = (("Ctrl+Shift+F", CTRL | SHIFT), ("Ctrl+Alt+F", CTRL | ALT), ("Alt+Shift+F", ALT | SHIFT))
+BILDIRIM = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
+KISAYOL = ("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel")
+BIRIM = "arristo_ses_gecisi"
+
+
+def gunluk(metin):
+    print(metin, flush=True)  # journald tutar ve boyutunu sınırlar
+
+
+class Gecis(g.Motor):
+    def __init__(self, ses, hizmet, ayar):
+        super().__init__(ayar)
+        self.ses, self.hizmet = ses, hizmet
+
+    def dinle(self):
+        if not self.ses.hazir or not self.ses.bagli:
+            return g.ENGELLI if self.hedef != g.YOK else g.HENUZ_YOK
+        mik = s.sec(self.ses.cihazlar, g.GIRIS, self.ayar.kulaklik)
+        if mik is None:
+            self.ses.dinlemeyi_birak()
+            return g.CIHAZ_YOK
+        if mik.kisik:
+            return g.KISIK
+        sonuc = self.ses.dinle(mik.ad)
+        return {None: g.ENGELLI, True: g.SINYAL, False: g.SESSIZLIK}.get(sonuc, g.HENUZ_YOK)
+
+    def dinlemeyi_birak(self): self.ses.dinlemeyi_birak()
+
+    def bul(self, yon, ad):
+        c = s.sec(self.ses.cihazlar, yon, ad)
+        return c.ad if c else None
+
+    def varsayilan_mi(self, yon, kimlik): return self.ses.varsayilan[yon] == kimlik
+    def varsayilan_yap(self, yon, kimlik): self.ses.varsayilan_yap(yon, kimlik)
+    def uyari_sesi(self, son): self.hizmet.uyari_sesi(son)
+    def degisti(self): self.hizmet.degisti()
+    def sorun(self, metin): self.hizmet.bildir("Ses Geçişi", metin)
+    def soru(self, saniye): self.hizmet.soru(saniye)
+    def kayit(self, metin): gunluk(metin)
+
+
+class Hizmet:
+    def __init__(self, dongu):
+        self.dongu = dongu
+        self.ob = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.ayar = a.oku()
+        self.ses = s.Ses(self.cihazlar_degisti)
+        self.motor = Gecis(self.ses, self, g.Ayar())
+        self.motor.otomatik = self.ayar["otomatik"]
+        self.ayari_uygula()
+        self.soru_no, self.soru_bitis, self.soru_son, self.tuslar = 0, None, None, []
+        self.gorulen, self.basladi, self.son_bag = (g.YOK, False), self.motor.simdi(), 0.0
+        dugum = Gio.DBusNodeInfo.new_for_xml(ARAYUZ)
+        for yol, arayuz in ((a.OB_YOL, dugum.interfaces[0]), ("/StatusNotifierItem", dugum.interfaces[1])):
+            self.ob.register_object(yol, arayuz, self.cagri, self.ozellik, None)
+        self.ob.signal_subscribe(BILDIRIM[0], BILDIRIM[2], "ActionInvoked", BILDIRIM[1], None, 0, self.dugme)
+        self.ob.signal_subscribe(KISAYOL[0], "org.kde.kglobalaccel.Component", "globalShortcutPressed", None, BIRIM, 0,
+                                 lambda *x: self.yanit(x[5].unpack()[1]))
+        # Plasma yeniden başlarsa simge yeniden kaydedilir
+        Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", 0, self.simge_kaydet, None)
+        GLib.timeout_add(50, self.tur)
+
+    def cagir(self, hedef, yontem, deger, bitince=None):
+        """Yanıtı beklemeden çağırır: masaüstü takılsa da ses geçişi durmaz."""
+        def bitti(ob, sonuc):
+            try:
+                cevap = ob.call_finish(sonuc)
+                if bitince:
+                    bitince(cevap.unpack())
+            except GLib.Error as h:
+                gunluk(f"{yontem}: {h.message}")
+        self.ob.call(hedef[0], hedef[1], hedef[2], yontem, deger, None, Gio.DBusCallFlags.NONE, 3000, None, bitti)
+
+    # ---------- Döngü ----------
+    def tur(self):
+        self.ses.dondur()
+        if self.ses.koptu and self.motor.simdi() - self.son_bag > 2:
+            self.son_bag = self.motor.simdi()
+            self.ses.baglan()
+        if self.motor.ayar.kulaklik:
+            self.motor.tur()
+        self.soru_say()
+        return True
+
+    def cihazlar_degisti(self):
+        self.cihaz_sec()
+        self.motor.disarida_degisti()
+        self.ob.emit_signal(None, a.OB_YOL, a.OB_AD, "Degisti", None)
+
+    def cihaz_sec(self):
+        """Hiç seçim yapılmamışsa ve tek aday varsa kullanıcıya sormadan onu seç."""
+        kul, ekr = s.kulakliklar(self.ses.cihazlar), s.ekranlar(self.ses.cihazlar)
+        yeni = {}
+        if not self.ayar["kulaklik"] and len(kul) == 1:
+            yeni.update(kulaklik=kul[0][0], kulaklik_adi=kul[0][1])
+        if not self.ayar["ekran"] and ekr and (self.ayar["kulaklik"] or yeni):
+            yeni.update(ekran=ekr[0][0], ekran_adi=ekr[0][1])
+        if yeni:
+            self.ayar.update(yeni)
+            self.ayari_uygula()
+            self.kaydet()
+
+    # ---------- Ayarlar ----------
+    def ayari_uygula(self):
+        m = self.motor.ayar
+        m.kulaklik, m.ekran = self.ayar["kulaklik"], self.ayar["ekran"]
+        m.geri_sayim, m.ekranda_mikrofon_kapali = self.ayar["geri_sayim"], self.ayar["ekranda_mikrofon_kapali"]
+
+    def kaydet(self):
+        try:
+            a.yaz(self.ayar)
+        except OSError as h:
+            gunluk(f"Ayar yazılamadı: {h}")
+
+    def ayarla(self, ad, deger):
+        yeni = a.duzelt(self.ayar | {ad: deger})
+        if ad not in a.VARSAYILAN or yeni[ad] != deger:
+            raise ValueError(ad)
+        if ad in ("kulaklik", "ekran"):
+            liste = (s.kulakliklar if ad == "kulaklik" else s.ekranlar)(self.ses.cihazlar)
+            if deger not in dict(liste) or deger == self.ayar["ekran" if ad == "kulaklik" else "kulaklik"]:
+                raise ValueError(ad)
+            yeni[f"{ad}_adi"] = dict(liste)[deger]
+        self.ayar = yeni
+        self.ayari_uygula()
+        self.kaydet()
+        if ad == "kulaklik":
+            self.motor.kulaklik_degisti()
+        elif ad == "ekran":
+            self.motor.ekran_degisti()
+        elif ad == "otomatik":
+            self.motor.otomatik = deger
+        self.degisti()
+
+    def durum(self):
+        m, c = self.motor, self.ses.cihazlar
+        return {"ayar": self.ayar, "hedef": m.hedef, "hazir": m.hazir, "yazi": m.durum_yazisi, "alici_yok": m.alici_yok,
+                "kulakliklar": s.kulakliklar(c), "ekranlar": s.ekranlar(c)}
+
+    def gec(self, hedef):
+        if hedef == "degistir":
+            hedef = g.EKRAN if self.motor.hedef == g.KULAKLIK else g.KULAKLIK
+        if hedef not in (g.EKRAN, g.KULAKLIK):
+            raise ValueError(hedef)
+        self.motor.sec(hedef)
+
+    def cagri(self, _ob, _kim, _yol, _arayuz, yontem, deger, cagri):
+        try:
+            deger = deger.unpack()
+            if yontem == "Durum":
+                cagri.return_value(GLib.Variant("(s)", (json.dumps(self.durum(), ensure_ascii=False),)))
+                return
+            if yontem == "Gec":
+                self.gec(deger[0])
+            elif yontem == "Ayarla":
+                self.ayarla(deger[0], json.loads(deger[1]))
+            elif yontem == "Activate" and self.motor.ayar.kulaklik:
+                self.gec("degistir")
+            elif yontem in ("Activate", "ContextMenu", "SecondaryActivate"):
+                subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet", "/usr/libexec/arristo-ses-ayarlari"])
+            cagri.return_value(None)
+        except (ValueError, OSError) as h:
+            cagri.return_dbus_error(f"{a.OB_AD}.Hata", f"Geçersiz istek: {h}")
+
+    # ---------- Üst çubuktaki simge ----------
+    def simge_kaydet(self, ob, ad, _sahip):
+        self.cagir((ad, "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher"), "RegisterStatusNotifierItem",
+                   GLib.Variant("(s)", (ob.get_unique_name(),)))
+
+    def simge(self):
+        if self.motor.hedef == g.EKRAN:
+            return "video-display-symbolic" if self.motor.otomatik else "audio-speakers-symbolic"
+        return "audio-headphones-symbolic" if self.motor.otomatik else "audio-headset-symbolic"
+
+    def ozellik(self, _ob, _kim, _yol, _arayuz, ad):
+        m = self.motor
+        ipucu = "Sağ tıkla: ayarlar" if not m.ayar.kulaklik else \
+            "Tıkla: " + ("ekran hoparlörüne geç" if m.hedef == g.KULAKLIK else "kulaklığa geç")
+        baslik = m.durum_yazisi if m.ayar.kulaklik else "Kulaklığını seç"
+        return {"Category": GLib.Variant("s", "Hardware"), "Id": GLib.Variant("s", "arristo-ses-gecisi"),
+                "Title": GLib.Variant("s", "Ses Geçişi"), "Status": GLib.Variant("s", "Active"),
+                "IconName": GLib.Variant("s", self.simge()), "ItemIsMenu": GLib.Variant("b", False),
+                "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], baslik + ("" if m.otomatik else " (otomatik kapalı)"), ipucu)),
+                }[ad]
+
+    def degisti(self):
+        m = self.motor
+        for ad in ("NewIcon", "NewToolTip"):
+            self.ob.emit_signal(None, "/StatusNotifierItem", "org.kde.StatusNotifierItem", ad, None)
+        self.ob.emit_signal(None, a.OB_YOL, a.OB_AD, "Degisti", None)
+        simdi, eski = (m.hedef, m.hazir), self.gorulen
+        if simdi == eski or not m.hazir:
+            return
+        self.gorulen = simdi
+        # Bilgisayar açılırken zaten ekrandadır, söylemeye gerek yok
+        if self.ayar["gosterge"] and not (eski[0] == g.YOK and m.hedef == g.EKRAN and m.simdi() - self.basladi < 30):
+            self.goster(self.simge(), "Kulaklık" if m.hedef == g.KULAKLIK else "Ekran hoparlörü")
+
+    def goster(self, simge, yazi):
+        self.cagir(("org.kde.plasmashell", "/org/kde/osdService", "org.kde.osdService"), "showText",
+                   GLib.Variant("(ss)", (simge, yazi)))
+
+    # ---------- Soru ----------
+    def soru(self, saniye):
+        self.tus_birak()
+        if not saniye:
+            self.soru_bitis = None
+            if self.soru_no:
+                self.cagir(BILDIRIM, "CloseNotification", GLib.Variant("(u)", (self.soru_no,)))
+                self.soru_no = 0
+            return
+        self.soru_bitis, self.soru_son = self.motor.simdi() + saniye, None
+        self.tus_al()
+
+    def soru_say(self):
+        if self.soru_bitis is None:
+            return
+        kalan = max(0, math.ceil(self.soru_bitis - self.motor.simdi()))
+        # Her saniye değil: bildirim her yenilendiğinde dikkat dağıtıyor
+        adim = kalan if kalan <= 10 else math.ceil(kalan / 5) * 5
+        if adim == self.soru_son:
+            return
+        self.soru_son = adim
+        kisayol = f"\n{self.tuslar[0]}: sessizdeyim, {self.tuslar[1]}: kapattım" if len(self.tuslar) == 2 else ""
+        bitis = self.soru_bitis
+
+        def geldi(cevap):
+            if self.soru_bitis == bitis:
+                self.soru_no = cevap[0]
+            else:  # yanıt gelene kadar soru kapanmış
+                self.cagir(BILDIRIM, "CloseNotification", GLib.Variant("(u)", cevap))
+        self.cagir(BILDIRIM, "Notify", GLib.Variant("(susssasa{sv}i)", (
+            "Ses Geçişi", self.soru_no, "audio-headset", "Kulaklık kapandı mı?",
+            f"Mikrofondan ses gelmiyor. {adim} saniye sonra ekran hoparlörüne geçilecek.{kisayol}",
+            [g.SESSIZDEYIM, "Sessizdeyim", g.KAPATTIM, "Kapattım"],
+            {"urgency": GLib.Variant("y", 2), "transient": GLib.Variant("b", True),
+             "x-kde-display-appname": GLib.Variant("s", "Ses Geçişi"), "desktop-entry": GLib.Variant("s", "org.arristo.SesGecisi")}, 0)), geldi)
+
+    def dugme(self, _ob, _kim, _yol, _arayuz, _sinyal, deger):
+        no, ne = deger.unpack()
+        if no == self.soru_no:
+            self.yanit(ne)
+
+    def yanit(self, ne):
+        if self.soru_bitis is not None and ne in (g.SESSIZDEYIM, g.KAPATTIM):
+            self.motor.yanitla(ne)
+            if ne == g.SESSIZDEYIM and self.ayar["gosterge"]:
+                self.goster("audio-headphones-symbolic", "Kulaklıkta kalınıyor")
+
+    def bildir(self, baslik, metin):
+        self.cagir(BILDIRIM, "Notify", GLib.Variant("(susssasa{sv}i)", (
+            "Ses Geçişi", 0, "audio-headset", baslik, metin, [], {}, 8000)))
+
+    # Kısayollar yalnız soru açıkken geçerlidir. Başka program tutuyorsa sıradaki denenir.
+    def tus_al(self, sira=0, no=0):
+        if self.soru_bitis is None or no == 2:
+            self.soru_son = None  # bildirime tuş adları da yazılsın
+            return
+        if sira == len(TUSLAR):
+            self.tuslar = []
+            return
+        ad, tus = TUSLAR[sira]
+        is_ = (g.SESSIZDEYIM, g.KAPATTIM)[no]
+        kimlik = [BIRIM, is_, "Ses Geçişi", "Sessizdeyim" if no == 0 else "Kapattım"]
+        if sira == 0:
+            self.cagir(KISAYOL, "doRegister", GLib.Variant("(as)", (kimlik,)))
+
+        def geldi(cevap):
+            if self.soru_bitis is None:
+                self.tus_birak()
+            elif tus | (F9 + no) in cevap[0]:
+                self.tuslar.append(f"{ad}{9 + no}")
+                self.tus_al(0, no + 1)
+            else:
+                self.tus_al(sira + 1, no)
+        self.cagir(KISAYOL, "setShortcut", GLib.Variant("(asaiu)", (kimlik, [tus | (F9 + no)], 2 | 4)), geldi)
+
+    def tus_birak(self):
+        self.tuslar = []
+        for is_ in (g.SESSIZDEYIM, g.KAPATTIM):
+            self.cagir(KISAYOL, "unregister", GLib.Variant("(ss)", (BIRIM, is_)))
+
+    # ---------- Uyarı sesi ----------
+    def uyari_sesi(self, son):
+        """Kulaklıkta iki kısa ses: 660 sonra 880 Hz, son 10 saniyede tersi."""
+        cikis = self.motor.bul(g.CIKIS, self.motor.ayar.kulaklik)
+        if not cikis:
+            return
+        veri, hiz, sure = bytearray(), 48000, .14
+        for hz in ((880, 660) if son else (660, 880)):
+            n = int(hiz * sure)
+            for i in range(n):
+                zarf = min(1, i / 480, (n - i) / 2400)
+                veri += struct.pack("<h", int(5200 * zarf * math.sin(2 * math.pi * hz * i / hiz)))
+        try:
+            f = tempfile.TemporaryFile()
+            f.write(veri)
+            f.seek(0)
+            p = subprocess.Popen(["pacat", "-d", cikis, "--raw", "--format=s16le", "--rate=48000", "--channels=1",
+                                  "--client-name=Arristo Ses Geçişi"], stdin=f, stderr=subprocess.DEVNULL)
+            f.close()
+            GLib.child_watch_add(GLib.PRIORITY_DEFAULT, p.pid, lambda *_: None)
+        except OSError as h:
+            gunluk(f"Uyarı sesi çalınamadı: {h}")
+
+    def kapat(self):
+        self.soru(0)
+        self.ses.ayril()
+        self.ob.flush_sync()
+        self.dongu.quit()
+        return False
+
+
+def main():
+    dongu = GLib.MainLoop()
+    ob = Gio.bus_get_sync(Gio.BusType.SESSION)
+    # Aynı anda iki kopya çalışmasın
+    sonuc = ob.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                         GLib.Variant("(su)", (a.OB_AD, 4)), None, 0, 5000).unpack()[0]
+    if sonuc != 1:
+        gunluk("Zaten çalışıyor")
+        return 0
+    h = Hizmet(dongu)
+    for sinyal in (signal.SIGTERM, signal.SIGINT):
+        GLib.unix_signal_add(GLib.PRIORITY_HIGH, sinyal, h.kapat)
+    dongu.run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

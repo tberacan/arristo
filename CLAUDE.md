@@ -272,11 +272,11 @@ Kablosuz kulaklık açılınca ses ve mikrofon ona, kapanınca ekran hoparlörü
 
 - Bera'nın kararı: uygulama değil, işletim sisteminin parçası olacak. Hoş geldin ekranından ve Ayarlar'dan açılıp kapanır. Menüde simgesi olmaz. Varsayılan kapalı gelir.
 - [x] Çekirdek (`arristo_sesgecis.py`) ve Windows testlerinin Broadcast'siz olanları
-- [~] Ölçüm penceresi (`arristo-kulaklik-olcum`): kulaklık kapalıyken mikrofon Linux'ta da tam sıfır mı? Bera kendi kulaklığıyla deneyecek. **Sonuç gelmeden devamı yazılmaz.** Özellik bitince bu pencere kaldırılır
-- [ ] Ses sistemine bağlama (PipeWire olayları, komut çalıştırarak yoklama yok)
-- [ ] Soru penceresi (60 sn, Sessizdeyim / Kapattım), kısayollar, uyarı sesleri, geçiş göstergesi
-- [ ] Ayarlar'da sayfa, hoş geldin ekranında anahtar, üst çubukta durum
-- [ ] Hedef: 30 MB altı bellek, boşta %1 altı işlemci
+- [x] Ölçüm (1 Ocak, gerçek H410): açıkken 100/100 dilimde sinyal, sessizde ve kapalıyken tam sıfır. Yöntem Linux'ta da geçerli. Ölçüm penceresi kaldırıldı
+- [~] Hizmet (`/usr/libexec/arristo-ses-gecisi`): libpulse'a doğrudan bağlanır. Sahte kulaklıkla baştan sona denendi: geçiş 0,2 sn, 18 MB bellek, %0,7 işlemci. Gerçek kulaklıkla denenecek
+- [~] Soru bildirim olarak çıkar (60 sn, Sessizdeyim / Kapattım), Ctrl+Shift+F9 ve F10, doluysa yedeği
+- [~] Ayarlar > Ses Geçişi (kendi penceresinde açılır), karşılama ekranında sayfa, üst çubukta simge (sol tık geçirir, sağ tık ayarlar)
+- Windows sürümünden farkı: 5 dakika boşta kalınca dinlemeyi bırakma yok, çünkü mikrofon dinlemek burada uykuyu engellemiyor (denenecek). Sistemden kısılmış mikrofon "kapalı kulaklık" sayılmaz
 
 ### Sonrası için notlar
 

@@ -1,0 +1,152 @@
+#!/usr/bin/python3
+"""Ayarlar > Ses Geçişi. Değişiklikler anında uygulanır, kaydet düğmesi yoktur."""
+import json
+import os
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_sesayar as a  # noqa: E402
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+
+class SesAyarlari(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.SesGecisi.Ayarlar")
+        self.durum, self.doluyor, self.ob, self.listeler = None, False, None, {}
+
+    def pencere_ac(self):
+        self.ob = Gio.bus_get_sync(Gio.BusType.SESSION)
+        sayfa = Adw.PreferencesPage()
+
+        ana = Adw.PreferencesGroup()
+        self.acik = Adw.SwitchRow(title="Ses Geçişi", subtitle="Kablosuz kulaklığını açınca ses ve mikrofon ona geçer, "
+                                                               "kapatınca ekran hoparlörüne döner")
+        self.acik.connect("notify::active", self.ac_kapat)
+        ana.add(self.acik)
+        self.kart = Adw.ActionRow()
+        self.gec = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.gec.connect("clicked", lambda *_: self.cagir("Gec", GLib.Variant("(s)", ("degistir",))))
+        self.kart.add_suffix(self.gec)
+        ana.add(self.kart)
+        sayfa.add(ana)
+
+        self.cihazlar = Adw.PreferencesGroup(title="Cihazlar")
+        self.kulaklik = self.secim(self.cihazlar, "Kulaklık", "kulaklik")
+        self.ekran = self.secim(self.cihazlar, "Ekran hoparlörü", "ekran")
+        sayfa.add(self.cihazlar)
+
+        self.gecis = Adw.PreferencesGroup(title="Geçiş")
+        self.anahtarlar = {}
+        for ad, baslik, alt in (
+                ("otomatik", "Otomatik geçiş", "Kulaklık açılıp kapanınca ses kendiliğinden geçer"),
+                ("ekranda_mikrofon_kapali", "Ekrandayken mikrofonu kapalı tut",
+                 "Mikrofon göstergesi yanmaz. Kulaklığa üst çubuktaki simgeye tıklayarak geçersin"),
+                ("gosterge", "Geçiş göstergesi", "Ses değişince ekranda kısa bir yazı çıkar")):
+            satir = Adw.SwitchRow(title=baslik, subtitle=alt)
+            satir.connect("notify::active", lambda s, _o, ad=ad: self.ayarla(ad, s.get_active()))
+            self.anahtarlar[ad] = satir
+            self.gecis.add(satir)
+        self.sure = Adw.ComboRow(title="Yanıt verilmezse ekrana geç", subtitle="“Kulaklık kapandı mı?” sorusunun süresi",
+                                 model=Gtk.StringList.new([f"{x} saniye" for x in a.SURELER]))
+        self.sure.connect("notify::selected", lambda s, _o: self.ayarla("geri_sayim", a.SURELER[s.get_selected()]))
+        self.gecis.add(self.sure)
+        sayfa.add(self.gecis)
+
+        gizlilik = Adw.PreferencesGroup()
+        gizlilik.add(Gtk.Label(
+            label="Kulaklığın açık olduğunu anlamak için mikrofona yalnızca “ses geliyor mu” diye bakılır. "
+                  "Ses kaydedilmez, hiçbir yere gönderilmez.", wrap=True, xalign=0, css_classes=["ikincil", "caption"]))
+        sayfa.add(gizlilik)
+
+        cerceve = Adw.ToolbarView(content=sayfa)
+        cerceve.add_top_bar(Adw.HeaderBar())
+        self.toast = Adw.ToastOverlay(child=cerceve)
+        self.ob.signal_subscribe(a.OB_AD, a.OB_AD, "Degisti", a.OB_YOL, None, 0, lambda *_: self.sor())
+        Gio.bus_watch_name(Gio.BusType.SESSION, a.OB_AD, 0, lambda *_: self.sor(), lambda *_: self.goster(None))
+        self.goster(None)
+        return Adw.ApplicationWindow(application=self, title="Ses Geçişi", default_width=680, default_height=780,
+                                     content=self.toast)
+
+    def secim(self, grup, baslik, ad):
+        satir = Adw.ComboRow(title=baslik)
+        satir.connect("notify::selected", lambda s, _o: self.cihaz_secildi(ad, s.get_selected()))
+        grup.add(satir)
+        return satir
+
+    # --- hizmetle konuşma
+    def cagir(self, yontem, deger=None, bitince=None):
+        def bitti(ob, sonuc):
+            try:
+                cevap = ob.call_finish(sonuc)
+                if bitince:
+                    bitince(cevap.unpack())
+            except GLib.Error:
+                if yontem != "Durum":
+                    self.soyle("Değiştirilemedi, biraz sonra tekrar dene.")
+                    self.sor()
+        self.ob.call(a.OB_AD, a.OB_YOL, a.OB_AD, yontem, deger, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None, bitti)
+
+    def sor(self):
+        self.cagir("Durum", None, lambda c: self.goster(json.loads(c[0])))
+
+    def ayarla(self, ad, deger):
+        if not self.doluyor and self.durum and self.durum["ayar"][ad] != deger:
+            self.cagir("Ayarla", GLib.Variant("(ss)", (ad, json.dumps(deger))))
+
+    def cihaz_secildi(self, ad, sira):
+        liste = self.listeler.get(ad, [])
+        if not self.doluyor and sira < len(liste) and liste[sira]:
+            self.ayarla(ad, liste[sira])
+
+    def ac_kapat(self, satir, _ozellik):
+        if self.doluyor:
+            return
+        acik = satir.get_active()
+
+        def calis():
+            try:
+                a.ac(acik)
+            except (OSError, subprocess.SubprocessError):
+                GLib.idle_add(self.soyle, "Ses Geçişi başlatılamadı.")
+        threading.Thread(target=calis, daemon=True).start()
+
+    def soyle(self, metin):
+        self.toast.add_toast(Adw.Toast(title=metin))
+
+    # --- görünüm
+    def goster(self, d):
+        self.durum, self.doluyor = d, True
+        self.acik.set_active(a.acik_mi())
+        for parca in (self.kart, self.cihazlar, self.gecis):
+            parca.set_visible(bool(d))
+        if d:
+            ayar, kulaklikta = d["ayar"], d["hedef"] == "kulaklik"
+            secili = bool(ayar["kulaklik"])
+            self.kart.set_title(d["yazi"] if secili else "Kulaklığını seç")
+            self.kart.set_subtitle("" if secili else "Kulaklığın USB alıcısını tak, sonra aşağıdan seç")
+            self.gec.set_label("Ekrana geç" if kulaklikta else "Kulaklığa geç")
+            self.gec.set_visible(secili and (kulaklikta or not d["alici_yok"]))
+            self.doldur("kulaklik", self.kulaklik, d["kulakliklar"], ayar)
+            self.doldur("ekran", self.ekran, d["ekranlar"], ayar)
+            for ad, satir in self.anahtarlar.items():
+                satir.set_active(ayar[ad])
+            self.sure.set_selected(a.SURELER.index(ayar["geri_sayim"]))
+        self.doluyor = False
+
+    def doldur(self, ad, satir, cihazlar, ayar):
+        secili = ayar[ad]
+        liste = [(k, y) for k, y in cihazlar]
+        if secili not in dict(liste):
+            liste.insert(0, (secili, f"{ayar[ad + '_adi']} (bağlı değil)" if secili else "Seç…"))
+        anahtarlar = [k for k, _ in liste]
+        if self.listeler.get(ad) != anahtarlar:  # açık menü her haberde kapanmasın
+            self.listeler[ad] = anahtarlar
+            satir.set_model(Gtk.StringList.new([y for _, y in liste]))
+        satir.set_selected(anahtarlar.index(secili))
+
+
+if __name__ == "__main__":
+    sys.exit(SesAyarlari().run(sys.argv))

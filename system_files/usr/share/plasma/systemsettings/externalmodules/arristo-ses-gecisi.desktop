@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ses Geçişi
+Name[en]=Audio Switching
+Comment=Kablosuz kulaklık açılınca ses kendiliğinden ona geçer
+Comment[en]=Switches audio when a wireless headset turns on
+Exec=/usr/libexec/arristo-ses-ayarlari
+Icon=audio-headphones
+X-KDE-System-Settings-Parent-Category=audio-and-video
+X-KDE-Weight=70
+X-KDE-Keywords=kulaklık,mikrofon,ses,hoparlör,headset

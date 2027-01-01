@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ses Geçişi
+Name[en]=Audio Switching
+Exec=/usr/libexec/arristo-ses-ayarlari
+Icon=audio-headphones
+NoDisplay=true
+StartupWMClass=org.arristo.SesGecisi.Ayarlar

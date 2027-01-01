@@ -85,7 +85,6 @@ def tarayici_ve_ag(m):
     m.ssh("rpm -q firefox firefox-langpacks; ls /usr/lib64/firefox/langpacks | grep -i tr; xdg-mime query default x-scheme-handler/http; "
           "resolvectl status; kreadconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle; kreadconfig6 --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction; resolvectl query flathub.org; systemctl --failed", 60, "firefox-dns.txt")
     m.ac("firefox", "43-firefox", 20)
-    m.ac("arristo-kulaklik-olcum", "44-olcum", 8)
     m.ssh("pactl -f json list sources", cikti="mikrofonlar.txt")
 
 
