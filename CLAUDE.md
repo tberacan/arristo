@@ -142,10 +142,11 @@ Açık kalan: kulaklık denemesi, güvenlik duvarı 1025-65535 arası kapıları
 Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi.
 
 1. **HATA: çöpe tıklayınca "Uygulama Seç" açılıyor** (fotoğraf var). `Dock.qml` > `copuAc` genel açma yolunu kullanıyor, KDE `trash:/` adresinin türünü boş buluyor. Doğrudan Dolphin ile açılacak. Ekran testine çöpe tıklama eklenecek, şimdiye kadar hiç denenmemiş
-2. **HATA: Ses Geçişi, "Ekrandayken mikrofonu kapalı tut" seçili ama mikrofon simgesi sağ üstte duruyor.** Aday: `arristo_sesgecis.py` bunu yalnız kulaklık kapalı bilinirken uyguluyor (`acik is False`), elle ekrana geçilince dinleme sürüyor. Bera'nın kastı simgenin kendisi olabilir, başlarken doğrula
+2. **Ses Geçişi simgesi gizlenip açılabilsin** (Bera, 2 Ocak 02:13: kastı buymuş, mikrofon dursun). Ayarlar'a "Üst çubukta simgeyi göster" anahtarı. Gizliyken "Kulaklığa simgeye tıklayarak geçersin" yazısı da değişmeli, Ctrl+Shift+F10 kalır
+   **Mikrofon kullanılırken** üst çubukta büyük simge yerine küçük bir ışık yansın. Hangi programın kullandığı üstüne gelince yazsın
 3. **Klasör ve dosya simgeleri daha sade ve lüks** (Bera: "macinki gibi"). Özgün çizim, Apple'ınki kopyalanmaz. Önce taslak gösterilir, onaydan sonra uygulanır
 4. Denemelerde `kioworker` çöküyor (klasör küçük resimleri sırasında olabilir), nedeni aranacak
-5. "Uygulama Seç" penceresinde Bazzite Portal, Documentation, Account authentication gibi İngilizce ya da gereksiz programlar görünüyor, gizlenecek
+5. **Gereksiz programlar taransın ve kaldırılsın** (Bera, 2 Ocak 02:13). Menüden zaten gizli ama "Uygulama Seç"te çıkanlar: Bazzite Portal, Documentation, Discourse, Bold Brew. Adaylar: Cardwire, Cartes, Btrfs Yardımcısı, Disk Görüntüsü Yazıcı, Akonadi pencereleri, Account authentication, Waydroid. Tam liste sanal makineden alınacak, başka parçanın ihtiyaç duyduğu paket silinmez, yalnız gizlenir. Diskler, Arşiv Yöneticisi, Bluetooth kalır
 6. Donma ve kulaklık denemelerinden çıkanlar
 
 İkinci disk ekleme de denenecek: araç GNOME Diskler (`gnome-disk-utility`), KDE Partition Manager Bazzite'ta yok.
