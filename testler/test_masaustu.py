@@ -223,12 +223,12 @@ class Gorunum(unittest.TestCase):
 
     def test_yeni_kullanici(self):
         self.firefox_kur()
-        self.assertEqual(self.calistir(), ["sifirla", "parca ustbar", "parca sabitdock", "parca tarayici", "varsayilan org.mozilla.firefox.desktop"])
+        self.assertEqual(self.calistir(), ["sifirla", "parca ustbar", "parca mikrofon", "parca sabitdock", "parca tarayici", "varsayilan org.mozilla.firefox.desktop"])
         self.assertEqual(self.calistir(), [])
 
     def test_v1_kullanicisi_sifirlanmaz(self):
         self.v1_yap()
-        self.assertEqual(self.calistir(), ["parca ustbar", "parca sabitdock"])
+        self.assertEqual(self.calistir(), ["parca ustbar", "parca mikrofon", "parca sabitdock"])
         self.assertEqual(self.calistir(), [])
 
     def test_firefox_sonraki_oturumda_gelirse(self):
@@ -250,7 +250,7 @@ class Gorunum(unittest.TestCase):
     def test_bekleyen_parca_yeniden_denenir(self):
         self.v1_yap()
         self.calistir(CEVAP='s "SONUC:bekle"')
-        self.assertEqual(self.calistir(), ["parca ustbar", "parca sabitdock"])
+        self.assertEqual(self.calistir(), ["parca ustbar", "parca mikrofon", "parca sabitdock"])
 
     def test_secilmis_tarayiciya_dokunulmaz(self):
         self.v1_yap()

@@ -20,6 +20,7 @@ VARSAYILAN = {
     "ekranda_mikrofon_kapali": False,
     "geri_sayim": 60,
     "gosterge": True,
+    "simge": True,             # üst çubukta simge
 }
 SURELER = (15, 30, 60, 90, 120)
 

@@ -48,6 +48,7 @@ PlasmoidItem {
     property string eksik: ""
     property string gecilen: ""     // geçiş sürerken seçilen mod
     property string hata: ""
+    property string mikrofon: ""   // ışık yanarken: kim kullanıyor
     readonly property var etkinMod: modlar.find(m => m.kimlik === etkin) ?? modlar[0]
 
     function yenile() {
@@ -79,7 +80,7 @@ PlasmoidItem {
 
     Plasmoid.icon: "arristo"
     toolTipMainText: "Mod: " + etkinMod.ad
-    toolTipSubText: etkinMod.aciklama
+    toolTipSubText: mikrofon !== "" ? mikrofon : etkinMod.aciklama
     preferredRepresentation: compactRepresentation
 
     Component.onCompleted: yenile()
@@ -141,6 +142,23 @@ PlasmoidItem {
             anchors.centerIn: parent
             spacing: Kirigami.Units.smallSpacing
 
+            // Ayrı yüklenir: ses parçası bozulursa mod düğmesi çalışmaya devam eder
+            Loader {
+                id: isikYukleyici
+                Layout.rightMargin: Kirigami.Units.smallSpacing
+                visible: item !== null && item.acik
+                source: "MikrofonIsigi.qml"
+                onStatusChanged: {
+                    if (status === Loader.Error) {
+                        console.warn("org.arristo.modlar: mikrofon ışığı yüklenemedi");
+                    }
+                }
+                Binding {
+                    target: root
+                    property: "mikrofon"
+                    value: isikYukleyici.item ? isikYukleyici.item.yazi : ""
+                }
+            }
             Image {
                 Layout.preferredWidth: Kirigami.Units.iconSizes.small
                 Layout.preferredHeight: Kirigami.Units.iconSizes.small

@@ -216,7 +216,11 @@ Item {
     }
 
     function copuAc() {
-        Qt.openUrlExternally("trash:/");
+        if (kok.cop) {
+            kok.cop.ac();
+        } else {
+            Qt.openUrlExternally("trash:/");
+        }
     }
 
     function menuAc(no) {

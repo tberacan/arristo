@@ -17,6 +17,10 @@ Item {
         + " --yes-label 'Boşalt' --no-label 'Vazgeç'"
         + " --warningyesno 'Çöp kutusundaki her şey kalıcı olarak silinecek. Bu geri alınamaz.' && ktrash6 --empty"
 
+    // Genel açma yolu (openUrlExternally) kullanılmaz: KDE trash:/ adresinin türünü bulamayınca program sorar
+    function ac() {
+        calistirici.connectSource("systemd-run --user --collect --quiet --slice=app.slice dolphin --new-window trash:/");
+    }
     function bosalt() {
         calistirici.connectSource(bosaltKomutu);
     }

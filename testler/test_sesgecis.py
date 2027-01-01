@@ -359,6 +359,17 @@ class SesGecis(unittest.TestCase):
         e.calis(4)
         self.assertEqual((e.alici_yok, e.dinliyor), (False, False))
 
+    def test_kulaklik_acikken_elle_ekran(self):
+        """Bera, 2 Ocak: seçenek açıkken ve kulaklık açıkken elle ekrana geçince mikrofon bırakılmalı."""
+        e = acik()
+        e.ayar.ekranda_mikrofon_kapali = True
+        e.sec(EKRAN)
+        e.calis(20)
+        self.assertEqual((e.cikis, e.dinliyor, e.sorular), ("tv", False, 0))
+        e.sec(KULAKLIK)
+        e.calis(5)
+        self.assertEqual((e.cikis, e.dinliyor), ("kulaklik", True))
+
 
 if __name__ == "__main__":
     unittest.main()

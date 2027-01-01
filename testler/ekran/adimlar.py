@@ -321,6 +321,38 @@ def masaustu_araclari(m):
     m.ssh("journalctl -b -t arristo-ekran-alintisi --no-pager; pgrep -a spectacle; coredumpctl list --no-pager", cikti="90-alinti.txt")
 
 
+def ust_cubuk(m):
+    """Çöpe tıklama, mikrofon ışığı, Ses Geçişi simgesini gizleme, program dökümü."""
+    m.ssh("kioclient stat trash:/; echo kod=$?; xdg-mime query default inode/directory; gio info trash:/// | head", 40, "92-cop.txt")
+    # Dock ortada: çöp en sağdaki simge
+    m.tikla(932, BOY - 20)
+    m.cek("92-cop-tik", 7)
+    m.ssh("pgrep -a dolphin; pkill -x dolphin", cikti="92-cop-acilan.txt")
+    m.ssh("grep -n -B12 hiddenItems ~/.config/plasma-org.kde.plasma.desktop-appletsrc; cat ~/.config/arristo/gorunum-parcalar", cikti="93-tepsi.txt")
+    m.cek("93-mikrofon-once", 1)
+    m.ssh("systemd-run --user --collect --unit=t-rec parecord --client-name=Deneme /tmp/kayit.wav; sleep 1; pactl list short source-outputs; pactl list short sources", cikti="93-kayit.txt")
+    m.cek("93-mikrofon-isik", 3)
+    m.git(1235, 12)
+    m.cek("93-mikrofon-ipucu", 3)
+    m.ssh("systemctl --user stop t-rec")
+    m.cek("93-mikrofon-sonra", 3)
+    sec = "python3 -c 'import sys; sys.path.insert(0,\"/usr/share/arristo/python\"); import arristo_sesayar as a; a.ac(True)'; sleep 3; "
+    ayarla = "busctl --user call org.arristo.SesGecisi /org/arristo/SesGecisi org.arristo.SesGecisi Ayarla ss simge "
+    kayitli = "busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems; "
+    m.ssh(sec + kayitli, cikti="94-simge-acik.txt")
+    m.cek("94-simge-acik", 2)
+    m.ssh(ayarla + "false; sleep 1; " + kayitli, cikti="94-simge-gizli.txt")
+    m.cek("94-simge-gizli", 2)
+    m.ssh(ayarla + "true; sleep 1; " + kayitli + "systemctl --user restart plasma-plasmashell; sleep 12; " + kayitli, cikti="94-simge-yine.txt")
+    m.cek("94-simge-yine", 3)
+    m.ssh("journalctl --user -b --no-pager -u arristo-ses-gecisi -u plasma-plasmashell | grep -i 'arristo\\|mikrofon\\|qml' | tail -30", cikti="94-gunluk.txt")
+    m.ssh("for f in /usr/share/applications/*.desktop; do p=$(rpm -qf --qf '%{NAME}\\n' $f 2>/dev/null | head -1); "
+          "echo \"$(basename $f)|$(grep -m1 ^Name= $f)|$(grep -m1 ^Name.tr. $f)|$(grep -m1 ^NoDisplay= $f)|$p\"; done | sort; echo =====; "
+          "for p in $(rpm -qf --qf '%{NAME}\\n' /usr/share/applications/*.desktop 2>/dev/null | grep -v ' ' | sort -u); do "
+          "s=$(rpm -q --qf '%{SIZE}' $p | head -c 12); rpm -e --test $p >/tmp/e 2>&1 && echo \"$p|$s|silinebilir\" || echo \"$p|$s|$(grep -c needed /tmp/e) bağlı\"; done", 180, "95-programlar.txt")
+    m.ssh("sudo coredumpctl info kioworker --no-pager 2>/dev/null | grep -v Module | head -120", 60, "95-cokme.txt")
+
+
 def kisa(m):
     """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
     m.cek("01-ilk-acilis", 45)
@@ -329,9 +361,8 @@ def kisa(m):
         m.tikla(1155, 750)
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
-    masaustu_araclari(m)
+    ust_cubuk(m)
     dosyalar(m)
-    oyun_modu(m)
 
 
 def firefox_dili(m):

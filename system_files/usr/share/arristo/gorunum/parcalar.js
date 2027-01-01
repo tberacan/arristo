@@ -137,6 +137,29 @@ var parcalar = {
         return "tamam";
     },
 
+    // KDE'nin büyük mikrofon simgesi oka basınca açılan listeye iner, yerine küçük ışık yanar (org.arristo.modlar)
+    mikrofon: function () {
+        var panel = ustPanel();
+        var tepsi = panel && panelVar("org.arristo.modlar") ? panel.widgets("org.kde.plasma.systemtray") : [];
+        if (tepsi.length === 0) {
+            return "tamam";
+        }
+        tepsi[0].currentConfigGroup = [];
+        var ic = desktopById(tepsi[0].readConfig("SystrayContainmentId"));
+        if (!ic) {
+            return "bekle";
+        }
+        ic.currentConfigGroup = ["General"];
+        var deger = ic.readConfig("hiddenItems");
+        var gizli = (Array.isArray(deger) ? deger : String(deger || "").split(",")).filter(function (x) { return x !== ""; });
+        if (gizli.indexOf("microphone") < 0) {
+            gizli.push("microphone");
+            ic.writeConfig("hiddenItems", gizli);
+            ic.reloadConfig();
+        }
+        return "tamam";
+    },
+
     // Dock eskiden pencere gelince kaçıyordu, artık sabit. Yalnız bizim eski ayarımız
     // değişir, kullanıcının kendi seçtiği başka bir gizleme biçimine dokunulmaz.
     sabitdock: function () {

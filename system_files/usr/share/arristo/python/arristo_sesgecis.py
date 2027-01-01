@@ -183,7 +183,7 @@ class Motor:
             self.dinlemeyi_birak()
             self._son_sinyal, self._tik = t, 0
             return
-        if self.ayar.ekranda_mikrofon_kapali and self.acik is False and self.hedef == EKRAN:
+        if self.ayar.ekranda_mikrofon_kapali and self.hedef == EKRAN:  # kulaklık açıkken elle ekrana geçilse de
             self._sessiz_bekle(t)
             return
 

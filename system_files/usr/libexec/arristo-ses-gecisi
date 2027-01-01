@@ -99,7 +99,9 @@ class Hizmet:
         self.ob.signal_subscribe(KISAYOL[0], "org.kde.kglobalaccel.Component", "globalShortcutPressed", None, BIRIM, 0,
                                  lambda *x: self.yanit(x[5].unpack()[1]))
         # Plasma yeniden başlarsa simge yeniden kaydedilir
-        Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", 0, self.simge_kaydet, None)
+        self.simge_adi = 0  # simgenin veri yolundaki adı: bırakılınca Plasma simgeyi kaldırır
+        Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", 0,
+                           lambda *_: self.simge_goster(yenile=True), None)
         GLib.timeout_add(50, self.tur)
 
     def cagir(self, hedef, yontem, deger, bitince=None):
@@ -205,9 +207,16 @@ class Hizmet:
             cagri.return_dbus_error(f"{a.OB_AD}.Hata", f"Geçersiz istek: {h}")
 
     # ---------- Üst çubuktaki simge ----------
-    def simge_kaydet(self, ob, ad, _sahip):
-        self.cagir((ad, "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher"), "RegisterStatusNotifierItem",
-                   GLib.Variant("(s)", (ob.get_unique_name(),)))
+    def simge_goster(self, yenile=False):
+        ad = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
+        if self.simge_adi and (yenile or not self.ayar["simge"]):
+            Gio.bus_unown_name(self.simge_adi)
+            self.simge_adi = 0
+        if self.ayar["simge"] and not self.simge_adi:
+            self.simge_adi = Gio.bus_own_name_on_connection(
+                self.ob, ad, Gio.BusNameOwnerFlags.NONE,
+                lambda *_: self.cagir(("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher"),
+                                      "RegisterStatusNotifierItem", GLib.Variant("(s)", (ad,))), None)
 
     def simge(self):
         if self.motor.hedef == g.EKRAN:

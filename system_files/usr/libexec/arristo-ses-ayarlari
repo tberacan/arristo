@@ -43,8 +43,9 @@ class SesAyarlari(Uygulama):
         for ad, baslik, alt in (
                 ("otomatik", "Otomatik geçiş", "Kulaklık açılıp kapanınca ses kendiliğinden geçer"),
                 ("ekranda_mikrofon_kapali", "Ekrandayken mikrofonu kapalı tut",
-                 "Mikrofon göstergesi yanmaz. Kulaklığa üst çubuktaki simgeye tıklayarak geçersin"),
-                ("gosterge", "Geçiş göstergesi", "Ses değişince ekranda kısa bir yazı çıkar")):
+                 "Mikrofon ışığı yanmaz. Kulaklığa bu pencereden ya da üst çubuktaki simgeden geçersin"),
+                ("gosterge", "Geçiş göstergesi", "Ses değişince ekranda kısa bir yazı çıkar"),
+                ("simge", "Üst çubukta simge", "Tıklayınca kulaklık ile ekran arasında geçer. Gizlesen de otomatik geçiş çalışır")):
             satir = Adw.SwitchRow(title=baslik, subtitle=alt)
             satir.connect("notify::active", lambda s, _o, ad=ad: self.ayarla(ad, s.get_active()))
             self.anahtarlar[ad] = satir
