@@ -175,11 +175,12 @@ def ses_gecisi(m):
     m.cek("72-kulakliga-gecti", 1)
     m.cek("72-kulakliga-gecti-2", 3)
     m.ssh(durum, cikti="72-gecti.txt")
-    m.ssh("systemctl --user stop t-mik")
+    m.ssh("(timeout 25 dbus-monitor --session \"interface='org.freedesktop.Notifications'\" > /tmp/bildirim.txt 2>&1 &) ; systemctl --user stop t-mik")
     m.cek("73-soru", 8)
     m.tus("ctrl", "shift", "f10")
     m.cek("74-cevap", 3)
     m.ssh(durum + "systemctl --user status arristo-ses-gecisi --no-pager; journalctl --user -b -u arristo-ses-gecisi -u t-ayar --no-pager", cikti="74-cevap.txt")
+    m.ssh("grep -c member=Notify /tmp/bildirim.txt; cat /tmp/bildirim.txt", cikti="74-bildirim.txt")
     m.ssh("systemctl --user stop t-ayar; systemd-run --user --collect --unit=t-ay systemsettings")
     m.cek("75-ayarlar", 8)
     m.ssh("systemctl --user stop t-ay; systemd-run --user --collect --unit=t-ay2 systemsettings arristo-ses-gecisi")
@@ -189,7 +190,7 @@ def ses_gecisi(m):
 
 def windows_araclari(m):
     """Bottles ve Boxes kuruluyor ve açılıyor mu? .exe dosyaları yine bizim kurucuda mı açılıyor?"""
-    m.ssh("flatpak remotes; flatpak install -y --noninteractive flathub com.usebottles.bottles org.gnome.Boxes 2>&1 | tail -5; flatpak list --app; "
+    m.ssh("flatpak remotes; sudo flatpak install --system -y --noninteractive flathub com.usebottles.bottles org.gnome.Boxes 2>&1 | tail -5; flatpak list --app; "
           "ls -l /dev/kvm; for t in vnd.microsoft.portable-executable x-ms-dos-executable x-msdownload x-msi; do xdg-mime query default application/$t; done; "
           "flatpak run --command=sh org.gnome.Boxes -c 'command -v swtpm qemu-system-x86_64; find /app -iname \"*OVMF*\" -o -iname \"*edk2*code*\" | head; ls /app/share/osinfo /app/share/locale | grep -i \"^tr\"'",
           900, "80-windows.txt")

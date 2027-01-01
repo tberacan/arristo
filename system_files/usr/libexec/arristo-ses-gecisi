@@ -251,7 +251,7 @@ class Hizmet:
                 self.cagir(BILDIRIM, "CloseNotification", GLib.Variant("(u)", (self.soru_no,)))
                 self.soru_no = 0
             return
-        self.soru_bitis, self.soru_son = self.motor.simdi() + saniye, None
+        self.soru_bitis, self.soru_son, self.soru_bekle = self.motor.simdi() + saniye, None, 0
         self.tus_al()
 
     def soru_say(self):
@@ -260,15 +260,18 @@ class Hizmet:
         kalan = max(0, math.ceil(self.soru_bitis - self.motor.simdi()))
         # Her saniye değil: bildirim her yenilendiğinde dikkat dağıtıyor
         adim = kalan if kalan <= 10 else math.ceil(kalan / 5) * 5
-        if adim == self.soru_son:
+        # İlk bildirimin numarası gelmeden ikincisi gönderilirse iki bildirim açılır, biri ekranda kalır
+        if adim == self.soru_son or self.motor.simdi() < self.soru_bekle:
             return
         self.soru_son = adim
+        if not self.soru_no:
+            self.soru_bekle = self.motor.simdi() + 3
         kisayol = f"\n{self.tuslar[0]}: sessizdeyim, {self.tuslar[1]}: kapattım" if len(self.tuslar) == 2 else ""
         bitis = self.soru_bitis
 
         def geldi(cevap):
             if self.soru_bitis == bitis:
-                self.soru_no = cevap[0]
+                self.soru_no, self.soru_bekle = cevap[0], 0
             else:  # yanıt gelene kadar soru kapanmış
                 self.cagir(BILDIRIM, "CloseNotification", GLib.Variant("(u)", cevap))
         self.cagir(BILDIRIM, "Notify", GLib.Variant("(susssasa{sv}i)", (
