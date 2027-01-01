@@ -150,6 +150,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [x] Sağ tıkta Yenile: Bera'nın bilgisayarında var, adı "Masaüstünü Yenile". Büyük ihtimalle "Yenile" diye aradığı için görmemişti
 - [ ] **Fareyi sallayınca büyüyen imleç** (Bera beğendi, "daha akıcı olsun"): geç büyüyor, geç küçülüyor. KWin `shakecursor` eklentisi. Büyüme `kwinrc` > `Effect-shakecursor` içindeki Sensitivity ve TimeInterval ile hızlanır. Küçülmeden önceki 2 saniye ve 0,2 saniyelik canlandırma kodda sabit, kısaltmak için eklentiyi kendimiz derlemeliyiz
 - [ ] **Dock'un iki yanındaki boşluk masaüstünü göstersin** (Bera, 1 Ocak akşamı, "mac gibi"): pencere ekranı kaplarken dock'un sağında ve solunda masaüstü görünüyor. Oraya tıklanınca pencereler kenara çekilsin, yeniden tıklanınca geri gelsin. Masaüstüne sağ tık menüsü bozulmamalı
+- [ ] **HATA: Ekran alıntısı (Spectacle) kendiliğinden açıldı** (Bera, 1 Ocak 22:29): istemeden açıldı, kapatınca yeniden açıldı, sağ ve sol tık çalışmadı. Zorla kapat ancak çok geç kapatabildi. Ne zaman olduğu (oyundan çıkınca mı, hangi tuştan sonra mı) bulunacak
 - [ ] Steam indirirken Mağaza açılsın
 
 **4. Gerçek Oyun modu** (Bera: "neredeyse her şeyi durdurup bütün performansı oyuna vermeli")
