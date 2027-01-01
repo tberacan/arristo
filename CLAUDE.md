@@ -127,6 +127,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 **1. Güvenli yayın**
 
 - [~] Her sürüm önce sanal makinede açılır, geçemezse `latest` olmaz (`build.yml` > `dene_yayinla`, kontroller `makine.py` > `kapi`)
+- [ ] Birim testleri de GitHub'da kendiliğinden çalışsın. 1 Ocak'ta derlenen imajın içinde denendi: gerçek KDE araçları beklediği için 12 dakika sürüp takıldı, ayrı ortam gerekiyor. `test_ses` çözücü farkından kalıyor
 - [ ] İmza: anahtar, çevrimdışı yedek, sistemin imzayı denetlemesi. Sıra önemli: önce imzalı yayın, sonra denetleyen sistem, yoksa kullanıcı güncelleme alamaz
 - [ ] GitHub hesabında iki adımlı giriş (Bera yapacak). İmzanın yerini tutmaz: biri hesabı, öbürü dosyanın bizden geldiğini korur
 - [ ] Derleme uyarıları ayrılsın: önemliyse yayın dursun, süsse Türkçe özet gelsin

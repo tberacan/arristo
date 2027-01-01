@@ -33,13 +33,6 @@ jobs:
           temel=ghcr.io/ublue-os/bazzite:stable
           [[ "${GITHUB_REF_NAME}" == *nvidia* ]] && temel=ghcr.io/ublue-os/bazzite-nvidia-open:stable
           sudo podman build -t localhost/arristo:deneme --format docker --build-arg TEMEL="$temel" .
-      - name: Birim testleri (derlenen sistemin içinde)
-        if: ${{ !contains(github.ref_name, 'guncelleme') }}
-        continue-on-error: true
-        run: |
-          mkdir -p cikti
-          set -o pipefail
-          sudo podman run --rm -v "$PWD:/depo:ro" -w /depo -e PYTHONDONTWRITEBYTECODE=1 localhost/arristo:deneme python3 -m unittest discover -s testler 2>&1 | tee cikti/birim.txt
       - name: Masaüstünü aç ve görüntüle
         run: bash testler/ekran/calistir.sh localhost/arristo:deneme
       - name: Sonuçları ekran-sonuc dalına yaz
