@@ -152,7 +152,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [ ] **Dock'un iki yanındaki boşluk masaüstünü göstersin** (Bera, 1 Ocak akşamı, "mac gibi"): pencere ekranı kaplarken dock'un sağında ve solunda masaüstü görünüyor. Oraya tıklanınca pencereler kenara çekilsin, yeniden tıklanınca geri gelsin. Masaüstüne sağ tık menüsü bozulmamalı
 - [ ] **HATA: Ekran alıntısı (Spectacle) kendiliğinden açıldı** (Bera, 1 Ocak 22:29): istemeden açıldı, kapatınca yeniden açıldı, sağ ve sol tık çalışmadı. Zorla kapat ancak çok geç kapatabildi. Ne zaman olduğu (oyundan çıkınca mı, hangi tuştan sonra mı) bulunacak
 - [ ] **Ctrl+Alt+Delete ekranında Görev Yöneticisi** (Bera, 1 Ocak akşamı): Windows'taki gibi kilitle, oturumu kapat, görev yöneticisi seçenekleri. Sistem yoğunken de açılabilmeli
-- [ ] Steam indirmesi SSD'yi doldurunca masaüstü donuyor (Bera'nın tahmini, 1 Ocak). Doğrulanırsa indirmenin disk önceliği düşürülecek
+- [ ] **Yavaş diskte indirme masaüstünü dondurmasın.** Bera'nın Arristo SSD'si ilk nesillerden, yavaş ve çok çalışmış (iki M.2 Windows'ta, boş yer yok). Uzun süreli yazmada sistemin takılması büyük ihtimalle bundan, daha doğrulanmadı. Yapılacak: bellekte biriken yazmayı sınırlamak, indirmenin disk önceliğini düşürmek, yavaş diskte denemek
 - [ ] Steam indirirken Mağaza açılsın
 
 **4. Gerçek Oyun modu** (Bera: "neredeyse her şeyi durdurup bütün performansı oyuna vermeli")
@@ -162,7 +162,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [~] İşlemci ve diskte sıra önce oyunun (CPUWeight, IOWeight 500)
 - [~] Win+G: FPS, ekran kartı, işlemci, sıcaklık, bellek (MangoHud, yalnız Steam oyunları). Ayarlar > Oyun'dan kapatılır
 - [ ] **HATA: Subnautica'dan çıkınca Standart'a dönmedi** (Bera, 1 Ocak akşamı, Steam açıktı). Kod Steam'i oyun saymıyor, yalnız `reaper SteamLaunch AppId=` sürecini sayıyor. Şüpheler: kapanmayan oyun ya da başlatıcı süreci (Witcher'ın REDlauncher'ı olabilir), ya da Oyun modu daha önce elle seçilmişti. Sanal makinedeki sahte oyunda dönüyordu
-- [ ] Göstergede sıcaklıklar ve işlemci satırı görünmüyor (Bera). `gosterge.conf` içinde `gpu_temp`, `cpu_stats`, `cpu_temp` zaten yazılı, gerçek bilgisayarda neden çıkmadığı bulunacak
+- [x] Göstergede işlemci ve sıcaklıklar var, Bera sonradan gördü
 - [ ] **ACİL: sistem donuyor** (Bera, 1 Ocak 22:30, son güncellemeden sonra): pencereler grileşiyor, sonra fare imleci bile takılıyor. O sırada Witcher 3 iniyordu, Subnautica kapanmıştı, mod "Oyun"da kalmıştı, Ses Geçişi yeni açılmıştı. Fare de donduğu için yalnız CPU/IO önceliğiyle açıklanamaz. Bakılacaklar: bellek dolması, disk, NVIDIA sürücüsü, MangoHud, KWin
 - [ ] Oyun modu hafiflesin (Bera: "bu kadar da kısmayalım"). Steam'in bütününe verilen CPU/IO önceliği kalksın: indirme de o önceliği alıyor
 - [ ] Heroic oyunlarında gösterge. Arka plandaki tarayıcı gibi programları dondurma seçeneği
