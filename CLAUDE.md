@@ -158,6 +158,8 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [~] Oyun sürerken durur: bildirimler, dosya tarama, otomatik güncelleme. Ekran kapanmaz, güç profili en yüksek
 - [~] İşlemci ve diskte sıra önce oyunun (CPUWeight, IOWeight 500)
 - [~] Win+G: FPS, ekran kartı, işlemci, sıcaklık, bellek (MangoHud, yalnız Steam oyunları). Ayarlar > Oyun'dan kapatılır
+- [ ] **HATA: Subnautica'dan çıkınca Standart'a dönmedi** (Bera, 1 Ocak akşamı, Steam açıktı). Kod Steam'i oyun saymıyor, yalnız `reaper SteamLaunch AppId=` sürecini sayıyor. Şüpheler: kapanmayan oyun ya da başlatıcı süreci (Witcher'ın REDlauncher'ı olabilir), ya da Oyun modu daha önce elle seçilmişti. Sanal makinedeki sahte oyunda dönüyordu
+- [ ] Göstergede sıcaklıklar ve işlemci satırı görünmüyor (Bera). `gosterge.conf` içinde `gpu_temp`, `cpu_stats`, `cpu_temp` zaten yazılı, gerçek bilgisayarda neden çıkmadığı bulunacak
 - [ ] Heroic oyunlarında gösterge. Arka plandaki tarayıcı gibi programları dondurma seçeneği
 - [ ] Kazanç aynı oyunda modlu ve modsuz ölçülsün. Ölçülmeden "şu kadar hızlandırır" yazılmaz
 - [ ] HDR, değişken yenileme hızı ve oyun kolu deneme sayfası
