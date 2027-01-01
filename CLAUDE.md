@@ -136,7 +136,7 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 **2. Gerçek bilgisayarda oyun**
 
 - [ ] Bera'nın boş 1 TB HDD'si oyun diski olsun (ext4). HDD yavaş: yeni ve büyük oyunlar SSD'de
-- [ ] En az 5 oyun (Hades tamam. Subnautica tamam: 1 Ocak, RTX 3060, 144 FPS, Bera "stabil" dedi. Witcher 3: Remastered 5.02 oyuna girince siyah ekran, Proton Experimental'da da aynı. Sırada 5.01, olmazsa 4.04), uyku, oyun kolu, 4K
+- [ ] En az 5 oyun (Hades tamam. Subnautica tamam: 1 Ocak, RTX 3060, 144 FPS, Bera "stabil" dedi. Witcher 3 açıldı: 1 Ocak, High ayar, FSR, DLSS ve ışın izleme kapalı, 60 FPS dolayında. Öncesinde Remastered 5.02 siyah ekran veriyordu, 5.01'e dönüldü. Hangisinin düzelttiği ayrılmadı: sürüm mü, kapatılan ayarlar mı)
 
 **3. Küçük düzeltmeler**
 
