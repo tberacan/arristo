@@ -470,7 +470,7 @@ def sol_cubuk(metin, ev, klasorler, kullanilan=()):
     kok = ET.fromstring(metin) if metin.strip() else ET.Element("xbel")
     var = {b.get("href", "").rstrip("/"): b for b in kok.findall("bookmark")}
     _meta_yaz(kok, kde_places_version="4", withRecentlyUsed="true", withBaloo="true",
-              GroupState_RecentlySaved_IsHidden="true", GroupState_SearchFor_IsHidden="true")
+              GroupState_RecentlySaved_IsHidden="true", GroupState_SearchFor_IsHidden="true", GroupState_Remote_IsHidden="true")
     bas = []
     for i, (ad, adres_, simge_) in enumerate(
             [("Home", adres(ev), "user-home"),
@@ -503,7 +503,7 @@ def sol_cubuk(metin, ev, klasorler, kullanilan=()):
 
 def dosyalar_duzeni(klasorler):
     """Sol çubuğu ve ayrıntılı görünümü kullanıcıya bir kez kurar."""
-    isaret = ayar_klasoru() / "arristo/dosyalar-duzeni"
+    eski, isaret = (ayar_klasoru() / "arristo" / ad for ad in ("dosyalar-duzeni", "dosyalar-duzeni-2"))
     if isaret.exists():
         return False
     yol = veri_klasoru() / "user-places.xbel"
@@ -515,9 +515,10 @@ def dosyalar_duzeni(klasorler):
     _yerine_koy(str(yol), yeni)
     klasor = veri_klasoru() / "dolphin/view_properties/global"
     ayar, oznitelikte = _gorunum_oku(klasor)
-    if ayar.al("Dolphin", "ViewMode") is None:  # kullanıcı seçmediyse: Windows'taki gibi ad, tarih, tür, boyut
+    # Simgeler. Liste düğmesi ad, tarih, tür ve boyutu gösterir. Eski düzende listeyi biz seçmiştik (1)
+    if ayar.al("Dolphin", "ViewMode") in ((None, "1") if eski.exists() else (None,)):
         roller = [r for r in (ayar.al("Dolphin", "VisibleRoles") or "").split(",") if r and not r.startswith("Details_")]
-        ayar.yaz("Dolphin", "ViewMode", "1")
+        ayar.yaz("Dolphin", "ViewMode", "0")
         ayar.yaz("Dolphin", "Version", ayar.al("Dolphin", "Version") or "4")
         ayar.yaz("Dolphin", "VisibleRoles", ",".join(
             [*roller, "CustomizedDetails", "Details_text", "Details_modificationtime", "Details_type", "Details_size"]))
@@ -526,7 +527,7 @@ def dosyalar_duzeni(klasorler):
             os.setxattr(klasor, GORUNUM_OZNITELIGI, os.fsencode(ayar.metin()))
         else:
             _yerine_koy(str(klasor / KLASOR_DOSYASI), ayar.metin())
-    # Pencere düzeni: sol çubuk adların sığacağı genişlikte, üst çubuk iki sıra
+    # Pencere düzeni: sol çubuk adların sığacağı genişlikte
     duzen = Path(os.environ.get("ARRISTO_DUZEN", "/usr/share/arristo/gorunum/dolphinstaterc"))
     durum = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "dolphinstaterc"
     if duzen.is_file():

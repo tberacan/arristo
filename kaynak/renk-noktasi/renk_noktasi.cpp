@@ -1,6 +1,7 @@
 // Dolphin'de renk verilmiş dosya ve klasörlerin simgesine renkli nokta koyar.
 // SPDX-License-Identifier: Apache-2.0
 #include "renk_okuyucu.h"
+#include "tek_sira.h"
 
 #include <KOverlayIconPlugin>
 
@@ -20,6 +21,7 @@ public:
         // arristo-etiket de, Dolphin'in kendisi ve Baloo da etiket değişince bu sinyali
         // gönderir. Ayrı bir sinyal uydurmak, Dolphin'den verilen etiketleri kaçırırdı.
         QDBusConnection::sessionBus().connect(QString(), QStringLiteral("/files"), QStringLiteral("org.kde"), QStringLiteral("changed"), this, SLOT(degisti(QStringList)));
+        TekSira::kur();
     }
 
     QStringList getOverlays(const QUrl &adres) override

@@ -253,6 +253,12 @@ def dosyalar(m):
     m.cek("85-win-e", 7)
     m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d dolphin $HOME/Belgeler/Renkli")
     m.cek("85-dosyalar", 7)
+    m.tus("ctrl", "a")
+    m.tus("alt", "ret")
+    m.cek("85-ozellikler", 4)
+    m.ssh("pkill -x dolphin; sudo firewall-cmd --list-all; sudo ss -tulpnH; systemctl is-enabled sshd firewalld; getenforce; sudo grep -rh PermitRoot /etc/ssh/sshd_config.d; cat /etc/xdg/breezerc", cikti="91-guvenlik.txt")
+    m.ssh("systemd-run --user --collect --unit=t-d4 dolphin --split $HOME/Belgeler /usr/share")
+    m.cek("85-iki-bolme", 6)
     m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d2 dolphin 'tags:/Mor'")
     m.cek("85-renk-mor", 7)
     m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-d3 dolphin 'tags:/'")
@@ -271,7 +277,7 @@ def masaustu_araclari(m):
     m.ssh("cat /usr/share/arristo/surum; sudo bootc status --json | grep -o '\"version\":\"[^\"]*\"'; sysctl vm.dirty_bytes vm.dirty_background_bytes; "
           "grep . /sys/block/*/queue/scheduler; cd /sys/fs/cgroup/user.slice; grep . memory.low user-*.slice/memory.low user-*.slice/user@*/memory.low "
           "user-*.slice/user@*/cgroup.controllers user-*.slice/user@*/session.slice/{memory.low,cpu.weight,io.weight,io.bfq.weight}; "
-          "ls user-*.slice/user@*/session.slice; free -m; cat /etc/xdg/kwinrc /etc/xdg/ksmserverrc", cikti="87-sistem.txt")
+          "systemctl show -p MemoryLow -p DropInPaths -p EffectiveMemoryHigh user.slice user-1000.slice user@1000.service; systemctl --user show -p MemoryLow -p DropInPaths session.slice; mount | grep cgroup; free -m; cat /etc/xdg/kwinrc /etc/xdg/ksmserverrc", cikti="87-sistem.txt")
     kga = "busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel "
     m.ssh(kga + "shortcut as 4 ksmserver 'Log Out' '' ''; " + kga + "shortcut as 4 org.arristo.Guvenlik.desktop _launch '' ''; "
           "cat ~/.config/arristo/gorunum-parcalar; cat ~/.config/kglobalshortcutsrc | grep -i 'guvenlik\\|Log Out\\|spectacle'", cikti="88-kisayol.txt")
@@ -323,6 +329,7 @@ def kisa(m):
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
     masaustu_araclari(m)
+    dosyalar(m)
     oyun_modu(m)
 
 

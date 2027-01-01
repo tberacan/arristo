@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
-<!-- Arristo: Dolphin'in kendi dosyası, yalnız araç çubukları değişti (Windows'taki gibi iki sıra) -->
-<gui name="dolphin" version="1000">
+<!-- Arristo: Dolphin'in kendi dosyası, yalnız araç çubukları değişti (tek sıra, gerisi sağ tıkta ve üç noktada) -->
+<gui name="dolphin" version="1001">
     <MenuBar>
         <Menu name="file">
             <Action name="new_menu" />
@@ -108,27 +108,16 @@
             <Action name="invert_selection" />
         </disable>
     </State>
-    <ToolBar noMerge="1" name="mainToolBar" >
+    <ToolBar noMerge="1" name="mainToolBar" iconText="icononly" >
         <text context="@title:menu">Main Toolbar</text>
         <Action name="go_back" />
         <Action name="go_forward" />
-        <Action name="go_up" />
         <Action name="url_navigators" />
-        <Action name="toggle_search" />
-        <Action name="hamburger_menu" />
-    </ToolBar>
-    <ToolBar noMerge="1" name="arristoKomutlar" newline="true" iconText="icontextright" >
-        <text>Komutlar</text>
         <Action name="new_menu" />
-        <Separator/>
-        <Action name="edit_cut" />
-        <Action name="edit_copy" />
-        <Action name="edit_paste" />
-        <Action name="renamefile" />
-        <Action name="movetotrash" />
-        <Separator/>
-        <Action name="sort" />
+        <Action name="toggle_search" />
         <Action name="view_mode" />
+        <Action name="hamburger_menu" />
+        <Separator/>
     </ToolBar>
     <ActionProperties scheme="Default">
         <Action priority="0" name="go_back"/>
@@ -151,5 +140,7 @@
         <Action priority="0" name="edit_paste"/>
         <Action priority="0" name="toggle_search"/>
         <Action priority="0" name="toggle_filter"/>
+        <Action priority="0" name="new_menu" icon="list-add"/>
+        <Action priority="0" name="view_mode"/>
     </ActionProperties>
 </gui>

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Dosyalar (Dolphin): Windows gibi üst çubuk, Mac gibi sol çubuk, dosya renkleri
+# Dosyalar (Dolphin): tek sıra üst çubuk, Mac gibi sol çubuk, dosya renkleri
 set -euxo pipefail
 
 MENU=/usr/share/kio/servicemenus/arristo-renk.desktop
@@ -25,6 +25,13 @@ if [[ -f "${DERLENEN}/arristo_renk_noktasi.so" ]]; then
 fi
 [[ -f "${NOKTA}" ]] ||
     echo "::warning::UYARI: renk noktası eklentisi yok, dosya renkleri simgede değil yazıyla görünecek"
+
+# Tek sıra: düğmeler araç çubuğuna gelir, başlık çubuğu gizlenir. İşareti (U+2060) eklenti koyar,
+# eklenti yoksa kural da yoktur ve pencere eski başlığıyla açılır.
+if [[ -f "${NOKTA}" ]]; then
+    printf '[Windeco Exception 0]\nEnabled=true\nExceptionType=1\nExceptionPattern=^\xe2\x81\xa0\nHideTitleBar=true\nMask=0\n' >> /etc/xdg/breezerc
+    cat /etc/xdg/breezerc
+fi
 
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 gtk-update-icon-cache -f /usr/share/icons/Arristo || true
