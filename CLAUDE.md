@@ -161,6 +161,8 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 - [~] Win+G: FPS, ekran kartı, işlemci, sıcaklık, bellek (MangoHud, yalnız Steam oyunları). Ayarlar > Oyun'dan kapatılır
 - [ ] **HATA: Subnautica'dan çıkınca Standart'a dönmedi** (Bera, 1 Ocak akşamı, Steam açıktı). Kod Steam'i oyun saymıyor, yalnız `reaper SteamLaunch AppId=` sürecini sayıyor. Şüpheler: kapanmayan oyun ya da başlatıcı süreci (Witcher'ın REDlauncher'ı olabilir), ya da Oyun modu daha önce elle seçilmişti. Sanal makinedeki sahte oyunda dönüyordu
 - [ ] Göstergede sıcaklıklar ve işlemci satırı görünmüyor (Bera). `gosterge.conf` içinde `gpu_temp`, `cpu_stats`, `cpu_temp` zaten yazılı, gerçek bilgisayarda neden çıkmadığı bulunacak
+- [ ] **ACİL: sistem donuyor** (Bera, 1 Ocak 22:30, son güncellemeden sonra): pencereler grileşiyor, sonra fare imleci bile takılıyor. O sırada Witcher 3 iniyordu, Subnautica kapanmıştı, mod "Oyun"da kalmıştı, Ses Geçişi yeni açılmıştı. Fare de donduğu için yalnız CPU/IO önceliğiyle açıklanamaz. Bakılacaklar: bellek dolması, disk, NVIDIA sürücüsü, MangoHud, KWin
+- [ ] Oyun modu hafiflesin (Bera: "bu kadar da kısmayalım"). Steam'in bütününe verilen CPU/IO önceliği kalksın: indirme de o önceliği alıyor
 - [ ] Heroic oyunlarında gösterge. Arka plandaki tarayıcı gibi programları dondurma seçeneği
 - [ ] Kazanç aynı oyunda modlu ve modsuz ölçülsün. Ölçülmeden "şu kadar hızlandırır" yazılmaz
 - [ ] HDR, değişken yenileme hızı ve oyun kolu deneme sayfası
