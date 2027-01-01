@@ -307,10 +307,11 @@ def masaustu_araclari(m):
     # İmleç: salla, hemen bak, yarım saniye sonra bir daha bak
     m.ssh("busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects; busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects "
           "isEffectSupported s arristo_imlec; ls -l /usr/lib64/qt6/plugins/kwin/effects/plugins; journalctl --user -b --no-pager | grep -i 'imlec\\|DockYani' | tail", cikti="89-imlec.txt")
-    for _ in range(6):
+    for i in range(9):
         m.sur(600, 400, 900, 420, 6)
         m.sur(900, 420, 600, 400, 6)
-    m.cek("89-imlec-buyuk")
+        if i % 3 == 2:
+            m.cek(f"89-imlec-buyuk-{i // 3}")
     m.cek("89-imlec-kucuk", .7)
     m.tus("print")
     m.tus("print")

@@ -19,6 +19,11 @@ EKLER = {
     },
 }
 
+# Çevirisi olan ama Arristo'da başka adla anılan yazılar
+DEGISTIR = {
+    "kio6": {"@item\x04Tags": "Renkler", "@item\x04Devices": "Diskler"},  # Dosyalar'ın sol çubuğu
+}
+
 
 def oku(yol):
     """.mo dosyasındaki ham (kaynak, çeviri) çiftleri. Çoğul biçimler bozulmasın diye ham okunur."""
@@ -44,7 +49,8 @@ def yaz(yol, sozluk):
 
 
 def main():
-    for alan, ekler in EKLER.items():
+    for alan in dict.fromkeys((*EKLER, *DEGISTIR)):
+        ekler, degisen = EKLER.get(alan, {}), DEGISTIR.get(alan, {})
         yol = KOK / f"usr/share/locale/tr/LC_MESSAGES/{alan}.mo"
         if not yol.is_file():
             print(f"UYARI: {yol} yok")
@@ -53,12 +59,14 @@ def main():
         try:
             sozluk = oku(yol)
             yeni = {k.encode(): c.encode() for k, c in ekler.items() if k.encode() not in sozluk}
+            yeni |= {k.encode(): c.encode() for k, c in degisen.items()}
             if not yeni:
                 print("Çeviri pakette var:", alan)
                 continue
             yaz(yol, {**sozluk, **yeni})
             with yol.open("rb") as f:
-                assert gettext.GNUTranslations(f).gettext(next(iter(ekler))) != next(iter(ekler))
+                ilk = next(iter({**ekler, **degisen}))
+                assert gettext.GNUTranslations(f).gettext(ilk) != ilk
             print("Türkçe eklendi:", alan, len(yeni))
         except (OSError, ValueError, struct.error, AssertionError) as h:
             yol.write_bytes(eski)

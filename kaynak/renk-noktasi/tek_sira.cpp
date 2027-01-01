@@ -63,6 +63,7 @@ static void dugmeleriKoy(QMainWindow *pencere)
         }
     }
     c->setMovable(false);
+    c->setContentsMargins(8, 6, 8, 6);
 }
 
 static void baslikIsaretle(QWidget *pencere)

@@ -20,7 +20,7 @@ namespace KWin
 {
 
 // Son sallamadan sonra büyük kalma süresi (ms)
-static constexpr int KAL = 350;
+static constexpr int KAL = 400;
 
 ShakeCursorItem::ShakeCursorItem(const CursorTheme &theme, Item *parent)
     : Item(parent)
@@ -128,15 +128,17 @@ void ShakeCursorEffect::pointerMotion(PointerMotionEvent *event)
 
     if (m_shakeDetector.update(event)) {
         inflate();
+        m_sonYer = event->position;
         m_deflateTimer.start(KAL);
     } else if (m_targetMagnification != 1.0) {
         // Arristo: KDE 2 saniye bekler. Burada yön değiştirdikçe büyük kalır, sallama bitince hemen küçülür.
-        const QPointF d = event->delta;
+        const QPointF d = event->position - m_sonYer;
         if (std::hypot(d.x(), d.y()) > 2) {
             if (d.x() * m_sonYon.x() + d.y() * m_sonYon.y() < 0) {
                 m_deflateTimer.start(KAL);
             }
             m_sonYon = d;
+            m_sonYer = event->position;
         }
     }
 }

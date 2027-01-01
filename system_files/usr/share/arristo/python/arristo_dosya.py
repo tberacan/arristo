@@ -400,9 +400,12 @@ XB = {"bookmark": "http://www.freedesktop.org/standards/desktop-bookmarks",
 KOK_UDI = "/org/kde/fstab/overlay/"
 KDE, FDO = "http://www.kde.org", "http://freedesktop.org"
 # KIO bu adları kendisi Türkçeye çevirir
-YERLER = (("Desktop", "DESKTOP", "user-desktop"), ("Downloads", "DOWNLOAD", "folder-downloads"),
-          ("Documents", "DOCUMENTS", "folder-documents"), ("Pictures", "PICTURES", "folder-pictures"),
-          ("Music", "MUSIC", "folder-music"), ("Videos", "VIDEOS", "folder-videos"))
+YERLER = (("Desktop", "DESKTOP", "arristo-yer-masaustu"), ("Downloads", "DOWNLOAD", "arristo-yer-indirilenler"),
+          ("Documents", "DOCUMENTS", "arristo-yer-belgeler"), ("Pictures", "PICTURES", "arristo-yer-resimler"),
+          ("Music", "MUSIC", "arristo-yer-muzik"), ("Videos", "VIDEOS", "arristo-yer-videolar"))
+# Hazır gelen simgeler. Bunlardan biri duruyorsa kullanıcı seçmemiştir, bizim çizgi simgemizle değişir
+HAZIR_SIMGELER = {"user-home", "user-desktop", "folder-download", "folder-downloads", "folder-documents", "folder-pictures",
+                  "folder-music", "folder-videos", "user-trash", "user-trash-full"}
 
 
 def _meta(oge, sahip):
@@ -431,6 +434,12 @@ def _yer_imi(ad, adres_, simge_, sira, **ek):
     ET.SubElement(_meta(b, FDO), f"{{{XB['bookmark']}}}icon", name=simge_)
     _meta_yaz(b, ID=f"{int(time.time())}/{100 + sira}", **ek)
     return b
+
+
+def _simgesini_yenile(b, yeni):
+    s = b.find(f".//{{{XB['bookmark']}}}icon")
+    if s is not None and s.get("name") in HAZIR_SIMGELER:
+        s.set("name", yeni)
 
 
 def renk_adresi(renk, kullaniliyor):
@@ -473,9 +482,11 @@ def sol_cubuk(metin, ev, klasorler, kullanilan=()):
               GroupState_RecentlySaved_IsHidden="true", GroupState_SearchFor_IsHidden="true", GroupState_Remote_IsHidden="true")
     bas = []
     for i, (ad, adres_, simge_) in enumerate(
-            [("Home", adres(ev), "user-home"),
+            [("Home", adres(ev), "arristo-yer-ev"),
              *((ad, adres(klasorler[t]), s) for ad, t, s in YERLER if klasorler.get(t))]):
         b = var.pop(adres_.rstrip("/"), None)
+        if b is not None:
+            _simgesini_yenile(b, simge_)
         bas.append(b if b is not None else _yer_imi(ad, adres_, simge_, i, isSystemItem="true"))
     for b in bas:
         if b in list(kok):
@@ -483,8 +494,10 @@ def sol_cubuk(metin, ev, klasorler, kullanilan=()):
     yer = 1 if len(kok) and kok[0].tag == "info" else 0
     for i, b in enumerate(bas):
         kok.insert(yer + i, b)
-    for i, (ad, adres_, simge_) in enumerate((("Network", "remote:/", "folder-network"), ("Trash", "trash:/", "user-trash"))):
-        if adres_.rstrip("/") not in var:
+    for i, (ad, adres_, simge_) in enumerate((("Network", "remote:/", "folder-network"), ("Trash", "trash:/", "arristo-yer-cop"))):
+        if (b := var.get(adres_.rstrip("/"))) is not None:
+            _simgesini_yenile(b, simge_)
+        else:
             kok.append(_yer_imi(ad, adres_, simge_, 20 + i, isSystemItem="true"))
     for b in kok.findall("bookmark"):  # KIO'nun kendi eklediği etiket satırları renksiz, yerlerine bizimkiler
         if b.get("href", "").startswith("tags:"):

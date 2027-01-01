@@ -67,6 +67,7 @@ private:
     qreal m_targetMagnification = 1.0;
     qreal m_currentMagnification = 1.0;
     QPointF m_sonYon;
+    QPointF m_sonYer;
 };
 
 } // namespace KWin
