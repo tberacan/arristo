@@ -160,8 +160,8 @@ def ses_gecisi(m):
     m.ssh("pactl load-module module-null-sink sink_name=alsa_output.usb-Legion-00.stereo "
           f"sink_properties='{kulaklik} device.description=Legion'; "
           "pactl load-module module-null-sink sink_name=mikkay; "
-          "pactl load-module module-remap-source master=mikkay.monitor source_name=alsa_input.usb-Legion-00.mono "
-          f"source_properties='{kulaklik} device.description=Legion'; "
+          "systemd-run --user --collect --unit=t-sahte pw-loopback --capture-props='{ target.object=mikkay stream.capture.sink=true }' "
+          f"--playback-props='{{ media.class=Audio/Source node.name=alsa_input.usb-Legion-00.mono {kulaklik} node.description=Legion }}'; sleep 2; "
           "python3 -c 'import wave,random,struct; w=wave.open(\"/tmp/ses.wav\",\"wb\"); w.setparams((1,2,48000,0,\"NONE\",\"\")); "
           "w.writeframes(b\"\".join(struct.pack(\"<h\",random.randint(-900,900)) for _ in range(48000*120)))'; "
           "pactl -f json list sources", 60, "70-cihazlar.txt")
@@ -192,7 +192,7 @@ def kisa(m):
     m.cek("01-ilk-acilis", 45)
     m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -x steam; pkill zenity")
     for i in range(1, 4):
-        m.tikla(1155, 777)
+        m.tikla(1155, 750)
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
     yenile(m)
@@ -242,7 +242,7 @@ def gez(m):
     m.cek("07-baslatici-kapandi", 2)
     # Karşılama kendiliğinden açık: ilk sayfaları gez, program kurmadan kapat
     for i in range(1, 4):
-        m.tikla(1155, 777)
+        m.tikla(1155, 750)
         m.cek(f"10-karsilama-{i}", 3)
     m.ssh("pkill -f [a]rristo-karsilama")
     m.tikla(740, 865, "right")
