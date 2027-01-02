@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           V=system_files/usr/share/arristo/oyun
-          git fetch -q --depth 1 origin oyun-verisi 2>/dev/null && git show FETCH_HEAD:protondb.json > "$V/protondb.json" && eski="$(git show FETCH_HEAD:arsiv.txt)" || eski=""
+          git fetch -q --depth 1 origin oyun-verisi 2>/dev/null && git show FETCH_HEAD:protondb.json > "$V/protondb.json" && git show FETCH_HEAD:donanim.json > "$V/donanim.json" && eski="$(git show FETCH_HEAD:arsiv.txt)" || eski=""
           git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/bdefore/protondb-data /tmp/pdb
           yeni="$(git -C /tmp/pdb ls-tree --name-only HEAD reports/ | python3 araclar/oyun_listesi.py --en-yeni)"
           if [[ "$yeni" != "$eski" ]]; then
@@ -30,11 +30,11 @@ jobs:
             python3 araclar/oyun_listesi.py
           fi
           echo "$yeni" > "$V/arsiv.txt"
-          python3 -m unittest testler.test_oyunum
+          python3 -m unittest testler.test_oyunum testler.test_guc
       - name: Dala koy
         run: |
           set -euo pipefail
-          mkdir /tmp/dal && cp system_files/usr/share/arristo/oyun/{hile-korumasi.json,protondb.json,denenenler.json,KAYNAKLAR.txt,hile-korumasi-LISANS.txt,arsiv.txt} /tmp/dal/
+          mkdir /tmp/dal && cp system_files/usr/share/arristo/oyun/{hile-korumasi.json,protondb.json,donanim.json,denenenler.json,KAYNAKLAR.txt,hile-korumasi-LISANS.txt,arsiv.txt} /tmp/dal/
           cd /tmp/dal
           git init -q -b oyun-verisi
           git -c user.name=arristo -c user.email=arristo@users.noreply.github.com add -A

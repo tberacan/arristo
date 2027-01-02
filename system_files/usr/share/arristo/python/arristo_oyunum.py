@@ -76,6 +76,8 @@ def gecerli(ad, veri):
     try:
         if ad == "hile-korumasi.json":
             return len([Oyun(x["ad"], x["steam"], x["durum"], tuple(x["koruma"]), x["yerli"], x["sart"]) for x in veri]) > 500
+        if ad == "donanim.json":
+            return len([int(no) + sum(int(n) + int(y) for n, y in k.values()) for no, k in veri.items()]) > 1000
         if ad == "protondb.json":
             return len([int(no) + int(n) + int(y) + len(a) for no, a, n, y in veri["oyunlar"]]) > 2000
         return all(str(k).isdigit() and isinstance(v, str) and len(v) < 200 for k, v in veri.items())
@@ -91,7 +93,7 @@ def yenile():
             return False
     except OSError:
         pass
-    for ad in ("hile-korumasi.json", "protondb.json", "denenenler.json"):
+    for ad in ("hile-korumasi.json", "protondb.json", "donanim.json", "denenenler.json"):
         try:
             veri = indir(GUNCEL + ad, 30)
             if not gecerli(ad, veri):
@@ -132,6 +134,25 @@ def _veri(ad):
 def oyuncular():
     """Steam numarası -> (ad, bildirim, yüzde)"""
     return {str(no): (ad, n, y) for no, ad, n, y in _veri("protondb.json").get("oyunlar") or []}
+
+
+def ayni_kart(oyun, kart, marka):
+    """Aynı ekran kartıyla, az bildirim varsa aynı markayla: (ne, bildirim, yüzde) ya da None."""
+    k = _veri("donanim.json").get(oyun.steam) or {}
+    for anahtar, ne in ((kart, "Aynı ekran kartını kullanan"), (marka, {"nvidia": "NVIDIA", "amd": "AMD", "intel": "Intel"}.get(marka, "") + " kart kullanan")):
+        n, y = k.get(anahtar, (0, 0)) if anahtar else (0, 0)
+        if n >= 5:
+            return ne, n, y
+    return None
+
+
+def gereksinimler(steam_no):
+    """Steam'deki (en az, önerilen) yazıları. Yanıt yoksa boş."""
+    try:
+        v = indir(f"{STEAM}/api/appdetails?appids={steam_no}&l=english")[steam_no]["data"].get("pc_requirements") or {}
+        return v.get("minimum") or "", v.get("recommended") or ""
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return "", ""
 
 
 def denendi(oyun):

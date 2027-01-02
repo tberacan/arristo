@@ -15,6 +15,7 @@ from pathlib import Path
 
 KOK = Path(__file__).resolve().parent.parent / "system_files/usr/share/arristo"
 sys.path.insert(0, str(KOK / "python"))
+import arristo_guc as g  # noqa: E402
 import arristo_oyunum as o  # noqa: E402
 
 AY18 = 548 * 24 * 3600
@@ -38,6 +39,21 @@ def protondb(yol):
     tarih = time.strftime("%Y-%m-%d", time.gmtime(en_yeni))
     (KOK / "oyun/protondb.json").write_text(f'{{"tarih":"{tarih}","oyunlar":[\n{satirlar(veri)}\n]}}\n', "utf-8")
     print(len(veri), "oyunun oyuncu bildirimi,", tarih)
+    # Ekran kartına göre: aynı kartla kaç oyuncuda çalışmış
+    kartli = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))
+    gecerli_no = {str(x[0]) for x in veri}
+    for x in bildirimler:
+        no, sonuc = str(((x.get("app") or {}).get("steam") or {}).get("appId") or ""), (x.get("responses") or {}).get("verdict")
+        if no not in gecerli_no or sonuc not in ("yes", "no") or int(x.get("timestamp") or 0) <= en_yeni - AY18:
+            continue
+        gpu = str((x.get("systemInfo") or {}).get("gpu") or "")
+        marka = next((m for m, d in (("nvidia", r"nvidia|geforce"), ("amd", r"\bamd|radeon|\bati\b"), ("intel", r"intel")) if re.search(d, gpu, re.I)), "")
+        for anahtar in {marka, *(g.kartlar(gpu)[:1])} - {""}:
+            kartli[no][anahtar][sonuc == "yes"] += 1
+    ozet = {no: {a: [h + e, round(100 * e / (h + e))] for a, (h, e) in sorted(k.items()) if h + e >= 5} for no, k in sorted(kartli.items(), key=lambda s: int(s[0]))}
+    ozet = {no: k for no, k in ozet.items() if k}
+    (KOK / "oyun/donanim.json").write_text(json.dumps(ozet, separators=(",", ":")).replace("},", "},\n") + "\n", "utf-8")
+    print(len(ozet), "oyunda ekran kartı özeti")
 
 
 def en_yeni(adlar):
