@@ -437,12 +437,14 @@ def konsol(m):
           "busctl --user get-property org.kde.KWin /Plugins org.kde.KWin.Plugins LoadedPlugins; cat ~/.local/state/arristo/konsol.json", 60, "113-ac.txt")
     m.ssh(ac + "arristo-oyunum")
     m.cek("113-klavye-1", 6)
+    m.ssh("grep -h im-module ~/.config/gtk-*/settings.ini /etc/gtk-*/settings.ini; ls /usr/lib64/gtk-4.0/4.0.0/immodules; rpm -q gtk4; "
+          "env GTK_IM_MODULE= timeout 3 env GTK_DEBUG=modules gtk4-query-settings 2>&1 | grep -i im-mod", cikti="113-gtk.txt")
     bas = lambda *k: m.ssh("printf '%s\\n' " + " ".join(f"'{x}'" for x in k) + " > /run/kol")  # noqa: E731
     m.tikla(800, 380)
     m.cek("113-klavye-2-tik", 2)
     bas("ABS_HAT0Y 1", "ABS_HAT0X 1", "ABS_HAT0X 1", "BTN_SOUTH", "ABS_HAT0X 1", "BTN_SOUTH")
     m.cek("113-klavye-3-harf", 2)
-    for ad, komut in (("kwrite", "kwrite"), ("firefox", "firefox about:blank"), ("kwrite-x11", "env QT_QPA_PLATFORM=xcb kwrite")):
+    for ad, komut in (("oyunum", "arristo-oyunum"), ("firefox", "firefox about:blank")):
         m.ssh(kapat + ac + komut)
         m.cek(f"113-{ad}-1", 14)
         bas("ABS_HAT0Y 1", "ABS_HAT0X 1", "ABS_HAT0X 1", "BTN_SOUTH", "ABS_HAT0X 1", "BTN_SOUTH")
