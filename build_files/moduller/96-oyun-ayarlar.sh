@@ -10,6 +10,7 @@ mkdir -p /usr/lib/systemd/system/uupd.service.d
 cat > /usr/lib/systemd/system/uupd.service.d/20-arristo-oyun.conf <<'EOF'
 [Service]
 ExecCondition=/usr/bin/bash -c '! compgen -G "/run/user/*/arristo-oyunda" >/dev/null'
+ExecCondition=/usr/bin/bash -c '! grep -qxE "eco|sneak|oyun" /run/user/*/arristo-mod 2>/dev/null'
 CPUWeight=20
 IOWeight=20
 Nice=15

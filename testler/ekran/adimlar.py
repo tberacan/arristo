@@ -665,3 +665,22 @@ def gez(m):
     tarayici_ve_ag(m)
     onyukleyici(m)
     giris_ekrani(m)
+
+
+def otomatik(m):
+    """Kendiliğinden güncelleme: ayarlar, bildirim, modda inmeme."""
+    ac = "systemd-run --user --collect --unit=t-y "
+    kapat = "systemctl --user stop t-y; "
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity; "
+          "systemctl list-timers --all --no-pager | grep -i 'uupd\\|arristo'; systemctl --user status arristo-guncelleme-haber.path --no-pager | head -4; cat $XDG_RUNTIME_DIR/arristo-mod; "
+          "sudo systemctl start arristo-guncelleme-bak.service; echo kod=$?; journalctl -b -u arristo-guncelleme-bak --no-pager | tail -12 | cut -c1-500; ls -laZ /run/arristo", 300, "120-bak.txt")
+    m.ssh(ac + "arristo-ayarlar guncelleme")
+    m.cek("120-ayarlar", 5)
+    m.ssh("pkexec /usr/libexec/arristo-guncelleme-yardimci kur-kapat; pkexec /usr/libexec/arristo-guncelleme-yardimci indir-kapat; cat /var/lib/arristo/guncelleme-ayar.json", cikti="120-ayar.txt")
+    m.ssh(kapat + ac + "arristo-ayarlar guncelleme")
+    m.cek("120-ayarlar-kapali", 5)
+    m.ssh(kapat)
+    m.ssh("echo '{\"durum\": \"var\", \"surum\": \"0.99\"}' | sudo tee /run/arristo/guncelleme.json")
+    m.cek("121-bildirim", 4)
+    m.ssh("arristo-mod sneak; cat $XDG_RUNTIME_DIR/arristo-mod; sudo systemctl start arristo-guncelleme-bak.service; journalctl -b -u arristo-guncelleme-bak --no-pager | tail -3 | cut -c1-300; "
+          "sudo systemctl start uupd.service; systemctl status uupd.service --no-pager | head -12; arristo-mod standart; systemctl --failed --no-pager", 120, "121-sneak.txt")

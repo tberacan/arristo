@@ -552,6 +552,14 @@ def masaustu_sifirlandi():
         return False
 
 
+def isaretle(mod):
+    """Kendiliğinden güncelleme buna bakar: Eco, Sneak ve Oyun modunda bir şey inmez."""
+    try:
+        yaz(Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-mod", mod + "\n")
+    except (KeyError, OSError) as h:
+        print(f"arristo-mod: işaret yazılamadı: {h!r}", file=sys.stderr)
+
+
 def gecis(mod, gorunum=True):
     # Oyun yüklenirken renk, simge ve duvar kağıdı değiştirmek takılma yapar, o yüzden atlanabilir
     # Bildirimler de susturulmaz: Plasma tam ekran oyunda zaten göstermez, pencerede kullanıcı görmek ister
@@ -594,6 +602,7 @@ def gecis(mod, gorunum=True):
             kendi[a.ad] = artik
     kayit_yaz(kayit)
     yaz(MOD_DOSYASI, mod + "\n")
+    isaretle(mod)
 
     # 2. Uygula ya da geri koy
     for a in ayarlar:
@@ -645,6 +654,7 @@ def basarili(*komut):
 
 def giris():
     """Güç profili gibi açılışta sıfırlanan ayarları etkin moda getirir."""
+    isaretle(etkin_mod())
     if etkin_mod() == "standart" and not kayit_oku()["kendi"]:
         return
     bekle(lambda: basarili("busctl", "--user", "status", "org.kde.plasmashell"), 60)

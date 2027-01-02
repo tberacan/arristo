@@ -1,0 +1,15 @@
+[Unit]
+Description=Arristo yenilik denetimi
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/arristo-guncelleme-yardimci bak
+# Yenilik yoksa ya da internet kesikse hata sayılmaz, sonra yeniden bakılır
+SuccessExitStatus=1
+StandardOutput=journal
+SELinuxContext=-system_u:unconfined_r:unconfined_t:s0
+CPUWeight=20
+IOWeight=20
+Nice=15

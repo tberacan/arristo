@@ -1,0 +1,11 @@
+[Unit]
+Description=Arristo yenilik denetimi zamanlayıcısı
+
+[Timer]
+# Açılıştan hemen sonra değil: masaüstü önce rahatça açılsın
+OnBootSec=10min
+OnUnitInactiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

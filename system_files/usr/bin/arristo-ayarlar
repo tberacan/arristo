@@ -3,6 +3,7 @@
 
     arristo-ayarlar [ekran|ses|internet|...]
 """
+import json
 import os
 import subprocess
 import sys
@@ -16,6 +17,8 @@ from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
 from gi.repository import Gio, GLib  # noqa: E402
 
 SES = "/usr/libexec/arristo-ses"
+GUNCELLEME = "/usr/libexec/arristo-guncelleme-yardimci"
+GUNCELLEME_AYARI = Path("/var/lib/arristo/guncelleme-ayar.json")
 SES_KAPALI = oyun.KLASOR / "ses-kapali"
 # (yazı, saniye). None: hiç kapanmaz
 SURELER = (("5 dakika", 300), ("10 dakika", 600), ("20 dakika", 1200), ("30 dakika", 1800), ("1 saat", 3600),
@@ -72,6 +75,7 @@ BOLUMLER = (
     ("guncelleme", "Güncelleme ve hakkında", "arristo-ayar-guncelleme", (
         ("Donanım denetimi", "Parçaların ve sürücülerin çalışıyor mu", "org.arristo.Donanim", ["arristo-donanim"]),
         ("Güncelleme", "Arristo'yu yenile ya da önceki sürüme dön", "arristo-ayar-guncelleme", ["arristo-guncelleme"]),
+        "oto_indir", "oto_kur",
         ("Araçlar", "Sorun giderme ve ek parçalar", "arristo-ayar-araclar", ["arristo-araclar"]),
         ("Bu bilgisayar", "Donanımın ve Arristo sürümün", "arristo-ayar-bilgisayar", kcm("kcm_about-distro")))),
 )
@@ -241,6 +245,42 @@ class Ayarlar(Uygulama):
     def satir_acilis_sesi(self):
         return self.anahtar("Açılış ve kapanış sesi", "Arristo açılırken ve kapanırken çalar", not SES_KAPALI.exists(),
                             lambda acik: self.calistir([SES, "ac" if acik else "kapat"]))
+
+    def guncelleme_ayari(self, ad, baslik, aciklama):
+        try:
+            acik = bool(json.loads(GUNCELLEME_AYARI.read_text())[ad])
+        except (OSError, ValueError, KeyError, TypeError):
+            acik = True
+        satir = Adw.SwitchRow(title=baslik, subtitle=aciklama, active=acik)
+        durum = {"geri": False}
+
+        def degisti(s, _o):
+            if durum["geri"]:
+                return
+            yeni = s.get_active()
+
+            def bitti(oldu):
+                if not oldu:
+                    durum["geri"] = True
+                    s.set_active(not yeni)
+                    durum["geri"] = False
+                    self.soyle("Bu ayar değiştirilemedi.")
+                elif ad == "indir":
+                    self.oto_kur.set_sensitive(yeni)
+            arkada(lambda: subprocess.run(["pkexec", GUNCELLEME, f"{ad}-{'ac' if yeni else 'kapat'}"], capture_output=True).returncode == 0, bitti)
+        satir.connect("notify::active", degisti)
+        return satir
+
+    def satir_oto_indir(self):
+        self.oto_indir = self.guncelleme_ayari("indir", "Güncellemeleri kendiliğinden indir",
+                                               "Eco, Sneak ve Oyun modunda, pildeyken ve telefon internetinde inmez")
+        return self.oto_indir
+
+    def satir_oto_kur(self):
+        self.oto_kur = self.guncelleme_ayari("kur", "Güncellemeleri kendiliğinden kur",
+                                             "İnen sürüm bilgisayarı bir sonraki açışında geçerli olur. Kapalıysa iner ve sana sorulur")
+        self.oto_kur.set_sensitive(self.oto_indir.get_active())
+        return self.oto_kur
 
     def satir_oyun_modu(self):
         return self.anahtar("Oyun modu kendiliğinden açılsın",

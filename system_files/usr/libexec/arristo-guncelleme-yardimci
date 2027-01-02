@@ -6,7 +6,13 @@ Yalnızca aşağıdaki sabit komutları kabul eder, başka hiçbir bilgi almaz:
   denetle   sistem güncellemesi var mı diye bakar
   guncelle  sistemi ve sistem geneli programları günceller
   geri-don  sonraki açılış için önceki sürümü seçer
+  indir-ac, indir-kapat, kur-ac, kur-kapat   kendiliğinden güncelleme ayarları
   otomatik  yalnız uupd.service kullanır: gece güncellemesi sisteme dokunsun mu?
+  bak       yalnız arristo-guncelleme-bak.service kullanır: yenilik var mı bakar, izin varsa indirir
+
+Kendiliğinden hiçbir şey inmez: "otomatik indir" kapalıyken, Eco, Sneak ya da Oyun modunda, oyun açıkken,
+pildeyken ve sınırlı (telefondan paylaşılan) bağlantıda. İnerken bu hallerden birine geçilirse indirme durur,
+sonra kaldığı yerden sürer.
 
 Geri dönülen (sorunlu) sürümün özeti GERI_KAYDI dosyasında durur. Daha yenisi çıkana
 ya da kullanıcı Güncelle'ye basana kadar gece güncellemesi sistemi atlar, programları
@@ -18,6 +24,7 @@ güncellemeyi sürdürür.
 """
 import contextlib
 import fcntl
+import glob
 import json
 import os
 import re
@@ -40,6 +47,13 @@ DENETLEME_SURESI = 180
 GERI_KAYDI = "/var/lib/arristo/geri-donus.json"
 # uupd.service.d/10-arristo.conf bu dosyayı okuyup uupd'ye ek seçenek olarak verir
 UUPD_ORTAMI = "/run/arristo/uupd.env"
+AYAR_DOSYASI = "/var/lib/arristo/guncelleme-ayar.json"
+HABER = "/run/arristo/guncelleme.json"      # arristo-guncelleme-haber bunu okuyup bildirim gösterir
+SON_BAKIM = "/var/lib/arristo/son-bakim"    # programlar günde bir güncellenir
+KISI_KLASORU = "/run/user"
+SYSTEMCTL = "/usr/bin/systemctl"
+GUN = 20 * 3600
+SESSIZ_MODLAR = {"eco", "sneak", "oyun"}
 ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8", "HOME": "/root"}
 
 # bootc'nin ilerleme aşamaları: başlangıç ve uzunluk (0-1 arası)
@@ -213,7 +227,7 @@ def durum_oku():
         raise Hata("genel") from e
 
 
-def calistir(komut, ilerleme=False):
+def calistir(komut, ilerleme=False, engel=None):
     """Komutu çalıştırır, çıktısını satır satır aktarır. Başarısızsa Hata verir."""
     okuma = yazma = None
     dinleyici = None
@@ -236,6 +250,8 @@ def calistir(komut, ilerleme=False):
     if ilerleme:
         dinleyici = threading.Thread(target=ilerleme_dinle, args=(okuma,), daemon=True)
         dinleyici.start()
+    if engel:
+        threading.Thread(target=engel_izle, args=(surec, engel), daemon=True).start()
     son = []
     for satir in surec.stdout:
         satir = satir.rstrip()
@@ -243,6 +259,8 @@ def calistir(komut, ilerleme=False):
             son = [*son[-49:], satir]
             yaz("kayit", metin=satir)
     kod = surec.wait()
+    if kod != 0 and engel and engel():
+        raise Hata("durduruldu")
     if dinleyici:
         dinleyici.join(timeout=5)
     if kod != 0:
@@ -396,8 +414,104 @@ def sistemi_atla():
     return bool(kotu)
 
 
+# --- Kendiliğinden güncelleme
+
+def ayar_oku():
+    """İkisi de açık gelir. "kur": inen sürüm sonraki açılışta geçerli olur."""
+    ayar = {"indir": True, "kur": True}
+    try:
+        with open(AYAR_DOSYASI, encoding="utf-8") as f:
+            okunan = json.load(f)
+        ayar.update({k: okunan[k] for k in ayar if isinstance(okunan.get(k), bool)})
+    except (OSError, ValueError, AttributeError):
+        pass
+    return ayar
+
+
+def ayar_yaz(**yeni):
+    ayar = {**ayar_oku(), **yeni}
+    dosya_yaz(AYAR_DOSYASI, json.dumps(ayar) + "\n")
+    return ayar
+
+
+def engel_var():
+    """Şu an kendiliğinden indirmemek için bir neden varsa adı, yoksa boş."""
+    if glob.glob(f"{KISI_KLASORU}/*/arristo-oyunda"):
+        return "oyun"
+    for yol in glob.glob(f"{KISI_KLASORU}/*/arristo-mod"):
+        with contextlib.suppress(OSError, UnicodeDecodeError), open(yol, encoding="utf-8") as f:
+            if (mod := f.read(20).strip()) in SESSIZ_MODLAR:
+                return mod
+    for komut, evet in ((["busctl", "get-property", "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower", "OnBattery"], "b true"),
+                        # 1: sınırlı, 3: büyük ihtimalle sınırlı
+                        (["busctl", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+                          "org.freedesktop.NetworkManager", "Metered"], ("u 1", "u 3"))):
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            s = subprocess.run(komut, capture_output=True, text=True, timeout=10, env=ORTAM, check=False).stdout.strip()
+            if s and s in evet:
+                return "pil" if evet == "b true" else "sinirli"
+    return ""
+
+
+def engel_izle(surec, engel):
+    while surec.poll() is None:
+        time.sleep(3)
+        if engel():
+            surec.terminate()
+            return
+
+
+def haber_yaz(durum, surum):
+    """durum: var, indi, hazir, guncel"""
+    dosya_yaz(HABER, json.dumps({"durum": durum, "surum": surum if re.fullmatch(r"[\w.-]{1,40}", surum or "") else ""}) + "\n")
+
+
+def bakim_zamani():
+    try:
+        return time.time() - os.stat(SON_BAKIM).st_mtime > GUN
+    except OSError:
+        return True
+
+
+def uupd_calistir():
+    """Gece güncelleyicisi: sistem (izin varsa) ve programlar."""
+    surec = subprocess.Popen([SYSTEMCTL, "start", "uupd.service"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, env=ORTAM)
+    while surec.poll() is None:
+        time.sleep(3)
+        if engel_var():
+            subprocess.run([SYSTEMCTL, "stop", "uupd.service"], check=False, env=ORTAM)
+            surec.wait()
+            raise Hata("durduruldu")
+    if surec.returncode == 0:
+        dosya_yaz(SON_BAKIM, "")
+
+
+def komut_bak():
+    if neden := engel_var():
+        return {"atlandi": neden}
+    ayar, durum = ayar_oku(), komut_denetle()
+    if durum["geri_sirada"] or durum["bekletiliyor"]:
+        return {"atlandi": "geri"}
+    if durum["guncelleme_var"] and not ayar["indir"]:
+        haber_yaz("indi" if durum["indirilmis"] else "var", durum["gelen_surum"] or durum["yeni"]["surum"])
+        return {"durum": "var"}
+    if ayar["indir"]:
+        if not bos_yer_yeterli():
+            raise Hata("disk")
+        if durum["guncelleme_var"] and not ayar["kur"] and not (durum["indirilmis"] and durum["gelen_surum"] in ("", durum["yeni"]["surum"])):
+            with kilit():
+                calistir([BOOTC, "upgrade", "--download-only"], engel=engel_var)
+        if (durum["guncelleme_var"] and ayar["kur"]) or bakim_zamani():
+            uupd_calistir()
+        durum = durum_oku()
+    sonuc = "hazir" if durum["hazir"] else "indi" if durum["indirilmis"] else "guncel"
+    haber_yaz(sonuc, durum["yeni"]["surum"])
+    return {"durum": sonuc}
+
+
 def komut_otomatik():
-    atla = sistemi_atla()
+    atla = not ayar_oku()["kur"] or sistemi_atla()
     dosya_yaz(UUPD_ORTAMI, "ARRISTO_UUPD=--disable-module-system\n" if atla else "")
     return {"sistem_atlandi": atla}
 
@@ -407,8 +521,12 @@ KOMUTLAR = {
     "denetle": komut_denetle,
     "guncelle": komut_guncelle,
     "geri-don": komut_geri_don,
+    "indir-ac": lambda: ayar_yaz(indir=True),
+    "indir-kapat": lambda: ayar_yaz(indir=False),
+    "kur-ac": lambda: ayar_yaz(kur=True),
+    "kur-kapat": lambda: ayar_yaz(kur=False),
 }
-SERVIS_KOMUTLARI = {"otomatik": komut_otomatik}  # polkit izni yok, systemd çalıştırır
+SERVIS_KOMUTLARI = {"otomatik": komut_otomatik, "bak": komut_bak}  # polkit izni yok, systemd çalıştırır
 
 
 def main(argv):

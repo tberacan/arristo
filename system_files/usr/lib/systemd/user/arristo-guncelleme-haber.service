@@ -1,0 +1,11 @@
+[Unit]
+Description=Arristo güncelleme bildirimi
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/arristo-guncelleme-haber
+
+[Install]
+WantedBy=graphical-session.target

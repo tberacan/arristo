@@ -3,6 +3,7 @@ import contextlib
 import fcntl
 import importlib.util
 import io
+import json
 import os
 import stat
 import sys
@@ -50,6 +51,10 @@ elif a == ["upgrade", "--check"]:
     print("Update available for: docker://ghcr.io/ornek/arristo:latest\\n  Version: 45.20261227\\n"
           "  Digest: sha256:" + oku("yeni_ozet", "20261227")
           if oku("yeni") else "No changes in: docker://ghcr.io/ornek/arristo:latest")
+elif a == ["upgrade", "--download-only"]:
+    if hata: print(hata, file=sys.stderr); sys.exit(1)
+    time.sleep(float(oku("yavas", "0")))
+    yaz("indirilmis", "1")
 elif a[:2] == ["upgrade", "--quiet"]:
     fd = int(a[a.index("--progress-fd") + 1])
     with os.fdopen(fd, "w") as f:
@@ -105,6 +110,9 @@ m = importlib.util.module_from_spec(importlib.util.spec_from_loader("yardimci", 
 m.BOOTC, m.FLATPAK, m.INHIBIT = d + "/bootc", d + "/flatpak", d + "/yok"
 m.KILIT, m.KILIT_DENEME, m.DISK_YOLU, m.EN_AZ_BOS = d + "/kilit", 1, d, 0
 m.GERI_KAYDI, m.UUPD_ORTAMI = d + "/durum/geri.json", d + "/calisma/uupd.env"
+m.AYAR_DOSYASI, m.HABER, m.SON_BAKIM = d + "/durum/ayar.json", d + "/calisma/haber.json", d + "/durum/bakim"
+m.KISI_KLASORU, m.SYSTEMCTL = d + "/kisi", d + "/systemctl"
+m.ORTAM = dict(m.ORTAM, PATH=d)
 kod = m.main(sys.argv[1:])
 if os.path.exists(os.path.join(d, "kod_boz")): kod = 9
 sys.exit(kod)
@@ -365,6 +373,73 @@ class GeceGuncellemesiTesti(SahteliTest):
             self.assertFalse(self.gece())
 
 
+class KendiligindenTesti(SahteliTest):
+    """Otomatik indir ve otomatik kur ayarları, modlar."""
+
+    def bak(self):
+        s = g.yardimci_calistir("bak", self.olay)
+        haber = self.d / "calisma/haber.json"
+        return s, json.loads(haber.read_text()) if haber.exists() else None
+
+    def komut(self, ad):
+        self.assertTrue(g.yardimci_calistir(ad, self.olay)["tamam"], self.olaylar)
+
+    def test_ikisi_acik(self):
+        self.ayar(yeni="1")
+        s, _h = self.bak()
+        self.assertTrue(s["tamam"], self.olaylar)
+        self.assertIn("systemctl start uupd.service", self.cagrilar())
+        self.assertNotIn("bootc upgrade --download-only", self.cagrilar())
+
+    def test_indir_kapali(self):
+        self.komut("indir-kapat")
+        self.ayar(yeni="1")
+        _s, h = self.bak()
+        self.assertEqual(h, {"durum": "var", "surum": "45.20261227"})
+        self.assertFalse([c for c in self.cagrilar() if "start" in c or "download" in c])
+
+    def test_kur_kapali(self):
+        self.komut("kur-kapat")
+        self.ayar(yeni="1")
+        _s, h = self.bak()
+        self.assertEqual(h["durum"], "indi")
+        self.assertIn("bootc upgrade --download-only", self.cagrilar())
+        g.yardimci_calistir("otomatik", self.olay)
+        self.assertIn("--disable-module-system", (self.d / "calisma/uupd.env").read_text())
+        once = self.cagrilar().count("bootc upgrade --download-only")
+        self.bak()   # inmişse yeniden inmez
+        self.assertEqual(self.cagrilar().count("bootc upgrade --download-only"), once)
+
+    def test_modlarda_inmez(self):
+        (self.d / "kisi/1000").mkdir(parents=True)
+        self.ayar(yeni="1")
+        for mod in ("eco", "sneak", "oyun"):
+            (self.d / "kisi/1000/arristo-mod").write_text(mod + "\n")
+            s, h = self.bak()
+            self.assertEqual((s["atlandi"], h), (mod, None))
+        self.assertEqual(self.cagrilar(), [])
+        (self.d / "kisi/1000/arristo-mod").write_text("standart\n")
+        self.assertNotIn("atlandi", self.bak()[0])
+        (self.d / "kisi/1000/arristo-oyunda").touch()
+        self.assertEqual(self.bak()[0]["atlandi"], "oyun")
+
+    def test_inerken_moda_gecince_durur(self):
+        import threading
+        self.komut("kur-kapat")
+        (self.d / "kisi/1000").mkdir(parents=True)
+        self.ayar(yeni="1", yavas="30")
+        threading.Timer(1, lambda: (self.d / "kisi/1000/arristo-mod").write_text("sneak\n")).start()
+        s, _h = self.bak()
+        self.assertEqual((s["tamam"], s["hata"]), (False, "durduruldu"))
+        self.assertFalse((self.d / "indirilmis").exists())
+
+    def test_bozuk_ayar(self):
+        (self.d / "durum").mkdir()
+        for metin in ("", "[]", '{"indir": "evet"}'):
+            (self.d / "durum/ayar.json").write_text(metin)
+            self.assertTrue(self.bak()[0]["tamam"])
+
+
 class YardimciTesti(unittest.TestCase):
     def setUp(self):
         self.y = yardimci_yukle()
@@ -413,7 +488,8 @@ class DosyaTesti(unittest.TestCase):
             self.assertEqual(notlar["path"], "/usr/libexec/arristo-guncelleme-yardimci")
             eylemler[notlar["argv1"]] = e.getElementsByTagName("allow_active")[0].firstChild.data
         self.assertEqual(eylemler, {"durum": "yes", "denetle": "yes",
-                                    "guncelle": "auth_admin_keep", "geri-don": "auth_admin_keep"})
+                                    "guncelle": "auth_admin_keep", "geri-don": "auth_admin_keep",
+                                    "indir-ac": "yes", "indir-kapat": "yes", "kur-ac": "yes", "kur-kapat": "yes"})
         self.assertEqual(set(eylemler), set(yardimci_yukle().KOMUTLAR))
 
     def test_dosyalar(self):

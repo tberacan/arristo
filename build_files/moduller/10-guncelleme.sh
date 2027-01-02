@@ -41,6 +41,14 @@ else
     echo "UYARI: uupd beklenenden farklı, geri dönülen sürüm gece yeniden kurulabilir"
 fi
 
+# Ne zaman bakılacağına ve indirileceğine arristo-guncelleme-bak karar verir, uupd'yi de o çalıştırır
+chmod 0755 /usr/libexec/arristo-guncelleme-haber
+systemctl disable uupd.timer
+systemctl enable arristo-guncelleme-bak.timer
+systemctl --global enable arristo-guncelleme-haber.path arristo-guncelleme-haber.service
+systemctl cat uupd.service >/dev/null
+[[ "$(bootc upgrade --help)" == *--download-only* ]]
+
 # Bunlar olmadan güncelleyici çalışmaz, derleme burada dursun
 for f in /usr/bin/bootc /usr/bin/pkexec /usr/bin/arristo-guncelleme "${YARDIMCI}"; do
     [[ -x "$f" ]]

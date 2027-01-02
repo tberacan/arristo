@@ -1,0 +1,9 @@
+[Unit]
+Description=Arristo güncelleme haberi
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=/run/arristo/guncelleme.json
+
+[Install]
+WantedBy=graphical-session.target

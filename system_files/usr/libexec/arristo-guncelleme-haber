@@ -1,0 +1,47 @@
+#!/usr/bin/python3 -I
+"""Yeni sürüm gelince masaüstüne bildirim koyar. Aynı haber iki kez verilmez.
+
+Eco'da gösterilir, Sneak ve Oyun modunda susar: o moddan çıkınca bir sonraki denetimde haber verilir.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HABER = Path(os.environ.get("ARRISTO_HABER", "/run/arristo/guncelleme.json"))
+SON = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "arristo/guncelleme-haber"
+ISLER = {
+    "var": ("Yeni sürüm var", "Hazır olduğunda indirip kurabilirsin.", "Güncelle"),
+    "indi": ("Yeni sürüm indi", "Kurmak için bir tık yeter.", "Kur"),
+    "hazir": ("Yeni sürüm hazır", "Bilgisayarı bir sonraki açışında geçerli olacak.", "Şimdi yeniden başlat"),
+}
+
+
+def main():
+    try:
+        h = json.loads(HABER.read_text("utf-8"))
+        durum, surum = h["durum"], str(h.get("surum") or "")
+        mod = (Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-mod")
+        if durum not in ISLER or (mod.exists() and mod.read_text().strip() in ("sneak", "oyun")):
+            return
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    kimlik = f"{durum} {surum}"
+    if SON.exists() and SON.read_text("utf-8") == kimlik:
+        return
+    baslik, metin, dugme = ISLER[durum]
+    if re.fullmatch(r"\d+\.\d{1,6}", surum):
+        baslik = baslik.replace("Yeni sürüm", f"Arristo {surum}")
+    SON.parent.mkdir(parents=True, exist_ok=True)
+    SON.write_text(kimlik, "utf-8")
+    s = subprocess.run(["notify-send", "-a", "Arristo", "-i", "org.arristo.Guncelleme", "-A", f"ac={dugme}", "-A", "sonra=Sonra", baslik, metin],
+                       capture_output=True, text=True, check=False)
+    # "Yeniden başlat" da pencereyi açar: açık işler kaydedilsin diye orada bir kez daha sorulur
+    if s.stdout.strip() in ("ac", "default"):
+        subprocess.Popen(["arristo-guncelleme"], start_new_session=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
