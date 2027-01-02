@@ -1,0 +1,6 @@
+#!/bin/bash
+# Kurulum ekranı açılamazsa nedeni çekirdek kaydına yazar: ekranda ve seri bağlantıda görünür
+[[ "${SERVICE_RESULT:-success}" == success ]] && exit 0
+journalctl -b -u arristo-kur -n 15 -o cat --no-pager | while read -r satir; do
+    echo "<3>arristo-kur: ${satir:0:300}" > /dev/kmsg
+done

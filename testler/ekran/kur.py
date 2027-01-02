@@ -39,6 +39,10 @@ def main():
     basla = time.time()
     for i in range(8):
         m.cek(f"10-acilis-{i}", 8)
+    with open("cikti/seri.log", errors="replace") as f:
+        if "arristo-kur: " in f.read():
+            m.surec.kill()
+            sys.exit("Kurulum ekranı açılamadı, neden seri kayıtta")
     m.tus("ret")                       # Başla
     m.cek("11-disk", 12)
     # Diskler seri numarasına göre değil sırayla gelir: boş olan 70 GB'lık ana disk

@@ -30,18 +30,21 @@ After=getty@tty1.service
 
 [Service]
 # wlroots'un kendi çizimi: her ekran kartında aynı çalışsın diye ekran kartı hızlandırması kullanılmaz
-Environment=WLR_RENDERER=pixman GSK_RENDERER=cairo XKB_DEFAULT_LAYOUT=tr LANG=tr_TR.UTF-8 XDG_RUNTIME_DIR=/run/kur HOME=/run/kur LIBSEAT_BACKEND=builtin GTK_A11Y=none
-RuntimeDirectory=kur
-RuntimeDirectoryMode=0700
+Environment=WLR_RENDERER=pixman GSK_RENDERER=cairo XKB_DEFAULT_LAYOUT=tr LANG=tr_TR.UTF-8 GTK_A11Y=none LIBSEAT_BACKEND=logind
+# Ekranı ve klavyeyi logind verir, bunun için gerçek bir oturum açılır
+PAMName=login
+User=root
+UtmpIdentifier=tty1
+UtmpMode=user
 ExecStart=/usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
 # Ekran açılamazsa nedeni kayda ve seri bağlantıya düşsün
-ExecStopPost=/usr/bin/bash -c '[[ $SERVICE_RESULT == success ]] || journalctl -b -u arristo-kur -n 25 -o cat | while read -r s; do echo "<3>arristo-kur: $s" > /dev/kmsg; done'
+ExecStopPost=/usr/bin/arristo-kur-ariza
 StandardInput=tty
 TTYPath=/dev/tty1
 TTYReset=yes
 TTYVHangup=yes
-StandardOutput=journal+console
-StandardError=journal+console
+StandardOutput=journal
+StandardError=journal
 Restart=always
 RestartSec=2
 
