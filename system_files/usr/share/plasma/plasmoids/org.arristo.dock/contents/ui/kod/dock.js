@@ -238,6 +238,12 @@ function zorlaKapatKomutu(adres, pidler) {
     return p.length === 0 ? "" : "/usr/libexec/arristo-zorla-kapat " + kabukTirnagi(programMi(a) ? a : "") + " " + p.join(" ");
 }
 
+// Menüden ya da dock'tan gelen program. Masaüstündeki kısayol dosyası program sayılmaz, o çöpe gider.
+function kuruluProgramMi(adres) {
+    const a = String(adres).split("?")[0];
+    return programMi(a) && (a.startsWith("applications:") || /^file:\/.*\/applications\//.test(a));
+}
+
 function copeAt(adresler) {
     const yerel = adresler.map(String).filter(a => a.startsWith("file:/"));
     return yerel.length === 0 ? "" : "kioclient move " + yerel.map(kabukTirnagi).join(" ") + " trash:/";

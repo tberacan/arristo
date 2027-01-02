@@ -105,7 +105,7 @@ Item {
         readonly property var hedef: no >= 0 ? sira_.yer.konum[no] : undefined
         readonly property string ad: {
             const o = no >= 0 ? sira_.oge(no) : null;
-            return o ? o.ad : "";
+            return o === cop && sira_.suruklenen >= 0 ? "Kaldırmak için bırak" : o ? o.ad : "";
         }
         visible: sira_.etiketler && ad !== "" && hedef !== undefined
         width: Math.ceil(etiketYazisi.width) + 22

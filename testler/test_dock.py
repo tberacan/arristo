@@ -156,6 +156,12 @@ class Hesaplar(unittest.TestCase):
         komut = self.kos("""return kaldirKomutu("applications:a'; touch kotu; '.desktop")""")
         self.assertEqual(shlex.split(komut)[1:], ["applications:a'; touch kotu; '.desktop"])
 
+    def test_cope_birakilan_program_mi(self):
+        """Menüden gelen program kaldırılır, masaüstündeki kısayol dosya gibi çöpe gider."""
+        self.assertEqual(self.kos("""return ["applications:x.desktop", "file:///usr/share/applications/x.desktop",
+            "file:///var/lib/flatpak/exports/share/applications/a.desktop", "file:///home/b/Masaüstü/x.desktop",
+            "file:///home/b/applications/not.txt"].map(kuruluProgramMi)"""), [True, True, True, False, False])
+
     def test_cop_komutu_kabuga_sizmaz(self):
         komut = self.kos("""return copeAt(["file:///a'; touch kotu; '.txt", "https://x", "file:///$(id)"])""")
         s = subprocess.run(["bash", "-c", "kioclient() { printf '%s\\n' \"$@\"; }; " + komut], capture_output=True, text=True)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Arristo</vendor>
+  <vendor_url>https://github.com/tberacan/arristo</vendor_url>
+  <!-- Yalnız bir sonraki açılışı Windows yapar, yeniden başlatma izni olan kişi için ek yetki değildir -->
+  <action id="org.arristo.windows.gec">
+    <description>Bir kereliğine Windows ile aç</description>
+    <message>Windows'a geçmek için şifreni gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arristo-windows</annotate>
+  </action>
+</policyconfig>

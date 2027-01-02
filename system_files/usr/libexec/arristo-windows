@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""Bilgisayarı bir kereliğine Windows ile açar. Açılış sırası değişmez, sonraki açılış yine eskisi gibidir.
+
+    arristo-windows var      Windows varsa 0, yoksa 1
+    arristo-windows gec      işareti koydurur, oturumu düzgünce kapatıp yeniden başlatır
+    arristo-windows ayarla   (yetkili) yalnız işareti koyar: UEFI BootNext
+"""
+import os
+import re
+import subprocess
+import sys
+
+ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8"}
+KAYIT = re.compile(r"^Boot([0-9A-F]{4})\*?\s+(.*)$", re.M)
+
+
+def windows_kaydi(metin):
+    """efibootmgr çıktısından Windows'un numarası. Ada değil önce dosya yoluna bakılır, yedek olarak ada."""
+    kayitlar = KAYIT.findall(metin)
+    for no, kalan in kayitlar:
+        if re.search(r"\\EFI\\Microsoft\\Boot\\bootmgfw\.efi", kalan, re.I):
+            return no
+    return next((no for no, kalan in kayitlar if kalan.startswith("Windows Boot Manager")), None)
+
+
+def oku():
+    try:
+        return subprocess.run(["efibootmgr"], capture_output=True, text=True, timeout=10, env=ORTAM).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def main(arg):
+    if len(arg) != 1 or arg[0] not in ("var", "gec", "ayarla"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    if arg[0] == "gec":
+        sonuc = subprocess.run(["/usr/bin/pkexec", "/usr/libexec/arristo-windows", "ayarla"]).returncode
+        if sonuc:
+            subprocess.run(["/usr/bin/kdialog", "--title", "Windows", "--error",
+                            "Windows'a geçilemedi. Bilgisayarı yeniden başlatıp açılış menüsünden (çoğunlukla F8, F11 ya da F12) "
+                            "Windows'u seçebilirsin."])
+            return sonuc
+        return subprocess.run(["/usr/bin/busctl", "--user", "call", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown",
+                               "logoutAndReboot"]).returncode
+    no = windows_kaydi(oku())
+    if arg[0] == "var" or not no:
+        return 0 if no else 1
+    if os.geteuid() != 0:
+        return 2
+    subprocess.run(["efibootmgr", "--quiet", "--bootnext", no], check=True, timeout=20, env=ORTAM)
+    return 0 if re.search(rf"^BootNext: {no}$", oku(), re.M) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

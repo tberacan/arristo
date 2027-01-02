@@ -8,6 +8,7 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import org.kde.coreaddons as KCoreAddons
 import org.kde.plasma.private.kicker as Kicker
+import org.kde.plasma.plasma5support as Plasma5Support
 import "kod/dock.js" as Hesap
 
 FocusScope {
@@ -243,9 +244,23 @@ FocusScope {
                         height: programlar.cellHeight
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        preventStealing: true   // liste kaydırma sürüklemeyi yutmasın, tekerlek yine kaydırır
                         Accessible.role: Accessible.Button
                         Accessible.name: model.display ?? ""
                         Accessible.onPressAction: menu.calistir(programlar.model, index)
+
+                        // Dock'a bırakılınca sabitlenir, çöpe bırakılınca kaldırma penceresi açılır
+                        drag.target: tutulan
+                        drag.threshold: Qt.styleHints.startDragDistance
+                        onPressed: programSimgesi.grabToImage(r => tutulan.Drag.imageSource = r.url)
+                        Item {
+                            id: tutulan
+                            Drag.active: program.drag.active
+                            Drag.dragType: Drag.Automatic
+                            Drag.supportedActions: Qt.CopyAction
+                            Drag.hotSpot: Qt.point(programSimgesi.width / 2, programSimgesi.height / 2)
+                            Drag.mimeData: ({ "text/uri-list": String(program.model.url ?? "") })
+                        }
                         onClicked: olay => {
                             if (olay.button === Qt.RightButton) {
                                 menu.sagTik(program, model);
@@ -397,6 +412,20 @@ FocusScope {
                     elide: Text.ElideRight
                     font.weight: Font.Medium
                 }
+                PlasmaComponents.ToolButton {
+                    visible: windows.var_
+                    Layout.preferredHeight: Math.round(38 * menu.b)
+                    leftPadding: Math.round(12 * menu.b)
+                    rightPadding: leftPadding
+                    text: "Windows'a geç"
+                    Accessible.name: text
+                    Keys.onReturnPressed: clicked()
+                    Keys.onEnterPressed: clicked()
+                    onClicked: {
+                        menu.kok.expanded = false;
+                        windows.connectSource(windows.gec);
+                    }
+                }
                 Repeater {
                     model: gucModeli
                     delegate: PlasmaComponents.ToolButton {
@@ -415,6 +444,25 @@ FocusScope {
                         onClicked: menu.calistir(gucModeli, index)
                     }
                 }
+            }
+        }
+    }
+
+    // Yalnız bilgisayarda Windows varsa görünür
+    Plasma5Support.DataSource {
+        id: windows
+
+        property bool var_: false
+        readonly property string sor: "/usr/libexec/arristo-windows var"
+        readonly property string gec: "kdialog --title 'Windows' --icon system-reboot --yes-label 'Yeniden başlat' --no-label 'Vazgeç'"
+            + " --yesno 'Bilgisayar yeniden başlayıp bir kereliğine Windows ile açılacak.\n\nAçık işlerini kaydet.' && /usr/libexec/arristo-windows gec"
+
+        engine: "executable"
+        Component.onCompleted: connectSource(sor)
+        onNewData: (kaynak, veri) => {
+            disconnectSource(kaynak);
+            if (kaynak === sor) {
+                var_ = veri["exit code"] === 0;
             }
         }
     }

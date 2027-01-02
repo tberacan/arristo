@@ -223,6 +223,17 @@ Item {
         }
     }
 
+    // Panelin kendi ayarı: 0 hep durur, 1 fare kenara gelince çıkar
+    function gizlemeOgesi() {
+        const p = dock.Window.window;
+        if (!p || p.visibilityMode === undefined) {
+            return [];
+        }
+        const gizli = p.visibilityMode !== 0;
+        return [{ yazi: gizli ? "Dock hep görünsün" : "Dock'u gizle", simge: gizli ? "window-pin" : "view-hidden-symbolic",
+            is: () => p.visibilityMode = gizli ? 0 : 1 }];
+    }
+
     function menuAc(no) {
         let ogeler;
         if (gorevMi(no)) {
@@ -231,6 +242,7 @@ Item {
             ogeler = [
                 { yazi: "Başlatıcıyı aç", simge: "arristo", is: () => kok.expanded = true },
                 { ayrac: true },
+                ...gizlemeOgesi(),
                 { yazi: "Dock ayarları…", simge: "configure", is: () => Plasmoid.internalAction("configure").trigger() },
                 { yazi: "Paneli düzenle…", simge: "document-edit", is: () => Plasmoid.containment.internalAction("configure").trigger() }
             ];
@@ -239,6 +251,10 @@ Item {
                 { yazi: "Aç", simge: "document-open-symbolic", is: copuAc },
                 { yazi: "Çöp kutusunu boşalt…", simge: "trash-empty-symbolic", etkin: kok.cop !== null && kok.copDolu, is: () => kok.cop.bosalt() }
             ];
+            const gizle = gizlemeOgesi();
+            if (gizle.length > 0) {
+                ogeler.push({ ayrac: true }, ...gizle);
+            }
         }
         if (ogeler.length === 0) {
             return;
@@ -346,6 +362,14 @@ Item {
             const no = Hesap.hucre(dock.olcu, yer(olay));
             const ayni = no >= 0 && no === dock.basili && containsMouse;
             const suruklendi = dock.suruklenen >= 0;
+            // Dock'taki program çöpün üstünde bırakıldı: kaldırma penceresi sorar, kendiliğinden silmez
+            if (suruklendi && no === dock.adet - 1 && dock.kok.cop) {
+                const m = dock.kok.gorevler;
+                const adres = m.data(m.makeModelIndex(dock.suruklenen - 1), dock.roller.LauncherUrlWithoutIcon);
+                if (Hesap.kaldirKomutu(adres ?? "") !== "") {
+                    dock.kok.cop.kaldir(adres);
+                }
+            }
             birak();
             if (suruklendi || !ayni || olay.button === Qt.RightButton) {
                 return;
@@ -398,7 +422,12 @@ Item {
             if (adresler.length === 0) {
                 olay.accepted = false;
             } else if (no === dock.adet - 1 && dock.kok.cop) {
-                dock.kok.cop.at(adresler);
+                // Program kaldırılır (pencere sorar), dosya çöpe gider
+                adresler.filter(Hesap.kuruluProgramMi).forEach(a => dock.kok.cop.kaldir(a));
+                const dosyalar = adresler.filter(a => !Hesap.kuruluProgramMi(a));
+                if (dosyalar.length > 0) {
+                    dock.kok.cop.at(dosyalar);
+                }
                 olay.accept(Qt.CopyAction);
             } else if (adresler.every(Hesap.programMi)) {
                 adresler.forEach(a => dock.kok.gorevler.requestAddLauncher(a));
