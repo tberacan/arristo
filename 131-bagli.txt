@@ -1,0 +1,50 @@
+arristo-gizli
+arristo-gizli-bildirim
+arristo-gorunum.kilit
+arristo-mod
+-- kişi
+{"IsTor":true,"IP":"192.42.116.112"} kod=0
+-- root
+{"IsTor":true,"IP":"192.42.116.112"} kod=0
+-- ad çözme
+2606:4700:10::6814:179a example.com
+2606:4700:10::ac42:93f3 example.com
+-- udp (gelmemeli)
+-- ping (gelmemeli)
+PING 1.1.1.1 (1.1.1.1) 56(84) bayt veri.
+10.0.2.15'den icmp_seq=1 Ulaşılamayan Hedef Bağlantı Noktası
+
+--- 1.1.1.1 ping istatistikleri ---
+1 paket iletildi, 0 alındı, +1 hata, 100% packet loss, time 0ms
+
+-- ipv6 (gelmemeli)
+kod=0
+-- doğrudan dns (tor yanıtlar)
+torproject.org: 204.8.99.144                                -- link: enp0s1
+                204.8.99.146                                -- link: enp0s1
+                95.216.163.36                               -- link: enp0s1
+Jan 02 16:39:04.000 [notice] Bootstrapped 75% (enough_dirinfo): Loaded enough directory info to build circuits
+Jan 02 16:39:04.000 [notice] Bootstrapped 90% (ap_handshake_done): Handshake finished with a relay to build circuits
+Jan 02 16:39:04.000 [notice] Bootstrapped 95% (circuit_create): Establishing a Tor circuit
+Jan 02 16:39:04.000 [notice] Bootstrapped 100% (done): Done
+● arristo-gizli.service - Arristo gizli bağlantı (Tor)
+     Loaded: loaded (/usr/lib/systemd/system/arristo-gizli.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Sat 2027-01-02 16:39:00 +03; 18s ago
+ Invocation: 503ae858a4114b7292590a95e1fd87eb
+    Process: 4920 ExecStartPre=/usr/bin/install -d -o toranon -g toranon -m 0700 /var/lib/tor (code=exited, status=0/SUCCESS)
+   Main PID: 4924 (tor)
+      Tasks: 5 (limit: 9219)
+     Memory: 93M (peak: 93M)
+        CPU: 1.055s
+     CGroup: /system.slice/arristo-gizli.service
+             └─4924 /usr/bin/tor --defaults-torrc /dev/null -f /usr/share/arristo/tor/torrc
+
+Oca 02 16:38:59 arristo systemd[2949]: Started arristo-gizli-baglan.service - [systemd-run] /usr/libexec/arristo-gizli-baglan ac.
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(5); s.sendto(b'\x1b'+47*b'\0', ('162.159.200.1', 123)); print('SIZDI', len(s.recv(99)))
+                                                                                        ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+ping: sendmsg: İşleme izin verilmedi

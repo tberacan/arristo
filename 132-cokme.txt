@@ -1,0 +1,4 @@
+-- Tor durdu, duvar duruyor: internet gelmemeli
+ kod=7
+table inet firewalld
+table inet arristo_gizli

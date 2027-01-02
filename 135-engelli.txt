@@ -1,0 +1,8 @@
+sneak
+{"IsTor":false,"IP":"3.41.210.70"} kod=0
+table inet firewalld
+table inet engel
+Oca 02 16:41:46 arristo systemd[2949]: Stopped arristo-gizli-baglan.service - [systemd-run] /usr/libexec/arristo-gizli-baglan ac.
+Oca 02 16:41:46 arristo systemd[2949]: Started arristo-gizli-baglan.service - [systemd-run] /usr/libexec/arristo-gizli-baglan kapat.
+Oca 02 16:41:49 arristo systemd[2949]: Started arristo-gizli-baglan.service - [systemd-run] /usr/libexec/arristo-gizli-baglan ac.
+Oca 02 16:43:04 arristo arristo-gizli-baglan[5800]: arristo-gizli-baglan: kod 3

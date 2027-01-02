@@ -1,0 +1,6 @@
+standart
+-- normale dönüş
+{"IsTor":false,"IP":"3.41.210.70"} kod=0
+table inet firewalld
+inactive
+inactive
