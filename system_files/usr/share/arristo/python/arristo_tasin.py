@@ -93,7 +93,7 @@ def kisi_isleri(klasor, yerler):
     for win, ad, xdg in KLASORLER:
         # OneDrive açıksa asıl klasör onun içindedir
         for kaynak in (bul(klasor, win), bul(klasor, f"OneDrive/{win}"), bul(klasor, f"OneDrive/{ad}")):
-            if kaynak and not any(i.kaynak == kaynak for i in isler):
+            if kaynak and not kaynak.is_symlink() and not any(i.kaynak == kaynak for i in isler):
                 boyut, sayi = olc(kaynak)
                 if sayi:
                     isler.append(Is(f"{xdg}:{len(isler)}", ad, kaynak, yerler[xdg], boyut=boyut, sayi=sayi))
