@@ -49,6 +49,22 @@ class Kararlar(unittest.TestCase):
         self.assertEqual(self.renk((0, 0), yerli=True), o.YESIL)
         self.assertEqual(self.renk((2, 3), durum="Running"), o.SARI)
 
+    def test_oyuncular(self):
+        for uyum, n, y, beklenen in (((0, 0), 20, 95, o.YESIL), ((0, 0), 20, 70, o.SARI), ((0, 0), 20, 30, o.KIRMIZI), ((0, 0), 3, 100, o.SARI),
+                                     ((2, 3), 20, 30, o.SARI), ((1, 1), 20, 95, o.SARI), ((1, 1), 20, 60, o.KIRMIZI), (None, 20, 95, o.YESIL)):
+            self.assertEqual(self.renk(uyum, bildirim=n, yuzde=y), beklenen, (uyum, n, y))
+        # Oyuncular ne derse desin yapımcının engellediği oyun yeşil olmaz
+        self.assertEqual(self.renk((2, 3), durum="Denied", bildirim=500, yuzde=99), o.KIRMIZI)
+
+    def test_yapimci_notu(self):
+        self.assertIn("144", o.denendi(o.Oyun("Subnautica", "264710")))
+        self.assertEqual(o.denendi(o.Oyun("X", "")), "")
+
+    def test_internetsiz(self):
+        s = o.birlestir("hades", LISTE, [])
+        self.assertIn("1145360", [x.steam for x in s[:3]])
+        self.assertGreater(next(x for x in s if x.steam == "1145360").bildirim, 5)
+
     def test_dayanak_sorulmayani_soylemez(self):
         v = lambda x, u: o.dayanaklar(x, u)[1][1]  # noqa: E731
         self.assertEqual((v(bul("valorant"), None), v(o.Oyun("X", "1"), None), v(o.Oyun("X", "1"), (0, 0))), ("Bilgi yok", "Bakılamadı", "Denememiş"))

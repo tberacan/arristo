@@ -4,8 +4,12 @@
 2. Steam'in kendi sayfası: oyunun Linux sürümü var mı, Valve SteamOS ve Steam Deck'te denemiş mi.
    Yalnız kullanıcı arama yapınca sorulur, yazdığı ad Steam'e gider.
 
+3. ProtonDB'nin açık verisi (ODbL): son 18 ayda oyuncuların yüzde kaçında çalışmış. Özeti sistemle gelir.
+
+Yapımcının kendi denedikleri denenenler.json'dadır, karara karışmaz, altta küçük yazıyla durur.
 Bilinmeyen oyuna "çalışır" denmez.
 """
+import functools
 import json
 import os
 import re
@@ -34,6 +38,8 @@ class Oyun:
     koruma: tuple = ()
     yerli: bool = False      # Linux sürümü var
     sart: bool = False       # özel donanım ya da ayar istiyor
+    bildirim: int = 0        # oyuncu bildirimi sayısı
+    yuzde: int = 0           # kaçında çalışmış
 
 
 @dataclass
@@ -91,6 +97,25 @@ def liste():
     return []
 
 
+@functools.cache
+def _veri(ad):
+    try:
+        return json.loads((HAZIR.parent / ad).read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+@functools.cache
+def oyuncular():
+    """Steam numarası -> (ad, bildirim, yüzde)"""
+    return {str(no): (ad, n, y) for no, ad, n, y in _veri("protondb.json").get("oyunlar") or []}
+
+
+def denendi(oyun):
+    """Yapımcı denediyse kısa notu."""
+    return _veri("denenenler.json").get(oyun.steam, "")
+
+
 def puan(aranan, ad):
     """Büyük olan daha yakın, 0: ilgisiz."""
     a, b = sade(aranan), sade(ad)
@@ -126,8 +151,14 @@ def birlestir(aranan, korumalilar, steam, en_cok=12):
     for k in korumalilar:
         if k.ad not in gorulen and (p := puan(aranan, k.ad)):
             sonuc.append((p, 1, k))
+    if not steam:   # Steam'e ulaşılamadı: adı oyuncu bildirimlerinde de ara, çok bildirilen önce
+        var = {x.steam for _, _, x in sonuc if x.steam}
+        sonuc += [(p, n / 1e6, Oyun(ad, no)) for no, (ad, n, _y) in oyuncular().items() if no not in var and (p := puan(aranan, ad))]
     sonuc.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    return [s for _, _, s in sonuc[:en_cok]]
+    secilen = [s for _, _, s in sonuc[:en_cok]]
+    for s in secilen:
+        _ad, s.bildirim, s.yuzde = oyuncular().get(s.steam, ("", 0, 0))
+    return secilen
 
 
 def uyumluluk(steam_no):
@@ -161,20 +192,29 @@ def karar(oyun, uyum):
         return Karar(SARI, "Özel ayarla çalışabilir", "Linux desteği yeni geldi, deneme aşamasında. BIOS'ta Secure Boot ve TPM 2.0 gibi "
                      "güvenlik ayarları istiyor. Arristo'da daha denenmedi.")
     os_, deck = uyum or (0, 0)
+    oyuncu = f"Bildirim yapan {oyun.bildirim} oyuncunun %{oyun.yuzde}"
     if os_ == 1 or (os_ == 0 and deck == 1):
+        if oyun.bildirim >= 10 and oyun.yuzde >= 85 and not oyun.durum:
+            return Karar(SARI, "Çalışabilir", f"Valve desteklemiyor ama {oyuncu[0].lower() + oyuncu[1:]} kadarında çalışmış.")
         return Karar(KIRMIZI, "Büyük ihtimalle çalışmaz", "Valve denemiş ve Linux'ta desteklenmediğini yazmış.")
     if oyun.durum == "Running":
         return Karar(SARI, "Çalışıyor ama garantisi yok", f"Oyuncular çalıştığını bildirmiş. Yapımcı resmen desteklemiyor, bir güncelleme ({koruma}) bozabilir.")
+    valve = os_ == 2 or deck in (2, 3)
+    if oyun.bildirim >= 10 and oyun.yuzde < 55:
+        return Karar(SARI if valve or oyun.yerli else KIRMIZI, "Sorun çıkabilir" if valve or oyun.yerli else "Büyük ihtimalle çalışmaz",
+                     f"{oyuncu} kadarında çalışmış, kalanında sorun çıkmış.")
     if oyun.yerli:
         return Karar(YESIL, "Çalışır", "Oyunun kendi Linux sürümü var.")
-    if os_ == 2 or deck in (2, 3):
+    if valve:
         return Karar(YESIL, "Çalışır", "Valve bu oyunu Linux'ta denemiş ve çalıştığını onaylamış." if os_ == 2 or deck == 3 else
                      "Valve denemiş, çalışıyor. Küçük bir ayar ya da klavye gerekebilir.")
     if oyun.durum == "Supported":
         return Karar(YESIL, "Çalışır", f"Hile koruması ({koruma}) Linux'u destekliyor.")
+    if oyun.bildirim >= 5 and oyun.yuzde >= 55:
+        return Karar(YESIL if oyun.yuzde >= 85 else SARI, "Çalışır" if oyun.yuzde >= 85 else "Çoğunlukla çalışır", f"{oyuncu} kadarında çalışmış.")
     if uyum is None and oyun.steam:
         return Karar(SARI, "Şu an bakılamadı", "Steam yanıt vermedi. İnternetini kontrol edip yeniden dene.")
-    return Karar(SARI, "Bilinmiyor", "Valve daha denememiş. Hikâyeli oyunların çoğu Proton ile açılır ama bu oyun için söz veremem.")
+    return Karar(SARI, "Bilinmiyor", "Ne Valve ne de yeterince oyuncu denemiş. Hikâyeli oyunların çoğu Proton ile açılır ama bu oyun için söz veremem.")
 
 
 def dayanaklar(oyun, uyum):
@@ -191,11 +231,18 @@ def dayanaklar(oyun, uyum):
         valve = ("Denedi, çalışıyor", YESIL) if os_ != 1 else ("Desteklenmiyor", KIRMIZI)
     else:
         valve = ("Desteklenmiyor", KIRMIZI) if 1 in (os_, deck) else ("Denememiş", "")
-    return (("Hile koruması", *koruma), ("Valve", *valve), ("Linux sürümü", *(("Var", YESIL) if oyun.yerli else ("Yok", ""))))
+    oyuncu = (f"%{oyun.yuzde} çalışıyor", YESIL if oyun.yuzde >= 85 else SARI if oyun.yuzde >= 55 else KIRMIZI) if oyun.bildirim >= 5 else ("Bilgi az", "")
+    return (("Hile koruması", *koruma), ("Valve", *valve), ("Oyuncular", *oyuncu))
+
+
+KISA_ADLAR = {"gta": "grand theft auto", "gta 5": "grand theft auto v", "gta v": "grand theft auto v", "gta 4": "grand theft auto iv", "lol": "league of legends",
+              "cs2": "counter-strike 2", "cs 2": "counter-strike 2", "csgo": "counter-strike 2", "cod": "call of duty", "rdr2": "red dead redemption 2",
+              "rdr 2": "red dead redemption 2", "pubg": "pubg battlegrounds", "r6": "rainbow six siege", "bg3": "baldur's gate 3", "tf2": "team fortress 2"}
 
 
 def ara(aranan):
     """(oyunlar, Steam'e ulaşıldı mı)"""
+    aranan = KISA_ADLAR.get(sade(aranan), aranan)
     try:
         steam, oldu = steam_ara(aranan), True
     except (OSError, ValueError, KeyError, TypeError, AttributeError):

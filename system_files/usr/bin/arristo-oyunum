@@ -43,6 +43,7 @@ CSS = """
 .dayanak .deger { font-size: 14px; font-weight: 600; }
 .dayanak .yesil { color: #84D6A0; } .dayanak .sari { color: #F5D878; } .dayanak .kirmizi { color: #F28B82; }
 .secenek { border-radius: 16px; padding: 4px 14px; font-weight: 400; background-color: rgba(255,255,255,.06); }
+.denendi { font-size: 11.5px; font-style: italic; color: #7f8b96; }
 .dipnot { font-size: 12px; color: #6f7a85; }
 """
 SIMGE = {o.YESIL: "object-select-symbolic", o.SARI: "dialog-question-symbolic", o.KIRMIZI: "window-close-symbolic"}
@@ -189,11 +190,13 @@ class Oyunum(Uygulama):
             kutu.append(yazi(deger, "deger", *([renk] if renk else [])))
             sira.append(kutu)
         self.govde.append(sira)
+        if notu := o.denendi(x):
+            self.govde.append(yazi(notu, "denendi", margin_top=14))
         if digerleri:
             self.govde.append(yazi("Bunu mu demek istedin?", "dipnot", margin_top=26, margin_bottom=8))
             self.govde.append(self.secenekler([(y, y.ad) for y in digerleri],
                                               lambda y: self.cevapla(y, [x, *(z for z in digerleri if z is not y)][:4])))
-        self.dip.set_markup("Kaynak: Steam, Are We Anti-Cheat Yet"
+        self.dip.set_markup("Kaynak: Steam, ProtonDB, Are We Anti-Cheat Yet"
                             + (f'  ·  <a href="https://www.protondb.com/app/{x.steam}">Oyuncu yorumları</a>' if x.steam.isdigit() else ""))
 
 
