@@ -1,0 +1,12 @@
+name: Tor yoklama
+on:
+  push:
+    branches: ["deneme/tor"]
+jobs:
+  x:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          docker run --rm quay.io/fedora/fedora:45 bash -c 'dnf -q repoquery --qf "PAKET %{name} %{version} %{repoid}\n" tor obfs4 lyrebird "snowflake*" "*webtunnel*" torbrowser-launcher torsocks arti nyx 2>/dev/null | sort -u; dnf -q install -y tor nftables >/dev/null 2>&1; rpm -ql tor | sed "s/^/DOSYA /" | head -40; tor --version | head -1; getent passwd toranon
+          printf "DataDirectory /tmp/t\nSocksPort 9050\nLog notice stdout\n" > /tmp/rc; timeout 60 tor -f /tmp/rc | grep -i "bootstrapped\|warn" | sed "s/^/TOR /"'
+          for a in org.torproject.torbrowser-launcher com.protonvpn.www; do curl -s "https://flathub.org/api/v2/appstream/$a" | python3 -c "import json,sys;d=json.load(sys.stdin);print('FLATHUB',d.get('id'),d.get('name'),(d.get('releases') or [{}])[0].get('version'))" || echo "FLATHUB yok $a"; done
