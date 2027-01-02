@@ -54,10 +54,16 @@ CSS = """
 .kapak:hover > box > overlay, .kapak:focus-visible > box > overlay { transform: scale(1.04); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
 .kapak .ad { font-size: 12.5px; font-weight: 500; color: #c3cad1; }
 .kapak .yer-tutan { font-size: 17px; font-weight: 700; color: #dfe4e9; }
-.kapak .durum { font-size: 11.5px; font-weight: 500; }
-.durum.yesil, .rakam.yesil, .buyuk-durum.yesil { color: #84D6A0; }
-.durum.sari, .rakam.sari, .buyuk-durum.sari { color: #F0CF6B; }
-.durum.kirmizi, .rakam.kirmizi, .buyuk-durum.kirmizi { color: #F28B82; }
+.serit { padding: 30px 11px 10px 11px; background-image: linear-gradient(rgba(6,9,13,0), rgba(6,9,13,.78) 55%, rgba(6,9,13,.93)); }
+.serit label { font-size: 12px; font-weight: 600; color: #f1f2f3; }
+.lamba { min-width: 10px; min-height: 10px; border-radius: 99px; }
+.lamba.yesil { background-image: linear-gradient(#9BE8B5, #3BA566); box-shadow: 0 0 9px 1px rgba(79,192,125,.75); }
+.lamba.sari { background-image: linear-gradient(#FBE59A, #DFB02F); box-shadow: 0 0 9px 1px rgba(240,198,72,.65); }
+.lamba.kirmizi { background-image: linear-gradient(#FFA79F, #D6483D); box-shadow: 0 0 9px 1px rgba(229,87,75,.75); }
+.buyuk-lamba .lamba { min-width: 14px; min-height: 14px; }
+.rakam.yesil, .buyuk-durum.yesil { color: #84D6A0; }
+.rakam.sari, .buyuk-durum.sari { color: #F0CF6B; }
+.rakam.kirmizi, .buyuk-durum.kirmizi { color: #F28B82; }
 .afis { border-radius: 14px; background-image: linear-gradient(#1c2733, #121a22); box-shadow: 0 12px 34px rgba(0,0,0,.5); }
 .buyuk-ad { font-size: 27px; font-weight: 700; }
 .buyuk-durum { font-size: 18px; font-weight: 600; }
@@ -81,8 +87,17 @@ def yazi(metin, *sinif, **ek):
     return Gtk.Label(label=metin, wrap=True, justify=Gtk.Justification.CENTER, css_classes=list(sinif), **ek)
 
 
+# Kapağın altına sığsın diye
+KISA = {"Çalışıyor ama garantisi yok": "Garantisi yok", "Büyük ihtimalle çalışmaz": "Zor çalışır", "Özel ayarla çalışabilir": "Özel ayar ister"}
+
+
+def lamba(renk):
+    """Cevap ekranındaki büyük ışığın küçüğü."""
+    return Gtk.Box(css_classes=["lamba", renk], valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
+
+
 class Katalog:
-    """Kapaklar, altında oyunun adı ve durumu. Fiyat, puan, reklam yok. Kapağa basınca ayrıntısı açılır."""
+    """Kapaklar, altlarında küçük ışık ve durum. Fiyat, puan, reklam yok. Kapağa basınca ayrıntısı açılır."""
     SUZGECLER = (("", "Hepsi"), (o.YESIL, "Çalışır"), (o.SARI, "Duruma göre"), (o.KIRMIZI, "Çalışmaz"))
 
     def __init__(self, uyg):
@@ -158,10 +173,13 @@ class Katalog:
         tutan = Gtk.Label(label=x.ad, wrap=True, justify=Gtk.Justification.CENTER, css_classes=["yer-tutan"], margin_start=10, margin_end=10,
                           max_width_chars=12, ellipsize=3, lines=4)
         ust.add_overlay(tutan)
+        serit = Gtk.Box(spacing=8, css_classes=["serit"], valign=Gtk.Align.END)
+        serit.append(lamba(k.renk))
+        serit.append(Gtk.Label(label=KISA.get(k.baslik, k.baslik), ellipsize=3, xalign=0))
+        ust.add_overlay(serit)
         ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         ic.append(ust)
         ic.append(Gtk.Label(label=x.ad, css_classes=["ad"], ellipsize=3, max_width_chars=18, margin_top=6))
-        ic.append(Gtk.Label(label=k.baslik, css_classes=["durum", k.renk], ellipsize=3, max_width_chars=22))
         dugme = Gtk.Button(child=ic, css_classes=["kapak"], tooltip_text=f"{x.ad}: {k.baslik}")
         dugme.connect("clicked", lambda _d: self.uyg.ayrinti_ac(x, uyum, resim.get_paintable()))
         cocuk = Gtk.FlowBoxChild(child=dugme, focusable=False)
@@ -217,7 +235,12 @@ class Ayrinti:
             afis.add_overlay(Gtk.Picture(paintable=kapak, content_fit=Gtk.ContentFit.COVER, can_shrink=True))
             kutu.append(afis)
         sag = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, valign=Gtk.Align.CENTER, hexpand=True)
-        for metin, sinif in ((self.x.ad, ["buyuk-ad"]), (k.baslik, ["buyuk-durum", k.renk]), (k.sebep, ["soz"]), (o.denendi(self.x), ["denendi"])):
+        sag.append(Gtk.Label(label=self.x.ad, wrap=True, xalign=0, css_classes=["buyuk-ad"]))
+        durum = Gtk.Box(spacing=11, css_classes=["buyuk-lamba"])
+        durum.append(lamba(k.renk))
+        durum.append(Gtk.Label(label=k.baslik, wrap=True, xalign=0, css_classes=["buyuk-durum", k.renk]))
+        sag.append(durum)
+        for metin, sinif in ((k.sebep, ["soz"]), (o.denendi(self.x), ["denendi"])):
             if metin:
                 sag.append(Gtk.Label(label=metin, wrap=True, xalign=0, css_classes=sinif))
         kutu.append(sag)
