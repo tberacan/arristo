@@ -686,7 +686,7 @@ def otomatik(m):
           "sudo systemctl start uupd.service; systemctl status uupd.service --no-pager | head -12; arristo-mod standart; systemctl --failed --no-pager", 120, "121-sneak.txt")
     # Gerçek yayından gerçek indirme: indir açık, kur kapalı
     m.ssh("for x in indir-ac kur-kapat; do systemd-run --user --pipe --wait -q pkexec /usr/libexec/arristo-guncelleme-yardimci $x; done; rm -f ~/.local/state/arristo/guncelleme-haber; "
-          "sudo bootc switch --mutate-in-place --transport registry ghcr.io/tberacan/arristo-nvidia:latest; sudo systemctl start arristo-guncelleme-bak.service; "
+          "sudo unshare -m bash -c 'mount -o remount,rw /sysroot && bootc switch --mutate-in-place --transport registry ghcr.io/tberacan/arristo-nvidia:latest'; sudo systemctl start arristo-guncelleme-bak.service; "
           "journalctl -b -u arristo-guncelleme-bak --no-pager | tail -8 | cut -c1-600; cat /run/arristo/guncelleme.json; sudo bootc status --verbose | tail -40", 1500, "122-indir.txt")
     m.cek("122-bildirim-indi", 4)
     m.ssh(ac + "arristo-guncelleme")
