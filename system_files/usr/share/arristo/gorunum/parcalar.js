@@ -151,8 +151,8 @@ var parcalar = {
         ic.currentConfigGroup = ["General"];
         var deger = ic.readConfig("hiddenItems");
         var gizli = (Array.isArray(deger) ? deger : String(deger || "").split(",")).filter(function (x) { return x !== ""; });
-        if (gizli.indexOf("microphone") < 0) {
-            gizli.push("microphone");
+        if (gizli.indexOf("plasmashell_microphone") < 0) {
+            gizli.push("plasmashell_microphone");
             ic.writeConfig("hiddenItems", gizli);
             ic.reloadConfig();
         }

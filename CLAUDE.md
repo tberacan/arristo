@@ -144,7 +144,7 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 - Çöpe tıklayınca Çöp Kutusu açılıyor (`CopKutusu.qml`, doğrudan Dolphin)
 - Yeni simgeler: klasör, dosya, dock, başlat menüsü, Ayarlar (`araclar/simge_uret.py`, elle çizme). Bera "temel için güzel, üzerine çalışılır" dedi: her simgenin kendi rengi ve şekli olmalı, cam görünümü istemiyor
   - TUZAK: KDE bulamadığı adı sondan kısaltıp önce bizim temada arar. Bizde `audio-x-generic` durursa hoparlör yerine müzik dosyası çıkıyor. `98-simgeler.sh` bunu önlüyor, yeni simge eklenince üst çubuğa da bakılmalı
-- Ses Geçişi simgesi Ayarlar'dan gizlenip açılıyor. Mikrofon kullanılınca üst çubukta turuncu küçük ışık yanıyor, üstüne gelince kullanan program yazıyor. KDE'nin büyük mikrofon simgesi bir sonraki oturumda kalkıyor (tepsi ayarı yalnız açılışta okuyor)
+- Ses Geçişi simgesi Ayarlar'dan gizlenip açılıyor. Mikrofon kullanılınca üst çubukta turuncu küçük ışık yanıyor, üstüne gelince kullanan program yazıyor. KDE'nin büyük mikrofon simgesi gizleniyor (kimliği `plasmashell_microphone`). Ayar en geç bir sonraki oturumda geçerli olur
 - Dosyalar: küçült, büyüt, kapat düğmeleri dar pencerede taşma menüsüne düşüyordu, artık hep sağ üstte. İlk açılış boyu büyüdü
 - Kaldırılanlar: btrfs-assistant, cardwire-gui, kdebugsettings, khelpcenter paketleri. Bazzite Portal, Documentation, Discourse, Bold Brew, Akonadi, Cartes, btop, nvtop gibi girişler "Uygulama Seç"ten de kalktı (`99-temizlik.sh`, `40-masaustu.sh`). Waydroid duruyor
 - `kioworker` çökmesi: küçük resim üreten yardımcı, işini bitirip kapanırken çöküyor (Qt yazı tipi temizliği sırasında kapatma sinyali). Bizim kodumuz değil, çökme kayıtları hep kapanış anında. Düzeltilmedi, izlenecek
