@@ -75,7 +75,7 @@ class Kararlar(unittest.TestCase):
         self.assertEqual(self.renk((2, 3), durum="Denied", bildirim=80, yuzde=51), o.KIRMIZI)
 
     def test_yapimci_notu(self):
-        self.assertIn("144", o.denendi(o.Oyun("Subnautica", "264710")))
+        self.assertEqual("Arristo'nun yapımcısı da denedi, çalıştı.", o.denendi(o.Oyun("Subnautica", "264710")))
         self.assertEqual(o.denendi(o.Oyun("X", "")), "")
 
     def test_internetsiz(self):
