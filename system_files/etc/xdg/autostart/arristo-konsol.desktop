@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Arristo konsol modu
+Comment=Konsol modunda kapanan bilgisayarı eski ayarlarına döndürür
+Exec=/usr/bin/arristo-konsol toparla
+OnlyShowIn=KDE;
+NoDisplay=true

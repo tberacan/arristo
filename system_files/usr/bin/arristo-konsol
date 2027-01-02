@@ -1,0 +1,143 @@
+#!/usr/bin/python3
+"""Konsol modu: her şey oyun koluyla.
+
+    ac       Steam tam ekran açılır, masaüstünde kol fare ve klavye olur, yazı alanına gelince ekran klavyesi çıkar
+    kapat    eski ayarlara döner
+    durum    acik / kapali
+    toparla  oturum açılırken: bilgisayar konsol modundayken kapandıysa eski ayarlara döner
+
+Parçaların hepsi KDE'nin ve Steam'in kendisinden gelir:
+    KWin "gamecontroller" eklentisi (çubuk fare, R2 tık, L2 sağ tık, yön tuşları ok, A Enter, B Esc, Start başlat menüsü)
+    Plasma Keyboard, kolla harf seçme açık. KWin'e "her girişte göster" denir, yoksa yalnız dokunmatikte çıkar
+    bazzite-steam-bpm: Steam'i yeniden başlatıp tam ekran açar, açık Steam'den geçince arayüz yavaş kalıyor
+Bir program kolu kullanırken (Steam, oyun) KWin kola karışmaz.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DURUM = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "arristo/konsol.json"
+KLAVYE = "/usr/share/applications/org.kde.plasma.keyboard.desktop"
+AYGITLAR = Path(os.environ.get("ARRISTO_AYGITLAR", "/proc/bus/input/devices"))
+STEAM = "/usr/bin/bazzite-steam-bpm"
+BIRIM = "arristo-konsol-steam"
+HER_GIRIS = 2     # KWin: InputMethod::AnyInput
+VARSAYILAN = 1    # KWin: yalnız dokunmatik ve kalem
+# (dosya, grup, anahtar, konsol modundaki değer)
+AYARLAR = (("plasmakeyboardrc", "General", "keyboardNavigationEnabled", "true"),
+           ("kwinrc", "Wayland", "InputMethod", KLAVYE))
+
+
+def kos(*komut, sure=15):
+    try:
+        s = subprocess.run(komut, capture_output=True, text=True, timeout=sure)
+        if s.returncode:
+            print(f"{' '.join(komut[:3])}: {s.stderr.strip()}", file=sys.stderr)
+        return s.stdout.strip() if s.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError) as h:
+        print(f"{komut[0]}: {h}", file=sys.stderr)
+        return None
+
+
+def kwin(yol, arayuz, islem, *ek):
+    return kos("busctl", "--user", islem, "org.kde.KWin", yol, arayuz, *ek)
+
+
+def ayar_yaz(dosya, grup, anahtar, deger):
+    son = ("--delete",) if deger is None else (deger,)
+    # --notify: KWin dosyayı yeniden okusun
+    kos("kwriteconfig6", "--notify", "--file", dosya, "--group", grup, "--key", anahtar, *son)
+
+
+def ayar_oku(dosya, grup, anahtar):
+    return kos("kreadconfig6", "--file", dosya, "--group", grup, "--key", anahtar) or None
+
+
+def eklenti(acik):
+    return kwin("/Plugins", "org.kde.KWin.Plugins", "call", "LoadPlugin" if acik else "UnloadPlugin", "s", "gamecontroller")
+
+
+def klavye_kurali(deger=None):
+    yer = ("/VirtualKeyboard", "org.kde.kwin.VirtualKeyboard")
+    if deger is not None:
+        return kwin(*yer, "set-property", "mode", "i", str(deger))
+    okunan = re.search(r"\d+", kwin(*yer, "get-property", "mode") or "")
+    return int(okunan.group()) if okunan else VARSAYILAN
+
+
+def kol_var():
+    try:
+        return bool(re.search(r"^H: Handlers=.*\bjs\d", AYGITLAR.read_text(errors="replace"), re.M))
+    except OSError:
+        return False
+
+
+def bildir(baslik, metin, *ek):
+    return kos("notify-send", "-a", "Konsol modu", "-i", "input-gamepad", *ek, baslik, metin, sure=3600)
+
+
+def ac():
+    if not DURUM.exists():
+        DURUM.parent.mkdir(parents=True, exist_ok=True)
+        DURUM.write_text(json.dumps({"ayarlar": [ayar_oku(*a[:3]) for a in AYARLAR], "kural": klavye_kurali()}))
+    for a in AYARLAR:
+        ayar_yaz(*a)
+    oldu = eklenti(True) is not None
+    oldu = klavye_kurali(HER_GIRIS) is not None and oldu
+    if not kol_var():
+        bildir("Oyun kolu görünmüyor", "Kolu tak ya da Bluetooth'tan bağla, hemen çalışır.")
+    if "--steamsiz" not in sys.argv:
+        kos("systemctl", "--user", "reset-failed", BIRIM)
+        kos("systemd-run", "--user", "--collect", f"--unit={BIRIM}", sys.argv[0], "steam")
+    return oldu
+
+
+def steam():
+    """Steam kapanana kadar bekler, sonra masaüstünün de kolla kullanılabildiğini söyler."""
+    subprocess.run([STEAM], check=False)
+    if DURUM.exists():
+        secim = bildir("Masaüstü de kolla çalışıyor", "Çubuk fareyi oynatır, R2 tıklar, Start menüyü açar.", "-A", "kapat=Konsol modunu kapat", "-t", "20000")
+        if secim == "kapat":
+            kapat()
+
+
+def kapat():
+    try:
+        eski = json.loads(DURUM.read_text())
+    except (OSError, ValueError):
+        eski = {"ayarlar": [None] * len(AYARLAR), "kural": VARSAYILAN}
+    eklenti(False)
+    oldu = klavye_kurali(eski["kural"]) is not None
+    for a, deger in zip(AYARLAR, eski["ayarlar"]):
+        ayar_yaz(*a[:3], deger)
+    DURUM.unlink(missing_ok=True)
+    if "toparla" not in sys.argv and kos("systemctl", "--user", "is-active", BIRIM):
+        kos("steam", "steam://close/bigpicture")
+    return oldu
+
+
+def main():
+    ne = sys.argv[1] if len(sys.argv) > 1 else "ac"
+    if ne == "degistir":
+        ne = "kapat" if DURUM.exists() else "ac"
+    if ne == "durum":
+        print("acik" if DURUM.exists() else "kapali")
+        return 0
+    if ne == "steam":
+        steam()
+        return 0
+    if ne == "toparla":
+        return 0 if not DURUM.exists() or kapat() else 1
+    if ne in ("ac", "kapat"):
+        oldu = ac() if ne == "ac" else kapat()
+        print("acik" if DURUM.exists() else "kapali")
+        return 0 if oldu else 1
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

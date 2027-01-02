@@ -44,6 +44,9 @@ PlasmoidItem {
         }
     ]
 
+    readonly property string konsolDurumu: "/usr/bin/arristo-konsol durum"
+    property bool konsol: false
+    property bool konsolGeciyor: false
     property string etkin: "standart"
     property string eksik: ""
     property string gecilen: ""     // geçiş sürerken seçilen mod
@@ -55,6 +58,17 @@ PlasmoidItem {
         if (gecilen === "") {
             calistirici.connectSource(durumKomutu);
         }
+        if (!konsolGeciyor) {
+            calistirici.connectSource(konsolDurumu);
+        }
+    }
+
+    function konsolDegistir() {
+        if (konsolGeciyor) {
+            return;
+        }
+        konsolGeciyor = true;
+        calistirici.connectSource("/usr/bin/arristo-konsol degistir");
     }
 
     function sec(mod) {
@@ -96,6 +110,14 @@ PlasmoidItem {
         engine: "executable"
         onNewData: (kaynak, veri) => {
             disconnectSource(kaynak);
+            if (kaynak.startsWith("/usr/bin/arristo-konsol ")) {
+                root.konsol = String(veri["stdout"] ?? "").trim() === "acik";
+                if (kaynak !== root.konsolDurumu) {
+                    root.konsolGeciyor = false;
+                    root.expanded = false;
+                }
+                return;
+            }
             const oldu = root.oku(String(veri["stdout"] ?? "")) && veri["exit code"] === 0;
             if (kaynak !== root.durumKomutu) {
                 root.gecilen = "";
@@ -276,6 +298,86 @@ PlasmoidItem {
                             running: visible
                         }
                     }
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            implicitHeight: 1
+            color: Kirigami.Theme.textColor
+            opacity: 0.12
+        }
+
+        PlasmaComponents.ItemDelegate {
+            id: konsolSirasi
+
+            Layout.fillWidth: true
+            Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 3.8)
+            leftPadding: Kirigami.Units.largeSpacing * 1.5
+            rightPadding: leftPadding
+            topPadding: Kirigami.Units.largeSpacing
+            bottomPadding: Kirigami.Units.largeSpacing
+
+            onClicked: root.konsolDegistir()
+            Keys.onReturnPressed: root.konsolDegistir()
+            Keys.onEnterPressed: root.konsolDegistir()
+
+            Accessible.role: Accessible.Button
+            Accessible.name: konsolAdi.text
+            Accessible.description: konsolAciklama.text
+
+            background: Rectangle {
+                radius: Kirigami.Units.largeSpacing
+                color: root.konsol ? Kirigami.Theme.alternateBackgroundColor : "transparent"
+                border.width: konsolSirasi.visualFocus ? 2 : 0
+                border.color: Kirigami.Theme.focusColor
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: Kirigami.Theme.textColor
+                    opacity: konsolSirasi.down ? 0.12 : konsolSirasi.hovered ? 0.06 : 0
+                }
+            }
+
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.largeSpacing * 1.5
+
+                Image {
+                    Layout.preferredWidth: Math.round(Kirigami.Units.gridUnit * 1.6)
+                    Layout.preferredHeight: Layout.preferredWidth
+                    sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+                    source: Qt.resolvedUrl("../images/konsol.svg")
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    PlasmaComponents.Label {
+                        id: konsolAdi
+                        Layout.fillWidth: true
+                        text: root.konsol ? "Konsol modunu kapat" : "Konsol modunu aç"
+                        font.weight: Font.DemiBold
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
+                        textFormat: Text.PlainText
+                    }
+                    PlasmaComponents.Label {
+                        id: konsolAciklama
+                        Layout.fillWidth: true
+                        text: root.konsol ? "Fare ve klavye ayarların eski haline döner." : "Steam tam ekran açılır, her şey oyun koluyla çalışır."
+                        wrapMode: Text.WordWrap
+                        opacity: 0.8
+                        textFormat: Text.PlainText
+                    }
+                }
+                PlasmaComponents.BusyIndicator {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    visible: root.konsolGeciyor
+                    running: visible
                 }
             }
         }

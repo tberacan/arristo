@@ -1,4 +1,5 @@
 """Ekran testinin gezdiği yerler."""
+import os
 import time
 
 BOY = 900
@@ -409,6 +410,45 @@ def katalog(m):
     time.sleep(4)
     m.ssh("journalctl --user -b -u t-y --no-pager | tail -20; findmnt -t ntfs3; ls -la /run/arristo-tasin; cd $(xdg-user-dir DESKTOP) && ls -la; cd $(xdg-user-dir PICTURES) && find . -name '*.jpg' -ls; "
           "cd $(xdg-user-dir DOCUMENTS) && find . -ls; sudo md5sum /dev/vda1; cat /tmp/once.md5", 600, "112-sonuc.txt")
+    konsol(m)
+
+
+def konsol(m):
+    """Konsol modu, sanal oyun koluyla. Steam'in tam ekranı burada denenemez: hesap ve ekran kartı ister."""
+    ac = "systemd-run --user --collect --unit=t-y "
+    kapat = "systemctl --user stop t-y; "
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "kol.py")) as f:
+        m.ssh("cat > /tmp/kol.py <<'KOLSONU'\n" + f.read() + "\nKOLSONU\npython3 -c 'import evdev' && echo evdev var; "
+              "sudo systemd-run --collect --unit=t-kol python3 /tmp/kol.py; sleep 2; grep -A4 'X-Box' /proc/bus/input/devices; journalctl -b -u t-kol --no-pager | tail -5; "
+              "ls /usr/lib64/qt6/plugins/kwin/plugins | grep -i game; rpm -q plasma-keyboard kwin", 60, "113-kol.txt")
+    m.tikla(1385, 15)
+    m.cek("113-menu", 3)
+    m.tus("esc")
+    m.ssh("arristo-konsol ac --steamsiz; echo kod=$?; arristo-konsol durum; busctl --user get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard mode available; "
+          "busctl --user get-property org.kde.KWin /Plugins org.kde.KWin.Plugins LoadedPlugins; cat ~/.local/state/arristo/konsol.json", 60, "113-ac.txt")
+    m.ssh(ac + "arristo-oyunum")
+    m.cek("113-klavye-1", 6)
+    bas = lambda *k: m.ssh("printf '%s\\n' " + " ".join(f"'{x}'" for x in k) + " > /run/kol")  # noqa: E731
+    bas("ABS_HAT0Y 1", "ABS_HAT0X 1", "ABS_HAT0X 1")
+    m.cek("113-klavye-2-yon", 2)
+    bas("BTN_SOUTH", "ABS_HAT0X 1", "BTN_SOUTH")
+    m.cek("113-klavye-3-harf", 2)
+    bas("ABS_X -32000 0.5", "ABS_Y -32000 0.3", "ABS_RZ 255")
+    m.cek("113-fare", 2)
+    m.ssh(kapat)
+    bas("BTN_START")
+    m.cek("113-start", 4)
+    bas("BTN_EAST")
+    m.cek("113-start-b", 2)
+    m.tikla(1385, 15)
+    m.cek("113-menu-acik", 3)
+    m.tus("esc")
+    m.ssh("arristo-konsol kapat; echo kod=$?; busctl --user get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard mode; "
+          "busctl --user get-property org.kde.KWin /Plugins org.kde.KWin.Plugins LoadedPlugins; cat ~/.config/plasmakeyboardrc; grep -A4 Wayland ~/.config/kwinrc; "
+          "journalctl --user -b --no-pager | grep -i 'konsol\\|plasma-keyboard\\|gamecontroller' | tail -20", 60, "113-kapat.txt")
+    m.ssh(ac + "arristo-oyunum")
+    m.cek("113-klavyesiz", 6)
+    m.ssh(kapat + "sudo systemctl stop t-kol")
 
 
 def yeni(m):

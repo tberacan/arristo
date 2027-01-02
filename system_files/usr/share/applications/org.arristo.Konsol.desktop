@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Konsol Modu
+GenericName=Oyun koluyla kullanım
+Comment=Steam tam ekran açılır, her şey oyun koluyla çalışır
+Exec=/usr/bin/arristo-konsol ac
+Icon=input-gamepad
+Terminal=false
+Categories=Game;
+Keywords=konsol;kol;gamepad;tv;büyük ekran;big picture;playstation;xbox;
+Actions=kapat;
+
+[Desktop Action kapat]
+Name=Konsol modunu kapat
+Exec=/usr/bin/arristo-konsol kapat

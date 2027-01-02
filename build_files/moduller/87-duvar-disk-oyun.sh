@@ -1,7 +1,7 @@
 #!/bin/bash
 # Güvenlik duvarı, Windows'a geçiş, disk ekleme, donanım denetimi, oyun sorgulama
 set -euo pipefail
-chmod 0755 /usr/libexec/arristo-{windows,disk-yardimci,tasin-yardimci} /usr/bin/arristo-{disk,donanim,oyunum,fortnite,tasin}
+chmod 0755 /usr/libexec/arristo-{windows,disk-yardimci,tasin-yardimci} /usr/bin/arristo-{disk,donanim,oyunum,fortnite,tasin,konsol}
 command -v lsblk sfdisk wipefs mkfs.ext4 blkid findmnt lspci vulkaninfo
 command -v efibootmgr >/dev/null || echo "::warning::UYARI: efibootmgr yok, Windows'a geç düğmesi çıkmaz"
 
@@ -15,3 +15,9 @@ sed -i 's/^DefaultZone=.*/DefaultZone=Arristo/' /etc/firewalld/firewalld.conf
 grep -qx 'DefaultZone=Arristo' /etc/firewalld/firewalld.conf
 firewall-offline-cmd --check-config
 [[ "$(firewall-offline-cmd --get-default-zone)" == Arristo ]]
+
+### Konsol modu: KWin'in oyun kolu eklentisi ve KDE'nin ekran klavyesi
+rpm -q plasma-keyboard || dnf5 install -y plasma-keyboard
+[[ -s /usr/share/applications/org.kde.plasma.keyboard.desktop ]]
+ls /usr/lib64/qt6/plugins/kwin/plugins/ | grep -i gamecontroller || echo "::warning::UYARI: KWin oyun kolu eklentisi yok, Konsol modunda masaüstü kolla çalışmaz"
+[[ -x /usr/bin/bazzite-steam-bpm ]]

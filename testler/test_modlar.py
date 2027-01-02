@@ -577,6 +577,7 @@ class Varliklar(unittest.TestCase):
         qml = (parca / "contents/ui/main.qml").read_text(encoding="utf-8")
         komutlar = set(re.findall(r'"/usr/bin/arristo-mod (\w+)"', qml))
         self.assertEqual(komutlar, {*MODLAR, "durum"})
+        self.assertEqual(set(re.findall(r'"/usr/bin/arristo-konsol (\w+)"', qml)), {"durum", "degistir"})
         self.assertIn('addWidget("org.arristo.modlar")',
                       next((self.P / "plasma/look-and-feel").rglob("*-layout.js")).read_text(encoding="utf-8"))
 
