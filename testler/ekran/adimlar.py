@@ -425,11 +425,12 @@ def konsol(m):
     """Konsol modu, sanal oyun koluyla. Steam'in tam ekranı burada denenemez: hesap ve ekran kartı ister."""
     ac = "systemd-run --user --collect --unit=t-y "
     kapat = "systemctl --user stop t-y; "
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity; sleep 2; env | grep -i 'IM_MOD\\|ibus'")
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "kol.py")) as f:
         m.ssh("cat > /tmp/kol.py <<'KOLSONU'\n" + f.read() + "\nKOLSONU\npython3 -c 'import evdev' && echo evdev var; "
               "sudo systemd-run --collect --unit=t-kol python3 /tmp/kol.py; sleep 2; grep -A4 'X-Box' /proc/bus/input/devices; journalctl -b -u t-kol --no-pager | tail -5; "
               "ls /usr/lib64/qt6/plugins/kwin/plugins | grep -i game; rpm -q plasma-keyboard kwin", 60, "113-kol.txt")
-    m.tikla(1385, 15)
+    m.tikla(1405, 15)
     m.cek("113-menu", 3)
     m.tus("esc")
     m.ssh("arristo-konsol ac --steamsiz; echo kod=$?; arristo-konsol durum; busctl --user get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard mode available; "
@@ -437,10 +438,16 @@ def konsol(m):
     m.ssh(ac + "arristo-oyunum")
     m.cek("113-klavye-1", 6)
     bas = lambda *k: m.ssh("printf '%s\\n' " + " ".join(f"'{x}'" for x in k) + " > /run/kol")  # noqa: E731
-    bas("ABS_HAT0Y 1", "ABS_HAT0X 1", "ABS_HAT0X 1")
-    m.cek("113-klavye-2-yon", 2)
-    bas("BTN_SOUTH", "ABS_HAT0X 1", "BTN_SOUTH")
+    m.tikla(800, 380)
+    m.cek("113-klavye-2-tik", 2)
+    bas("ABS_HAT0Y 1", "ABS_HAT0X 1", "ABS_HAT0X 1", "BTN_SOUTH", "ABS_HAT0X 1", "BTN_SOUTH")
     m.cek("113-klavye-3-harf", 2)
+    for ad, komut in (("kwrite", "kwrite"), ("firefox", "firefox about:blank"), ("kwrite-x11", "env QT_QPA_PLATFORM=xcb kwrite")):
+        m.ssh(kapat + ac + komut)
+        m.cek(f"113-{ad}-1", 14)
+        bas("ABS_HAT0Y 1", "ABS_HAT0X 1", "ABS_HAT0X 1", "BTN_SOUTH", "ABS_HAT0X 1", "BTN_SOUTH")
+        m.cek(f"113-{ad}-2", 2)
+    m.ssh("pkill firefox", cikti="113-env.txt")
     bas("ABS_X -32000 0.5", "ABS_Y -32000 0.3", "ABS_RZ 255")
     m.cek("113-fare", 2)
     m.ssh(kapat)
@@ -448,7 +455,7 @@ def konsol(m):
     m.cek("113-start", 4)
     bas("BTN_EAST")
     m.cek("113-start-b", 2)
-    m.tikla(1385, 15)
+    m.tikla(1395, 15)
     m.cek("113-menu-acik", 3)
     m.tus("esc")
     m.ssh("arristo-konsol kapat; echo kod=$?; busctl --user get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard mode; "
