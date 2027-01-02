@@ -347,6 +347,10 @@ def ust_cubuk(m):
     m.cek("94-simge-gizli", 2)
     m.ssh(ayarla + "true; sleep 1; " + kayitli + "systemctl --user restart plasma-plasmashell; sleep 12; " + kayitli, cikti="94-simge-yine.txt")
     m.cek("94-simge-yine", 3)
+    # Büyük mikrofon simgesi yeni oturumda kalkar, yerinde yalnız ışık kalmalı
+    m.ssh("systemd-run --user --collect --unit=t-rec2 parecord -d deneme_mik --client-name=Deneme /tmp/kayit2.wav")
+    m.cek("94-mikrofon-oturum", 4)
+    m.ssh("systemctl --user stop t-rec2")
     m.ssh("journalctl --user -b --no-pager -u arristo-ses-gecisi -u plasma-plasmashell | grep -i 'arristo\\|mikrofon\\|qml' | tail -30", cikti="94-gunluk.txt")
     m.ssh("for f in /usr/share/applications/*.desktop; do p=$(rpm -qf --qf '%{NAME}\\n' $f 2>/dev/null | head -1); "
           "echo \"$(basename $f)|$(grep -m1 ^Name= $f)|$(grep -m1 ^Name.tr. $f)|$(grep -m1 ^NoDisplay= $f)|$p\"; done | sort; echo =====; "
