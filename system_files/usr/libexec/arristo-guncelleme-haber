@@ -6,6 +6,7 @@ Eco'da gösterilir, Sneak ve Oyun modunda susar: o moddan çıkınca bir sonraki
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -36,12 +37,32 @@ def main():
         baslik = baslik.replace("Yeni sürüm", f"Arristo {surum}")
     SON.parent.mkdir(parents=True, exist_ok=True)
     SON.write_text(kimlik, "utf-8")
-    s = subprocess.run(["notify-send", "-a", "Arristo", "-i", "org.arristo.Guncelleme", "-A", f"ac={dugme}", "-A", "sonra=Sonra", baslik, metin],
-                       capture_output=True, text=True, check=False)
+    # Bildirim kapatılana kadar beklenir. Beklemek ayrı süreçte: yoksa bir sonraki haber buna takılırdı
+    subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "goster", baslik, metin, dugme], start_new_session=True)
+
+
+def goster(baslik, metin, dugme):
+    """Öncekinin yerine geçer, düğmesine basılırsa Güncelleme penceresini açar."""
+    kayit = Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-guncelleme-haber"
+    onceki = []
+    try:
+        pid, kimlik = kayit.read_text().split()
+        if "arristo-guncelleme-haber" in Path(f"/proc/{int(pid)}/cmdline").read_text():
+            os.killpg(int(pid), signal.SIGTERM)
+        onceki = ["-r", str(int(kimlik))]
+    except (OSError, ValueError):
+        pass
+    s = subprocess.Popen(["notify-send", "-p", *onceki, "-a", "Arristo", "-i", "org.arristo.Guncelleme", "-A", f"ac={dugme}", "-A", "sonra=Sonra", baslik, metin],
+                         stdout=subprocess.PIPE, text=True)
+    kimlik = s.stdout.readline().strip()
+    if kimlik.isdigit():
+        kayit.write_text(f"{os.getpid()} {kimlik}")
     # "Yeniden başlat" da pencereyi açar: açık işler kaydedilsin diye orada bir kez daha sorulur
-    if s.stdout.strip() in ("ac", "default"):
-        subprocess.Popen(["arristo-guncelleme"], start_new_session=True)
+    if s.stdout.read().strip() in ("ac", "default"):
+        subprocess.Popen(["systemd-run", "--user", "--collect", "-q", "arristo-guncelleme"])
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["goster"]:
+        sys.exit(goster(*sys.argv[2:5]))
     sys.exit(main())

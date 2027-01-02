@@ -682,8 +682,12 @@ def otomatik(m):
     m.ssh(kapat)
     m.ssh("echo '{\"durum\": \"var\", \"surum\": \"0.99\"}' | sudo tee /run/arristo/guncelleme.json")
     m.cek("121-bildirim", 4)
+    m.ssh("echo '{\"durum\": \"hazir\", \"surum\": \"0.99\"}' | sudo tee /run/arristo/guncelleme.json")
+    m.cek("121-bildirim-2", 4)
     m.ssh("arristo-mod sneak; cat $XDG_RUNTIME_DIR/arristo-mod; sudo systemctl start arristo-guncelleme-bak.service; journalctl -b -u arristo-guncelleme-bak --no-pager | tail -3 | cut -c1-300; "
           "sudo systemctl start uupd.service; systemctl status uupd.service --no-pager | head -12; arristo-mod standart; systemctl --failed --no-pager", 120, "121-sneak.txt")
+    if os.environ.get("GITHUB_REF_NAME", "").endswith("hizli-nvidia"):
+        return
     # Gerçek yayından gerçek indirme: indir açık, kur kapalı
     m.ssh("for x in indir-ac kur-kapat; do systemd-run --user --pipe --wait -q pkexec /usr/libexec/arristo-guncelleme-yardimci $x; done; rm -f ~/.local/state/arristo/guncelleme-haber; "
           "sudo unshare -m bash -c 'mount -o remount,rw /sysroot && bootc switch --mutate-in-place --transport registry ghcr.io/tberacan/arristo-nvidia:latest'; sudo systemctl start arristo-guncelleme-bak.service; "

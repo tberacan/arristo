@@ -4,7 +4,9 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-Type=exec
+Type=oneshot
+# Bildirimi bekleyen süreç hizmet bitince de yaşasın
+KillMode=process
 ExecStart=/usr/libexec/arristo-guncelleme-haber
 
 [Install]
