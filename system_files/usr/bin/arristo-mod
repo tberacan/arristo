@@ -27,6 +27,7 @@ MOD_DOSYASI = AYAR / "mod"
 KAYIT_DOSYASI = AYAR / "mod-kayit.json"
 DONUS = AYAR / "oyun-donus"  # arristo-oyun-izleyici yazar: oyun bitince dönülecek mod
 SIFIRLAMA_ISARETI = AYAR / "gorunum-surumu"  # arristo-gorunum masaüstünü baştan kurunca yazar
+GIZLI = Path(os.environ.get("ARRISTO_GIZLI_BAGLAN", "/usr/libexec/arristo-gizli-baglan"))
 MODLAR = {"standart": "Arristo", "eco": "ArristoEco", "sneak": "ArristoSneak", "oyun": "ArristoOyun"}
 MOD_GORUNUMLERI = {ad for mod, ad in MODLAR.items() if mod != "standart"}
 DUVAR = "/usr/share/wallpapers/"
@@ -560,6 +561,19 @@ def isaretle(mod):
         print(f"arristo-mod: işaret yazılamadı: {h!r}", file=sys.stderr)
 
 
+def gizli_baglanti(mod):
+    """Sneak'te bütün bilgisayar Tor'a bağlanır. Arkada yapılır: bağlanması bir dakika sürebilir."""
+    if not GIZLI.exists():
+        return
+    bagli = (Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent")) / "arristo-gizli").exists()
+    suruyor = basarili("systemctl", "--user", "is-active", "--quiet", "arristo-gizli-baglan.service")
+    if (mod == "sneak") == (bagli or suruyor):
+        return
+    basarili("systemctl", "--user", "stop", "arristo-gizli-baglan.service")
+    if not basarili("systemd-run", "--user", "--collect", "-q", "--unit=arristo-gizli-baglan", str(GIZLI), "ac" if mod == "sneak" else "kapat"):
+        print("arristo-mod: gizli bağlantı değiştirilemedi", file=sys.stderr)
+
+
 def gecis(mod, gorunum=True):
     # Oyun yüklenirken renk, simge ve duvar kağıdı değiştirmek takılma yapar, o yüzden atlanabilir
     # Bildirimler de susturulmaz: Plasma tam ekran oyunda zaten göstermez, pencerede kullanıcı görmek ister
@@ -630,6 +644,7 @@ def gecis(mod, gorunum=True):
     kayit["uygulanan"] = [a.ad for a in ayarlar
                           if isinstance(a, Gorunum) and mod in a.modlar and a.ad in kendi and a.ad not in atla]
     kayit_yaz(kayit)
+    gizli_baglanti(mod)
 
 
 def durum_yaz():

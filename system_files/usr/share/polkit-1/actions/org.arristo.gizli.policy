@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Arristo</vendor>
+  <vendor_url>https://github.com/tberacan/arristo</vendor_url>
+  <!-- Yalnız "ac" ve "kapat" alır, bilgisayarın başındaki kişiye şifre sorulmaz: Sneak tek tıkla açılsın -->
+  <action id="org.arristo.gizli.degistir">
+    <description>Gizli bağlantıyı aç ya da kapat</description>
+    <message>Gizli bağlantıyı değiştirmek için şifreni gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arristo-gizli</annotate>
+  </action>
+</policyconfig>

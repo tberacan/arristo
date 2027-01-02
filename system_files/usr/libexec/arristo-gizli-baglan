@@ -1,0 +1,89 @@
+#!/usr/bin/python3
+"""Sneak modunun gizli bağlantısı, kullanıcı tarafı. arristo-mod çağırır.
+
+    ac      bütün bilgisayarı Tor'a bağlar. Bağlanamazsa Tor Browser'ı açar, o engelleri kendi köprüleriyle aşmayı dener
+    kapat   normal internete döner
+
+Korunduğu ancak Tor'un kendi denetim sayfası "evet" derse söylenir.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+YARDIMCI = os.environ.get("ARRISTO_GIZLI", "/usr/libexec/arristo-gizli")
+KAPALI = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "arristo/gizli-kapali"
+ISARET = Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-gizli"      # var: bağlı
+TARAYICI = "org.torproject.torbrowser-launcher"
+DENETIM = "https://check.torproject.org/api/ip"
+
+
+def kos(*komut, sure=30):
+    try:
+        return subprocess.run(komut, capture_output=True, text=True, timeout=sure, check=False)
+    except (OSError, subprocess.SubprocessError) as h:
+        return subprocess.CompletedProcess(komut, 1, "", str(h))
+
+
+def bildir(baslik, metin, *dugme):
+    """Sneak bildirimleri susturur, bu yüzden önemli sayılır: bağlantının durumu her zaman görünmeli."""
+    ek = [x for ad, yazi in dugme for x in ("-A", f"{ad}={yazi}")]
+    return kos("notify-send", "-u", "critical", "-a", "Sneak", "-i", "arristo-sneak", *ek, baslik, metin, sure=3600).stdout.strip()
+
+
+def tor_mu():
+    """True, False ya da None (denetlenemedi)"""
+    for _ in range(4):
+        s = kos("curl", "-s", "-m", "20", DENETIM)
+        try:
+            return bool(json.loads(s.stdout)["IsTor"])
+        except (ValueError, KeyError, TypeError):
+            time.sleep(2)
+    return None
+
+
+def tarayici_ac():
+    if kos("flatpak", "info", TARAYICI).returncode:
+        if bildir("Tor'a bağlanılamadı", "İnternetin normal, izin gizlenmiyor. Tor Browser engelleri aşabilir, kurulsun mu?", ("kur", "Kur ve aç"), ("yok", "Gerek yok")) != "kur":
+            return
+        bildir_arkada("Tor Browser kuruluyor", "Bitince kendiliğinden açılacak.")
+        if kos("flatpak", "install", "-y", "--noninteractive", "flathub", TARAYICI, sure=1800).returncode:
+            bildir("Tor Browser kurulamadı", "İnternetini kontrol edip Mağaza'dan kurmayı dene.")
+            return
+    else:
+        bildir_arkada("Tor'a bağlanılamadı", "Yalnız Tor Browser'daki gezintin gizli olacak. Öbür programlar normal internette.")
+    kos("systemd-run", "--user", "--collect", "-q", "flatpak", "run", TARAYICI)
+
+
+def bildir_arkada(baslik, metin):
+    subprocess.Popen(["notify-send", "-u", "critical", "-a", "Sneak", "-i", "arristo-sneak", baslik, metin], start_new_session=True)
+
+
+def ac():
+    if KAPALI.exists():
+        return 0
+    s = kos("pkexec", YARDIMCI, "ac", sure=150)
+    if s.returncode == 0:
+        sonuc = tor_mu()
+        if sonuc:
+            ISARET.touch()
+            bildir_arkada("Gizli bağlantı açık", "Bütün bilgisayar Tor üzerinden çıkıyor. Hesabına girdiğin siteler seni yine tanır.")
+            return 0
+        kos("pkexec", YARDIMCI, "kapat", sure=90)
+    print(f"arristo-gizli-baglan: kod {s.returncode} {s.stderr.strip()}", file=sys.stderr)
+    tarayici_ac()
+    return 1
+
+
+def kapat():
+    s = kos("pkexec", YARDIMCI, "kapat", sure=90)
+    ISARET.unlink(missing_ok=True)
+    if s.returncode:
+        bildir_arkada("Normal internete dönülemedi", "Bilgisayarı yeniden başlat, internet kendiliğinden düzelir.")
+    return s.returncode
+
+
+if __name__ == "__main__":
+    sys.exit({"ac": ac, "kapat": kapat}[sys.argv[1]]())

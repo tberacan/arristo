@@ -22,6 +22,14 @@ rpm -q plasma-keyboard || dnf5 install -y plasma-keyboard
 ls /usr/lib64/qt6/plugins/kwin/plugins/ | grep -i gamecontroller || echo "::warning::UYARI: KWin oyun kolu eklentisi yok, Konsol modunda masaüstü kolla çalışmaz"
 [[ -x /usr/bin/bazzite-steam-bpm ]]
 
+### Sneak'in gizli bağlantısı. Tor kendiliğinden başlamaz, yalnız Sneak açılınca çalışır
+rpm -q tor || dnf5 install -y --setopt=install_weak_deps=0 tor
+chmod 0755 /usr/libexec/arristo-gizli /usr/libexec/arristo-gizli-baglan
+systemctl disable tor.service 2>/dev/null || true
+getent passwd toranon || systemd-sysusers tor.conf
+command -v nft tor
+/usr/bin/tor --defaults-torrc /dev/null -f /usr/share/arristo/tor/torrc --verify-config || echo "::warning::UYARI: Tor ayarı derlerken denetlenemedi"
+
 ### Kurulum USB'sinin bıraktığı bilgiyle ilk hesabı açar
 chmod 0755 /usr/libexec/arristo-ilk-acilis
 systemctl enable arristo-ilk-acilis.service

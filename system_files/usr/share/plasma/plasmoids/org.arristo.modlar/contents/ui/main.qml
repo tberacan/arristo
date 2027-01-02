@@ -33,7 +33,7 @@ PlasmoidItem {
         {
             kimlik: "sneak",
             ad: "Sneak",
-            aciklama: "Ses, mikrofon, bildirim kapalı, ekran kısık. İnternetteki izini gizlemez.",
+            aciklama: "Ses, mikrofon, bildirim kapalı, ekran kısık. İnternet Tor'dan geçer, yavaşlar.",
             komut: "/usr/bin/arristo-mod sneak"
         },
         {

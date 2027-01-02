@@ -1,0 +1,8 @@
+[Unit]
+Description=Arristo gizli bağlantı duvarı
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /usr/share/arristo/tor/duvar.nft
+ExecStop=/usr/sbin/nft delete table inet arristo_gizli

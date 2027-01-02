@@ -1,0 +1,32 @@
+# Tor dışında internete hiçbir şey çıkmaz. Tor çökerse bile çıkmaz: duvar ancak Sneak kapanınca kalkar.
+table inet arristo_gizli
+delete table inet arristo_gizli
+table inet arristo_gizli {
+    chain yonlendir {
+        type nat hook output priority -100; policy accept;
+        meta skuid toranon return
+        ip daddr 127.0.0.0/8 return
+        ip6 daddr ::1 return
+        meta nfproto ipv4 udp dport 53 redirect to :9053
+        meta nfproto ipv4 tcp dport 53 redirect to :9040
+        # Evdeki yazıcı ve modem. 10.192.0.0/10 Tor'un .onion adreslerine verdiği sanal aralıktır
+        ip daddr { 192.168.0.0/16, 172.16.0.0/12, 10.0.0.0/9, 10.128.0.0/10, 169.254.0.0/16 } return
+        meta nfproto ipv4 meta l4proto tcp redirect to :9040
+    }
+    chain cikis {
+        type filter hook output priority 0; policy drop;
+        meta skuid toranon accept
+        ip daddr 127.0.0.0/8 accept
+        ip6 daddr ::1 accept
+        ip daddr { 192.168.0.0/16, 172.16.0.0/12, 10.0.0.0/9, 10.128.0.0/10, 169.254.0.0/16 } udp dport != 53 accept
+        ip daddr { 192.168.0.0/16, 172.16.0.0/12, 10.0.0.0/9, 10.128.0.0/10, 169.254.0.0/16 } meta l4proto != udp accept
+        udp sport 68 udp dport 67 accept
+        ip6 daddr fe80::/10 accept
+        icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit } accept
+        reject
+    }
+    chain gecen {
+        # Sanal makine ve kapsayıcılar da dışarı çıkamaz
+        type filter hook forward priority 0; policy drop;
+    }
+}

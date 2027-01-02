@@ -1,0 +1,58 @@
+#!/usr/bin/python3 -I
+"""Bütün bilgisayarı Tor'a bağlar. Yalnız sabit komut alır.
+
+    ac      duvarı kurar, Tor'u başlatır, bağlanana kadar bekler
+    kapat   Tor'u durdurur, duvarı kaldırır
+
+Çıkış kodu: 0 oldu, 3 Tor'a bağlanılamadı (her şey eski haline döndü, internet normal), 1 hata, 2 yanlış kullanım.
+Önce duvar kurulur: Tor bağlanana kadar internete hiçbir şey sızmaz.
+"""
+import contextlib
+import re
+import subprocess
+import sys
+import time
+
+KAYIT = "/run/arristo-tor/kayit"
+SURE = 75
+ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8"}
+DUVAR, TOR = "arristo-gizli-duvar.service", "arristo-gizli.service"
+
+
+def systemctl(*arg):
+    return subprocess.run(["systemctl", *arg], capture_output=True, text=True, env=ORTAM, timeout=60, check=False)
+
+
+def yuzde():
+    with contextlib.suppress(OSError):
+        with open(KAYIT, encoding="utf-8", errors="replace") as f:
+            bulunan = re.findall(r"Bootstrapped (\d+)%", f.read())
+        return int(bulunan[-1]) if bulunan else 0
+    return 0
+
+
+def kapat():
+    systemctl("stop", TOR)
+    s = systemctl("stop", DUVAR)
+    return 0 if s.returncode == 0 else 1
+
+
+def ac():
+    if systemctl("restart", DUVAR).returncode or systemctl("restart", TOR).returncode:
+        kapat()
+        return 1
+    son, en_son = time.monotonic() + SURE, 0
+    while time.monotonic() < son:
+        if (simdi := yuzde()) != en_son:
+            en_son = simdi
+            print(simdi, flush=True)
+        if simdi == 100:
+            return 0
+        time.sleep(.5)
+    kapat()
+    return 3
+
+
+if __name__ == "__main__":
+    islev = {"ac": ac, "kapat": kapat}.get(sys.argv[1] if len(sys.argv) == 2 else "")
+    sys.exit(islev() if islev else 2)

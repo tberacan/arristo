@@ -695,3 +695,26 @@ def otomatik(m):
     m.cek("122-bildirim-indi", 4)
     m.ssh(ac + "arristo-guncelleme")
     m.cek("122-pencere", 25)
+
+
+def gizli(m):
+    """Sneak modunun Tor bağlantısı: bağlanıyor mu, sızıyor mu, Tor çökünce ya da engellenince ne oluyor?"""
+    IP = "curl -s -m 25 https://check.torproject.org/api/ip; echo \" kod=$?\"; "
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity; " + IP + "systemctl is-enabled tor arristo-gizli; arristo-mod sneak", 60, "130-once.txt")
+    m.cek("130-baglaniyor", 3)
+    m.ssh("for i in $(seq 50); do [ -e $XDG_RUNTIME_DIR/arristo-gizli ] && break; sleep 2; done; ls $XDG_RUNTIME_DIR | grep arristo; echo '-- kişi'; " + IP + "echo '-- root'; sudo " + IP
+          + "echo '-- ad çözme'; getent hosts example.com; echo '-- udp (gelmemeli)'; timeout 8 python3 -c \"import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(5); "
+          "s.sendto(b'\\x1b'+47*b'\\0', ('162.159.200.1', 123)); print('SIZDI', len(s.recv(99)))\"; echo '-- ping (gelmemeli)'; ping -c1 -W3 1.1.1.1; echo '-- ipv6 (gelmemeli)'; curl -6 -s -m 8 https://ipv6.google.com | head -c 50; "
+          "echo \"kod=$?\"; echo '-- doğrudan dns (tor yanıtlar)'; timeout 9 resolvectl query torproject.org | head -3; sudo cat /run/arristo-tor/kayit | tail -4; "
+          "journalctl --user -b -u arristo-gizli-baglan --no-pager | tail; sudo ausearch -m avc -ts boot 2>/dev/null | grep -i tor | tail -5", 300, "131-bagli.txt")
+    m.cek("131-bagli", 2)
+    m.ssh("sudo systemctl stop arristo-gizli.service; echo '-- Tor durdu, duvar duruyor: internet gelmemeli'; " + IP + "sudo nft list tables; sudo systemctl start arristo-gizli.service", 90, "132-cokme.txt")
+    m.tikla(1405, 15)
+    m.cek("133-menu", 3)
+    m.tus("esc")
+    m.ssh("arristo-mod standart; for i in $(seq 20); do [ -e $XDG_RUNTIME_DIR/arristo-gizli ] || break; sleep 1; done; echo '-- normale dönüş'; " + IP + "sudo nft list tables; systemctl is-active arristo-gizli arristo-gizli-duvar", 90, "134-normal.txt")
+    # Ağ Tor'u engelliyorsa: eski hale dönmeli ve Tor Browser önermeli
+    m.ssh("sudo nft add table inet engel; sudo nft 'add chain inet engel c { type filter hook output priority -5; }'; sudo nft add rule inet engel c meta skuid toranon ip daddr != 127.0.0.0/8 drop; "
+          "arristo-mod sneak; sleep 88; " + IP + "sudo nft list tables; journalctl --user -b -u arristo-gizli-baglan --no-pager | tail -4", 200, "135-engelli.txt")
+    m.cek("135-engelli", 2)
+    m.ssh("arristo-mod standart; systemctl --failed --no-pager")

@@ -1,0 +1,16 @@
+[Unit]
+Description=Arristo gizli bağlantı (Tor)
+After=network-online.target
+
+[Service]
+SELinuxContext=-system_u:system_r:unconfined_service_t:s0
+RuntimeDirectory=arristo-tor
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/bin/install -d -o toranon -g toranon -m 0700 /var/lib/tor
+ExecStartPre=/usr/bin/install -o toranon -g toranon -m 0644 /dev/null /run/arristo-tor/kayit
+ExecStart=/usr/bin/tor --defaults-torrc /dev/null -f /usr/share/arristo/tor/torrc
+Restart=on-failure
+RestartSec=3
+ProtectHome=yes
+PrivateTmp=yes
+LimitNOFILE=32768

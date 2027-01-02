@@ -19,6 +19,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 SES = "/usr/libexec/arristo-ses"
 GUNCELLEME = "/usr/libexec/arristo-guncelleme-yardimci"
 GUNCELLEME_AYARI = Path("/var/lib/arristo/guncelleme-ayar.json")
+GIZLI_KAPALI = oyun.KLASOR / "gizli-kapali"
 SES_KAPALI = oyun.KLASOR / "ses-kapali"
 # (yazı, saniye). None: hiç kapanmaz
 SURELER = (("5 dakika", 300), ("10 dakika", 600), ("20 dakika", 1200), ("30 dakika", 1800), ("1 saat", 3600),
@@ -34,7 +35,7 @@ BOLUMLER = (
     ("internet", "İnternet ve Bluetooth", "arristo-ayar-ag", (
         ("Wi-Fi ve kablolu ağ", "Bağlan, şifre gir, kayıtlı ağları gör", "arristo-ayar-ag", kcm("kcm_networkmanagement")),
         ("Bluetooth", "Kulaklık, oyun kolu, klavye eşle", "arristo-ayar-bluetooth", kcm("kcm_bluetooth")),
-        "dns")),
+        "dns", "gizli")),
     ("ekran", "Ekran", "arristo-ayar-ekran", (
         ("Çözünürlük ve yenileme hızı", "Boyut, Hz, HDR, birden çok ekran", "arristo-ayar-ekran", kcm("kcm_kscreen")),
         "ekran_suresi",
@@ -228,6 +229,11 @@ class Ayarlar(Uygulama):
         goster()
         satir.connect("notify::selected", secildi)
         return satir
+
+    def satir_gizli(self):
+        return self.anahtar("Sneak modunda Tor'a bağlan",
+                            "Siteler nerede olduğunu göremez. İnternet yavaşlar, online oyun ve sesli sohbet çalışmaz",
+                            not GIZLI_KAPALI.exists(), lambda acik: oyun.isaretle(GIZLI_KAPALI, not acik))
 
     def satir_ekran_suresi(self):
         sureler = list(SURELER)
