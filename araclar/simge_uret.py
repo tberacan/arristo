@@ -510,6 +510,12 @@ def cip():
     return nesne(ayak + boyali("M36 24h56a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H36a12 12 0 0 1-12-12V36a12 12 0 0 1 12-12Z") + cizgi("M46 66l13 13 25-29", kalin=9), "lacivert")
 
 
+def tasinma():
+    """Windows'tan taşın: koli ve ok"""
+    return nesne('<path d="M64 46l46 14v46a8 8 0 0 1-5.500 7.600L64 122Z" fill="#DE9A4B"/><path d="M64 46L18 60v46a8 8 0 0 0 5.500 7.600L64 122Z" fill="#F5C388"/>'
+                 '<path d="M18 60l46-14 46 14-46 15Z" fill="#FFF0D6"/>' + cizgi("M64 8v40M46 32l18 18 18-18", "#5FB2F4", 11), "turuncu")
+
+
 def oyun_sorusu():
     """Oyunum çalışır mı: oyun kolu ve yeşil onay"""
     return rozetli(oyun_kolu().replace('<path d="M38 32', '<path transform="translate(0 -8)" d="M38 32'), "yesil", "M89 99l6.500 6.500 12-13")
@@ -558,7 +564,7 @@ KENDI = {
     "org.arristo.Araclar": ingiliz, "org.arristo.Guncelleme": yenile, "org.arristo.Karsilama": parlak, "org.arristo.Kurucu": indirme_tepsisi,
     "org.arristo.Guncelleme-tamam": lambda: rozetli(yenile(), "yesil", "M89 99l6.500 6.500 12-13"),
     "org.arristo.Guncelleme-hata": lambda: rozetli(yenile(), "kirmizi", "M98 88v11M98 107h.010"),
-    "arristo-disk": disk, "arristo-usb": usb, "org.arristo.Donanim": cip,
+    "arristo-disk": disk, "arristo-usb": usb, "org.arristo.Donanim": cip, "org.arristo.Tasin": tasinma,
     "org.arristo.Disk": lambda: rozetli(disk(), "yesil", "M98 88v20M88 98h20"), "org.arristo.Oyunum": oyun_sorusu,
 }
 

@@ -63,6 +63,7 @@ BOLUMLER = (
         ("Varsayılan programlar", "Tarayıcı, müzik, video hangisiyle açılsın", "arristo-ayar-varsayilan",
          kcm("kcm_componentchooser")))),
     ("cihazlar", "Disk, yazıcı ve hesap", "arristo-ayar-yazici", (
+        ("Windows'tan taşın", "Eski dosyalarını ve oyun kayıtlarını kopyala", "org.arristo.Tasin", ["arristo-tasin"]),
         ("Disk ekle", "İkinci diski oyun diski yap", "org.arristo.Disk", ["arristo-disk"]),
         ("Yazıcılar", "Yazıcı ekle ve seç", "arristo-ayar-yazici", kcm("kcm_printer_manager")),
         ("Güç", "Uyku, kapak ve pil", "arristo-ayar-guc", kcm("kcm_powerdevilprofilesconfig")),

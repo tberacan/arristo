@@ -1,0 +1,75 @@
+#!/usr/bin/python3 -I
+"""Windows disklerini salt okunur açar. Yazma yetkisi hiç istenmez.
+
+    ac       Windows kurulu bölümleri bulur, /run/arristo-tasin altına salt okunur bağlar, JSON yazar
+    kapat    bağladıklarını ayırır
+
+Salt okunur bağlama kişiye açılır: içindekileri yalnız bu bilgisayarın başındaki kişi okur.
+"""
+import json
+import os
+import pwd
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/share/arristo/python")
+import arristo_disk as d  # noqa: E402
+
+ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8"}
+KOK = "/run/arristo-tasin"
+
+
+def kos(*komut):
+    return subprocess.run(komut, check=True, capture_output=True, text=True, timeout=60, env=ORTAM).stdout
+
+
+def kapat():
+    if os.path.isdir(KOK):
+        for ad in os.listdir(KOK):
+            yer = os.path.join(KOK, ad)
+            subprocess.run(["umount", yer], capture_output=True, env=ORTAM)
+            try:
+                os.rmdir(yer)
+            except OSError:
+                pass
+
+
+def ac(uid):
+    kapat()
+    kisi = pwd.getpwuid(uid)
+    os.makedirs(KOK, mode=0o700, exist_ok=True)
+    os.chown(KOK, kisi.pw_uid, kisi.pw_gid)
+    bulunan, sifreli, okunamayan = [], 0, 0
+    for disk in d.oku():
+        for yol, tur, etiket, _boyut in disk.bolumler:
+            if tur == "BitLocker":
+                sifreli += 1
+            if tur != "ntfs":
+                continue
+            ad = re.sub(r"[^a-z0-9]", "", os.path.basename(yol))
+            yer = os.path.join(KOK, ad)
+            os.makedirs(yer, exist_ok=True)
+            try:
+                kos("mount", "-t", "ntfs3", "-o", f"ro,nosuid,nodev,noexec,uid={kisi.pw_uid},gid={kisi.pw_gid},umask=077", yol, yer)
+            except subprocess.SubprocessError:
+                okunamayan += 1
+                os.rmdir(yer)
+                continue
+            kucuk = {x.lower() for x in os.listdir(yer)}
+            if {"users", "windows"} <= kucuk or "steamlibrary" in kucuk or "users" in kucuk:
+                bulunan.append({"yer": yer, "ad": f"{disk.model or 'Disk'}{f' ({etiket})' if etiket else ''}", "windows": "windows" in kucuk})
+            else:
+                kos("umount", yer)
+                os.rmdir(yer)
+    return {"diskler": bulunan, "sifreli": sifreli, "okunamayan": okunamayan}
+
+
+if __name__ == "__main__":
+    uid = int(os.environ.get("PKEXEC_UID", "0"))
+    if sys.argv[1:] == ["ac"] and uid:
+        print(json.dumps(ac(uid), ensure_ascii=False))
+    elif sys.argv[1:] == ["kapat"]:
+        kapat()
+    else:
+        sys.exit(2)

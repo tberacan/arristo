@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Arristo</vendor>
+  <vendor_url>https://github.com/tberacan/arristo</vendor_url>
+  <!-- Windows diskini salt okunur açar. Başka kişilerin dosyaları da orada olabilir, o yüzden şifre sorulur -->
+  <action id="org.arristo.tasin.oku">
+    <description>Windows diskini salt okunur aç</description>
+    <message>Windows diskini okumak için şifreni gir</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/arristo-tasin-yardimci</annotate>
+  </action>
+</policyconfig>

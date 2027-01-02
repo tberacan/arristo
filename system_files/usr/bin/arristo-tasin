@@ -1,0 +1,200 @@
+#!/usr/bin/python3
+"""Windows'tan taşın: eski diskteki dosyaları Arristo'ya kopyalar. Eski diske yazmaz."""
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_tasin as t  # noqa: E402
+from arristo_disk import boyut_yaz  # noqa: E402
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib, Pango  # noqa: E402
+
+
+def yazi(metin, *sinif, **ek):
+    return Gtk.Label(label=metin, wrap=True, xalign=0, css_classes=list(sinif), **ek)
+
+
+def yerler():
+    sonuc = {}
+    for _w, _a, ad in t.KLASORLER:
+        try:
+            sonuc[ad] = Path(subprocess.run(["xdg-user-dir", ad], capture_output=True, text=True, timeout=10).stdout.strip() or Path.home())
+        except (OSError, subprocess.SubprocessError):
+            sonuc[ad] = Path.home()
+    return sonuc
+
+
+class Tasin(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Tasin")
+        self.mesgul = self.durdur = self.bagli = False
+
+    def pencere_ac(self):
+        Gtk.Window.set_default_icon_name("org.arristo.Tasin")
+        self.govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=10, margin_bottom=28, margin_start=24, margin_end=24)
+        cerceve = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(maximum_size=620, child=self.govde)))
+        cerceve.add_top_bar(Adw.HeaderBar())
+        self.pencere = Adw.ApplicationWindow(application=self, title="Windows'tan taşın", default_width=680, default_height=720, content=cerceve)
+        self.pencere.connect("close-request", self.kapaniyor)
+        self.doldur(yazi("Windows'taki dosyaların", "buyuk-baslik"),
+                    yazi("Belgelerini, resimlerini, masaüstünü ve oyun kayıtlarını buraya kopyalayalım. Windows diskine hiçbir şey yazılmaz, orada her şey olduğu gibi kalır.",
+                         "ikincil"),
+                    self.dugme("Windows'u bul", self.bul), yazi("Diski okumak için şifren sorulur.", "ikincil"))
+        return self.pencere
+
+    def doldur(self, *parcalar):
+        while eski := self.govde.get_first_child():
+            self.govde.remove(eski)
+        for p in parcalar:
+            if p:
+                self.govde.append(p)
+
+    @staticmethod
+    def dugme(metin, islev, *sinif):
+        d = Gtk.Button(label=metin, css_classes=["pill", *(sinif or ("suggested-action",))], halign=Gtk.Align.START, margin_top=6)
+        d.connect("clicked", lambda _d: islev())
+        return d
+
+    def kapaniyor(self, _pencere):
+        if self.mesgul:
+            self.durdur = True   # yarım dosya bırakmadan durur, pencere iş bitince kapanabilir
+            return True
+        if self.bagli:
+            Gio.Subprocess.new(["pkexec", t.YARDIMCI, "kapat"], Gio.SubprocessFlags.NONE)
+        return False
+
+    def arkada(self, metin, islev, bitince):
+        self.mesgul = True
+        self.doldur(yazi(metin), Gtk.Spinner(spinning=True, halign=Gtk.Align.START))
+
+        def kol():
+            try:
+                sonuc = islev()
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-tasin: {h!r}", file=sys.stderr)
+                sonuc = None
+
+            def bitti():
+                self.mesgul = False
+                bitince(sonuc)
+                return False
+            GLib.idle_add(bitti)
+        threading.Thread(target=kol, daemon=True).start()
+
+    # --- 1. Windows'u bul
+    def bul(self):
+        def ara():
+            s = subprocess.run(["pkexec", t.YARDIMCI, "ac"], capture_output=True, text=True, timeout=180)
+            if s.returncode:
+                return None
+            durum = json.loads(s.stdout)
+            kisiler = [(disk["ad"], ad, klasor, disk["yer"]) for disk in durum["diskler"] for ad, klasor in t.kullanicilar(disk["yer"])]
+            oyunlar = [x for disk in durum["diskler"] for x in t.steam_oyunlari(disk["yer"])]
+            return durum, kisiler, oyunlar
+        self.arkada("Diskler okunuyor…", ara, self.bulundu)
+
+    def bulundu(self, sonuc):
+        if sonuc is None:
+            self.doldur(yazi("İzin verilmedi", "buyuk-baslik"), yazi("Hiçbir şey değişmedi.", "ikincil"), self.dugme("Yeniden dene", self.bul))
+            return
+        durum, kisiler, self.oyunlar = sonuc
+        self.bagli = bool(durum["diskler"])
+        if not kisiler:
+            neden = ("Windows diskin BitLocker ile şifreli. Windows'ta şifrelemeyi kapatırsan buradan okunabilir." if durum["sifreli"] else
+                     "Bir disk okunamadı. Windows'u bir kez açıp «Yeniden başlat» ile kapat, sonra yeniden dene." if durum["okunamayan"] else
+                     "Bu bilgisayarda Windows kurulu bir disk yok. Disk başka bilgisayardaysa buna takman gerekir.")
+            self.doldur(yazi("Windows bulunamadı", "buyuk-baslik"), yazi(neden, "ikincil"), self.dugme("Yeniden dene", self.bul))
+        elif len(kisiler) == 1:
+            self.olc(kisiler[0])
+        else:
+            liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+            for k in kisiler:
+                satir = Adw.ActionRow(use_markup=False, title=k[1], subtitle=k[0], activatable=True)
+                satir.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+                satir.connect("activated", lambda _s, k=k: self.olc(k))
+                liste.append(satir)
+            self.doldur(yazi("Hangisi sensin?", "buyuk-baslik"), liste)
+
+    # --- 2. Ne taşınsın
+    def olc(self, kisi):
+        def say():
+            y = yerler()
+            isler = t.kisi_isleri(kisi[2], y)
+            kayit = t.kayit_isi(kisi[2], y["DOCUMENTS"])
+            return isler + ([kayit] if kayit else [])
+        self.arkada("Dosyaların sayılıyor. Çok dosyada birkaç dakika sürebilir…", say, lambda isler: self.sec(kisi, isler))
+
+    def sec(self, kisi, isler):
+        if not isler:
+            self.doldur(yazi("Taşınacak dosya yok", "buyuk-baslik"), yazi(f"{kisi[1]} kullanıcısının klasörleri boş görünüyor.", "ikincil"))
+            return
+        self.isler = isler
+        liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for i in isler:
+            satir = Adw.SwitchRow(use_markup=False, title=i.ad, active=True,
+                                  subtitle=f"{boyut_yaz(i.boyut)}, {i.sayi} dosya" + (f". {i.aciklama}" if i.aciklama else ""))
+            satir.connect("notify::active", lambda s, _o, i=i: (setattr(i, "secili", s.get_active()), self.topla()))
+            liste.append(satir)
+        self.toplam = yazi("", "ikincil")
+        self.basla = self.dugme("Kopyala", self.kopyala)
+        oyun = None
+        if self.oyunlar:
+            adlar = ", ".join(x[0] for x in self.oyunlar[:8]) + (f" ve {len(self.oyunlar) - 8} oyun daha" if len(self.oyunlar) > 8 else "")
+            oyun = Adw.PreferencesGroup(title="Windows'taki Steam oyunların",
+                                        description="Oyunların kendisi kopyalanmaz, Steam'den yeniden indirmen daha sağlıklı. Çoğunun kaydı Steam bulutundan gelir.")
+            oyun.add(Adw.ActionRow(use_markup=False, title=f"{len(self.oyunlar)} oyun", subtitle=adlar, subtitle_lines=5))
+        self.doldur(yazi("Ne taşınsın?", "buyuk-baslik"), liste, self.toplam, self.basla, oyun)
+        self.topla()
+
+    def topla(self):
+        secili = [i for i in self.isler if i.secili]
+        yeter, gereken, bos = t.yeter_mi(secili, Path.home())
+        self.toplam.set_label(f"Toplam {boyut_yaz(gereken)}, diskinde {boyut_yaz(bos)} boş yer var." + ("" if yeter else " Yer yetmiyor, bazılarını kapat."))
+        self.basla.set_sensitive(bool(secili) and yeter)
+
+    # --- 3. Kopyala
+    def kopyala(self):
+        secili = [i for i in self.isler if i.secili]
+        toplam = max(1, sum(i.boyut for i in secili))
+        self.mesgul, self.durdur, son = True, False, [0.0]
+        cubuk = Gtk.ProgressBar(show_text=True, margin_top=6)
+        dosya = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE, css_classes=["ikincil"])
+        self.doldur(yazi("Kopyalanıyor", "buyuk-baslik"), cubuk, dosya, self.dugme("Durdur", lambda: setattr(self, "durdur", True), "flat"))
+
+        def ilerleme(bayt, ad):
+            if time.monotonic() - son[0] < .1:
+                return
+            son[0] = time.monotonic()
+            GLib.idle_add(lambda: (cubuk.set_fraction(min(1, bayt / toplam)), cubuk.set_text(f"{boyut_yaz(bayt)} / {boyut_yaz(toplam)}"), dosya.set_label(ad)) and False)
+
+        def kol():
+            try:
+                sonuc = t.kopyala(secili, ilerleme, lambda: self.durdur)
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-tasin: {h!r}", file=sys.stderr)
+                sonuc = None
+            GLib.idle_add(lambda: self.bitti(sonuc) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def bitti(self, sonuc):
+        self.mesgul = False
+        if sonuc is None:
+            self.doldur(yazi("Olmadı", "buyuk-baslik"), yazi("Kopyalama yarıda kaldı. Windows'taki dosyaların duruyor, yeniden deneyebilirsin.", "ikincil"),
+                        self.dugme("Yeniden dene", self.bul))
+            return
+        yeni, vardi, hatali = sonuc
+        metin = f"{yeni} dosya kopyalandı." + (f" {vardi} dosya zaten buradaydı." if vardi else "")
+        if hatali:
+            metin += f" {len(hatali)} dosya kopyalanamadı: " + ", ".join(hatali[:6]) + ("…" if len(hatali) > 6 else "")
+        self.doldur(yazi("Durduruldu" if self.durdur else "Bitti", "buyuk-baslik"), yazi(metin),
+                    yazi("Windows'taki asılları duruyor. Buradakilere bakıp emin olmadan onları silme.", "ikincil"),
+                    self.dugme("Dosyalar'ı aç", lambda: Gio.Subprocess.new(["dolphin", str(Path.home())], Gio.SubprocessFlags.NONE)))
+
+
+if __name__ == "__main__":
+    sys.exit(Tasin().run(sys.argv))

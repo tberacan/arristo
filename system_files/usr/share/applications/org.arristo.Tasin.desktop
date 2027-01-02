@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Windows'tan Taşın
+GenericName=Dosya aktarma
+Comment=Windows'taki dosyalarını ve oyun kayıtlarını buraya kopyala
+Exec=/usr/bin/arristo-tasin
+Icon=org.arristo.Tasin
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.arristo.Tasin
+Categories=System;
+Keywords=windows;taşı;kopyala;aktar;belgeler;resimler;oyun kaydı;

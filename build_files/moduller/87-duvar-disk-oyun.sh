@@ -1,7 +1,7 @@
 #!/bin/bash
 # Güvenlik duvarı, Windows'a geçiş, disk ekleme, donanım denetimi, oyun sorgulama
 set -euo pipefail
-chmod 0755 /usr/libexec/arristo-{windows,disk-yardimci} /usr/bin/arristo-{disk,donanim,oyunum,fortnite}
+chmod 0755 /usr/libexec/arristo-{windows,disk-yardimci,tasin-yardimci} /usr/bin/arristo-{disk,donanim,oyunum,fortnite,tasin}
 command -v lsblk sfdisk wipefs mkfs.ext4 blkid findmnt lspci vulkaninfo
 command -v efibootmgr >/dev/null || echo "::warning::UYARI: efibootmgr yok, Windows'a geç düğmesi çıkmaz"
 
