@@ -1,0 +1,46 @@
+#!/usr/bin/python3 -I
+"""Kurulum USB'sinin bıraktığı bilgiyle ilk hesabı açar. Giriş ekranından önce, yalnız bir kez çalışır.
+
+USB'de hesap açılamıyor: dosyaların SELinux etiketi ancak bu sistemin kendi içinde doğru yazılır.
+"""
+import json
+import os
+import pwd
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DOSYA = Path("/var/lib/arristo/ilk-kurulum.json")
+
+
+def main():
+    b = json.loads(DOSYA.read_text("utf-8"))
+    giris, ad, sifre = b["giris"], re.sub(r"[:,\n]", " ", b["ad"]).strip(), b["sifre"]
+    if not re.fullmatch(r"[a-z][a-z0-9]{0,23}", giris) or not sifre.startswith("$6$"):
+        sys.exit("beklenmeyen bilgi")
+    if any(1000 <= k.pw_uid < 60000 for k in pwd.getpwall()):
+        print("Hesap zaten var")
+    else:
+        try:
+            pwd.getpwnam(giris)
+            giris += "1"      # "adm", "games" gibi sistemin kullandığı bir ad
+        except KeyError:
+            pass
+        subprocess.run(["useradd", "--create-home", "--groups", "wheel", "--comment", ad, giris], check=True)
+        # Özet komut satırında görünmesin
+        subprocess.run(["chpasswd", "--encrypted"], input=f"{giris}:{sifre}\n", text=True, check=True)
+    Path("/etc/locale.conf").write_text("LANG=tr_TR.UTF-8\n")
+    Path("/etc/vconsole.conf").write_text("KEYMAP=trq\nXKBLAYOUT=tr\n")
+    klavye = Path("/etc/X11/xorg.conf.d/00-keyboard.conf")
+    klavye.parent.mkdir(parents=True, exist_ok=True)
+    klavye.write_text('Section "InputClass"\n    Identifier "system-keyboard"\n    MatchIsKeyboard "on"\n    Option "XkbLayout" "tr"\nEndSection\n')
+    saat = Path("/etc/localtime")
+    saat.unlink(missing_ok=True)
+    saat.symlink_to("../usr/share/zoneinfo/Europe/Istanbul")
+    DOSYA.unlink()
+    os.sync()
+
+
+if __name__ == "__main__":
+    main()

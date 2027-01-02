@@ -21,3 +21,7 @@ rpm -q plasma-keyboard || dnf5 install -y plasma-keyboard
 [[ -s /usr/share/applications/org.kde.plasma.keyboard.desktop ]]
 ls /usr/lib64/qt6/plugins/kwin/plugins/ | grep -i gamecontroller || echo "::warning::UYARI: KWin oyun kolu eklentisi yok, Konsol modunda masaüstü kolla çalışmaz"
 [[ -x /usr/bin/bazzite-steam-bpm ]]
+
+### Kurulum USB'sinin bıraktığı bilgiyle ilk hesabı açar
+chmod 0755 /usr/libexec/arristo-ilk-acilis
+systemctl enable arristo-ilk-acilis.service

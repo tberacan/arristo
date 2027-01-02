@@ -1,0 +1,244 @@
+#!/usr/bin/python3
+"""Arristo kurulum ekranı. USB'den açılınca tam ekran gelir, başka bir şey görünmez."""
+import os
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, os.environ.get("ARRISTO_KUR", "/usr/share/arristo-kur"))
+import arristo_kur as k  # noqa: E402
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import GLib  # noqa: E402
+
+CSS = """
+.adim { font-size: 30px; font-weight: 700; }
+.alt { font-size: 16px; color: #b9bfc6; }
+.ekran { font-size: 15px; }
+.kart { background: alpha(#ffffff, .05); border-radius: 14px; padding: 16px 18px; }
+.kart:checked { background: alpha(#1a77d9, .28); box-shadow: inset 0 0 0 2px #3f93ec; }
+.kart:disabled { background: alpha(#ffffff, .02); filter: none; opacity: 1; }
+.kart:disabled label { opacity: .75; }
+.ad { font-size: 17px; font-weight: 600; }
+.kirmizi { color: #ff8a7a; }
+.yuzde { font-size: 54px; font-weight: 700; }
+"""
+
+
+def yazi(metin, *sinif, **ek):
+    return Gtk.Label(label=metin, wrap=True, xalign=0, css_classes=list(sinif), **ek)
+
+
+class Kur(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Kur")
+        self.disk, self.ad, self.sifre, self.windows_acik = None, "", "", False
+
+    def pencere_ac(self):
+        sag = Gtk.CssProvider()
+        sag.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gtk.Window().get_display(), sag, 700)
+        self.govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, css_classes=["ekran"])
+        self.alt = Gtk.Box(spacing=12, margin_top=8, margin_bottom=36)
+        dis = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        dis.append(Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER, margin_top=24, child=self.govde))
+        dis.append(self.alt)
+        self.pencere = Adw.ApplicationWindow(application=self, title="Arristo", default_width=1100, default_height=760, content=Adw.Clamp(maximum_size=680, child=dis, margin_start=24, margin_end=24))
+        self.pencere.fullscreen()
+        self.kart = k.ekran_karti()
+        self.hosgeldin()
+        return self.pencere
+
+    def sayfa(self, *parcalar, ileri=None, geri=None, ileri_yazi="Devam"):
+        for kutu in (self.govde, self.alt):
+            while eski := kutu.get_first_child():
+                kutu.remove(eski)
+        for p in parcalar:
+            if p:
+                self.govde.append(p)
+        if geri:
+            d = Gtk.Button(label="Geri", css_classes=["pill", "flat"])
+            d.connect("clicked", lambda _d: geri())
+            self.alt.append(d)
+        self.alt.append(Gtk.Box(hexpand=True))
+        self.ileri = None
+        if ileri:
+            self.ileri = Gtk.Button(label=ileri_yazi, css_classes=["pill", "suggested-action"])
+            self.ileri.connect("clicked", lambda _d: ileri())
+            self.alt.append(self.ileri)
+            GLib.idle_add(lambda d=self.ileri: d.grab_focus() and False)
+
+    def bekle(self, metin, islev, bitince):
+        self.sayfa(yazi(metin, "adim"), Gtk.Spinner(spinning=True, halign=Gtk.Align.START, width_request=32, height_request=32))
+
+        def kol():
+            try:
+                sonuc = islev()
+            except Exception as h:  # ekran sonsuza kadar beklemesin
+                print(f"arristo-kur: {h!r}", file=sys.stderr)
+                sonuc = None
+            GLib.idle_add(lambda: bitince(sonuc) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    # --- 1
+    def hosgeldin(self):
+        logo = Gtk.Image.new_from_file(os.path.join(os.path.dirname(k.__file__), "logo.png"))
+        logo.set_pixel_size(132)
+        logo.set_halign(Gtk.Align.START)
+        self.sayfa(logo, yazi("Arristo'yu kuralım", "adim"),
+                   yazi("Birkaç soru soracağım, sonra gerisi kendiliğinden olacak. Sen son adımda onaylayana kadar hiçbir diske dokunulmaz.", "alt"),
+                   ileri=self.ag, ileri_yazi="Başla")
+
+    # --- 2
+    def ag(self):
+        self.bekle("İnternete bakılıyor", lambda: k.internet_var() or k.kablosuzlar(), self.ag_sonuc)
+
+    def ag_sonuc(self, s):
+        if s is True:
+            self.diskler()
+            return
+        liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for ad, guc, sifreli in (s or [])[:12]:
+            satir = Adw.ActionRow(use_markup=False, title=ad, activatable=True)
+            satir.add_suffix(Gtk.Image(icon_name=f"network-wireless-signal-{'excellent' if guc > 70 else 'good' if guc > 45 else 'weak'}-symbolic"))
+            satir.connect("activated", lambda _s, a=ad, x=sifreli: self.ag_sifre(a, x))
+            liste.append(satir)
+        self.sayfa(yazi("İnternete bağlan", "adim"),
+                   yazi("Arristo'nun en yeni hali internetten iner. Kablo takabilir ya da Wi-Fi ağını seçebilirsin.", "alt"),
+                   liste if s else yazi("Wi-Fi ağı görünmüyor. Kablo takıp yeniden dene.", "kirmizi"),
+                   ileri=self.ag, geri=self.hosgeldin, ileri_yazi="Yeniden dene")
+
+    def ag_sifre(self, ad, sifreli, hata=""):
+        giris = Adw.PasswordEntryRow(title="Wi-Fi şifresi")
+        kutu = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        kutu.append(giris)
+
+        def dene():
+            sifre = giris.get_text()
+            self.bekle(f"{ad} ağına bağlanılıyor", lambda: k.baglan(ad, sifre),
+                       lambda oldu: self.ag() if oldu else self.ag_sifre(ad, True, "Bağlanamadı. Şifreyi kontrol et."))
+        if not sifreli:
+            dene()
+            return
+        giris.connect("entry-activated", lambda _g: dene())
+        self.sayfa(yazi(ad, "adim"), kutu, yazi(hata, "kirmizi") if hata else None, ileri=dene, geri=self.ag, ileri_yazi="Bağlan")
+        GLib.idle_add(lambda: giris.grab_focus() and False)
+
+    # --- 3
+    def diskler(self):
+        self.bekle("Disklere bakılıyor", k.diskler, self.disk_sec)
+
+    def disk_sec(self, liste):
+        self.liste = liste or []
+        self.disk, ilk = None, None
+        kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        for d in self.liste:
+            icerik = {"bos": "Boş disk", "dolu": "İçinde bir şeyler var, hepsi silinir", "windows": "Windows'un diski"}[d.icerik]
+            kapali = d.engel or (d.icerik == "windows" and not self.windows_acik)
+            ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            ic.append(yazi(f"{d.model or 'Disk'}, {k.boyut_yaz(d.boyut)}", "ad"))
+            ic.append(yazi(d.engel or (f"{icerik}. Korunuyor, dokunulmaz" if kapali else icerik + (". Windows ve içindeki her şey silinir" if d.icerik == "windows" else "")),
+                           "kirmizi" if not kapali and d.icerik != "bos" else "ikincil"))
+            b = Gtk.ToggleButton(child=ic, css_classes=["flat", "kart"], sensitive=not kapali)
+            b.set_group(ilk)
+            ilk = ilk or b
+            b.connect("toggled", lambda b, d=d: self.disk_secildi(d) if b.get_active() else None)
+            kutu.append(b)
+        ac = None
+        if any(d.icerik == "windows" and not d.engel for d in self.liste):
+            ac = Gtk.CheckButton(label="Windows'u silip yerine kurmak istiyorum", active=self.windows_acik)
+            ac.connect("toggled", lambda c: (setattr(self, "windows_acik", c.get_active()), self.disk_sec(self.liste)))
+        if not self.liste:
+            kutu.append(yazi("Kurulabilecek bir disk yok. Arristo bilgisayarın içindeki bir diske kurulur.", "kirmizi"))
+        self.sayfa(yazi("Hangi diske kurulsun?", "adim"), yazi("Seçtiğin disk baştan hazırlanır. Ötekilere hiç dokunulmaz.", "alt"), kutu, ac,
+                   ileri=self.kisi, geri=self.hosgeldin)
+        self.ileri.set_sensitive(False)
+
+    def disk_secildi(self, d):
+        self.disk = d
+        self.ileri.set_sensitive(True)
+
+    # --- 4
+    def kisi(self):
+        ad, s1, s2 = Adw.EntryRow(title="Adın", text=self.ad), Adw.PasswordEntryRow(title="Şifre"), Adw.PasswordEntryRow(title="Şifre, bir daha")
+        kutu = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for x in (ad, s1, s2):
+            kutu.append(x)
+        hata = yazi("", "kirmizi")
+
+        def bak(*_):
+            sorun = k.sifre_hatasi(s1.get_text(), s2.get_text())
+            hata.set_label(sorun if s2.get_text() else "")
+            self.ileri.set_sensitive(bool(k.kullanici_adi(ad.get_text())) and not sorun)
+
+        def tamam():
+            if self.ileri.get_sensitive():
+                self.ad, self.sifre = ad.get_text(), s1.get_text()
+                self.ozet()
+        self.sayfa(yazi("Sen kimsin?", "adim"), yazi("Giriş ekranında bu ad görünür. Şifreyi unutma, program kurarken de sorulur.", "alt"), kutu, hata,
+                   ileri=tamam, geri=self.diskler)
+        for x in (ad, s1, s2):
+            x.connect("changed", bak)
+            x.connect("entry-activated", lambda _x: tamam())
+        bak()
+        GLib.idle_add(lambda: ad.grab_focus() and False)
+
+    # --- 5
+    def ozet(self):
+        _imaj, kart, uyari = self.kart
+        d = self.disk
+        liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for baslik, deger in (("Disk", f"{d.model or 'Disk'}, {k.boyut_yaz(d.boyut)}"), ("Ekran kartı", kart), ("Hesap", self.ad.strip())):
+            liste.append(Adw.ActionRow(use_markup=False, title=baslik, subtitle=deger, css_classes=["property"]))
+        kalan = ", ".join(f"{x.model or 'Disk'} {k.boyut_yaz(x.boyut)}" for x in self.liste if x.ad != d.ad)
+        giris = None
+        if d.icerik != "bos":
+            giris = Adw.EntryRow(title="Bu diski silmek için SİL yaz")
+            kutu = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+            kutu.append(giris)
+        self.sayfa(yazi("Her şey hazır", "adim"), liste, yazi(uyari, "kirmizi") if uyari else None,
+                   yazi(f"Dokunulmayacak diskler: {kalan}", "ikincil") if kalan else None,
+                   yazi("Windows ve içindeki her şey silinecek, geri gelmez." if d.icerik == "windows" else "Bu diskteki her şey silinecek, geri gelmez.", "kirmizi") if giris else None,
+                   kutu if giris else None, ileri=self.kur, geri=self.kisi, ileri_yazi="Kur")
+        if giris:
+            self.ileri.set_sensitive(False)
+            giris.connect("changed", lambda g: self.ileri.set_sensitive(k.onay_mi(g.get_text())))
+            giris.connect("entry-activated", lambda g: self.kur() if k.onay_mi(g.get_text()) else None)
+            GLib.idle_add(lambda: giris.grab_focus() and False)
+
+    # --- 6
+    def kur(self):
+        yuzde, cubuk, ne = yazi("%0", "yuzde"), Gtk.ProgressBar(), yazi("Hazırlanıyor", "alt")
+        self.sayfa(yuzde, cubuk, ne, yazi("Bilgisayarı kapatma ve USB'yi çekme.", "ikincil"))
+
+        def ilerle(oran, metin):
+            def yaz():
+                yuzde.set_label(f"%{int(oran * 100)}")
+                cubuk.set_fraction(oran)
+                ne.set_label(metin)
+                return False
+            GLib.idle_add(yaz)
+
+        def kol():
+            try:
+                k.kur(self.disk, self.kart[0], self.ad, self.sifre, ilerle)
+                hata = ""
+            except Exception as h:
+                hata = str(h) or repr(h)
+                print(f"arristo-kur: {hata}", file=sys.stderr)
+            self.sifre = ""
+            print("ARRISTO-KUR-HATA" if hata else "ARRISTO-KUR-BITTI", file=sys.stderr, flush=True)   # kayıtta aranır
+            GLib.idle_add(lambda: (self.olmadi(hata) if hata else self.bitti()) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def bitti(self):
+        self.sayfa(yazi("Arristo kuruldu", "adim"), yazi("USB belleği şimdi çek, sonra yeniden başlat.", "alt"),
+                   ileri=lambda: subprocess.run(["systemctl", "reboot"]), ileri_yazi="USB'yi çektim, yeniden başlat")
+
+    def olmadi(self, hata):
+        ayrinti = Gtk.Expander(label="Ayrıntı", child=yazi(hata, "ikincil", selectable=True))
+        self.sayfa(yazi("Kurulum yarıda kaldı", "adim"), yazi("İnternet kesilmiş olabilir. Yeniden denersen baştan kurar.", "alt"), ayrinti,
+                   ileri=self.hosgeldin, ileri_yazi="Baştan dene")
+
+
+if __name__ == "__main__":
+    sys.exit(Kur().run(sys.argv))

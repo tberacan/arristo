@@ -1,0 +1,52 @@
+name: Kurulum USB'si
+# Küçük kurulum USB'sini yapar ve sanal makinede baştan sona dener. Sistemin kendisini değiştirmez.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["kur/**"]
+permissions:
+  contents: write # görüntüler kur-sonuc dalına yazılır
+  packages: read
+concurrency:
+  group: kur-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  usb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yer aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift
+          sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf sshpass xorriso
+          df -h /
+      - name: Canlı sistemi hazırla
+        run: sudo podman build --cap-add sys_admin --security-opt label=disable -t localhost/arristo-kur -f kurulum-usb/Containerfile .
+      - name: ISO yap
+        run: |
+          mkdir -p output
+          sudo podman run --rm --privileged --security-opt label=disable -v /var/lib/containers/storage:/var/lib/containers/storage -v ./output:/output \
+            ghcr.io/osbuild/image-builder-cli:latest build --output-dir /output --bootc-ref localhost/arristo-kur --bootc-default-fs ext4 bootc-generic-iso
+          sudo chown -R "$USER" output
+          mv "$(find output -name '*.iso' | head -1)" Arristo-Kurulum.iso
+          ls -lh Arristo-Kurulum.iso
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arristo-Kurulum
+          path: Arristo-Kurulum.iso
+          retention-days: 14
+          compression-level: 0
+      - name: Sanal makinede kur
+        run: timeout 4200 python3 testler/ekran/kur.py Arristo-Kurulum.iso
+      - name: Sonuçları kur-sonuc dalına yaz
+        if: always()
+        run: |
+          mkdir -p cikti && cd cikti
+          git init -q -b kur-sonuc
+          git config user.name "Arristo kurulum testi"
+          git config user.email "ekran-testi@users.noreply.github.com"
+          git add -A
+          git commit -q --allow-empty -m "Kurulum testi: ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" kur-sonuc

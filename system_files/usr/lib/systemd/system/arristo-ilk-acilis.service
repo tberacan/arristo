@@ -1,0 +1,12 @@
+[Unit]
+Description=Arristo ilk hesap
+ConditionPathExists=/var/lib/arristo/ilk-kurulum.json
+After=local-fs.target systemd-tmpfiles-setup.service systemd-sysusers.service
+Before=systemd-user-sessions.service display-manager.service plasma-setup.service initial-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/arristo-ilk-acilis
+
+[Install]
+WantedBy=multi-user.target graphical.target

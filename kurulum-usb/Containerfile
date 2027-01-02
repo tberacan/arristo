@@ -1,0 +1,6 @@
+# Arristo kurulum USB'si: küçük canlı sistem + kurulum ekranı. Arristo'nun kendisi internetten iner.
+FROM quay.io/fedora/fedora-bootc:45
+COPY kurulum-usb/kok/ /
+COPY system_files/usr/share/arristo/python/arristo_ortak.py /usr/share/arristo-kur/
+COPY kurulum-usb/hazirla.sh kurulum-usb/iso.yaml /tmp/kur/
+RUN bash /tmp/kur/hazirla.sh && rm -rf /tmp/kur

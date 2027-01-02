@@ -1,0 +1,10 @@
+label: "ARRISTO"
+grub2:
+  timeout: 5
+  entries:
+    - name: "Arristo'yu kur"
+      linux: "/images/pxeboot/vmlinuz quiet root=live:CDLABEL=ARRISTO rd.live.image enforcing=0 console=ttyS0 console=tty0"
+      initrd: "/images/pxeboot/initrd.img"
+    - name: "Arristo'yu kur (ekran gelmezse)"
+      linux: "/images/pxeboot/vmlinuz nomodeset root=live:CDLABEL=ARRISTO rd.live.image enforcing=0"
+      initrd: "/images/pxeboot/initrd.img"
