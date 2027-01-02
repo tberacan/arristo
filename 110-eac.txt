@@ -1,0 +1,44 @@
+# Enroll Nvidia driver & KMOD signing key for secure boot - Enter password "universalblue" if prompted
+enroll-secure-boot-key:
+    #!/usr/bin/bash
+    ENROLLMENT_PASSWORD="universalblue"
+    SECUREBOOT_KEY=/etc/pki/akmods/certs/akmods-ublue.der
+    sudo mokutil --timeout -1
+    echo -e "$ENROLLMENT_PASSWORD\n$ENROLLMENT_PASSWORD" | sudo mokutil --import "$SECUREBOOT_KEY"
+    echo -e 'At next reboot, the mokutil UEFI menu UI will be displayed (*QWERTY* keyboard input and navigation).\nThen, select "Enroll MOK", and input "universalblue" as the password'
+/etc/pki/akmods/certs:
+toplam 12
+drwxr-xr-x. 2 root root 4096 Oca  2 13:35 .
+drwxr-xr-x. 3 root root 4096 Oca  2 13:35 ..
+-rw-r--r--. 1 root root 1466 Oca  2 13:35 akmods-ublue.der
+[1mEasy Anti-Cheat Linux v2 readiness check[0m
+Requirements: https://www.easy.ac/support/articles#linux-setup
+
+[31m[1m[FAIL][0m Secure Boot enabled
+       Enable Secure Boot in your BIOS (mokutil says: This system doesn't support Secure Boot)
+       Before you turn it on, run 'ujust enroll-secure-boot-key' and reboot to enroll Bazzite's key, or this system won't boot.
+       Follow this guide to set it up: https://docs.bazzite.gg/General/Installation_Guide/secure_boot/
+[31m[1m[FAIL][0m Only well-known Machine Owner Keys
+       Couldn't read the enrolled keys (mokutil says: This system doesn't support Secure Boot)
+[31m[1m[FAIL][0m TPM 2.0
+       No TPM found. Enable it in your BIOS (often called fTPM, PTT or Security Device)
+[31m[1m[FAIL][0m Measured boot
+       No TPM boot measurements found
+[32m[1m[PASS][0m Signed kernel
+       Kernel 7.3.9-ogc1.1.fc45.x86_64 is signed by 'ublue kernel'
+[33m[1m[SKIP][0m Signed kernel modules
+       Bazzite's drivers are only trusted with Secure Boot on. See the guide above.
+[31m[1m[FAIL][0m IOMMU enabled, passthrough disabled
+       Enable IOMMU (AMD-Vi) in your BIOS
+[31m[1m[FAIL][0m Kernel lockdown integrity mode
+       Lockdown mode is 'none'. EAC needs lockdown=integrity on the kernel command line. Set up Secure Boot first. With Secure Boot off, lockdown stops Bazzite's drivers, like NVIDIA's, from loading.
+[31m[1m[FAIL][0m Kexec disabled
+       Kexec is enabled. EAC needs sysctl.kernel.kexec_load_disabled=1 on the kernel command line
+[32m[1m[PASS][0m BPF LSM active
+
+[31m[1m7 of 10 checks failed.[0m Fix the items above, then reboot and run this again.
+Kernel argument changes take effect after a reboot.
+kod=0
+Bilgisayar(kart='', kart_adi='Virtio 1.0 GPU', marka='', tasinabilir=False, bellek=8, en=1600) False
+ls: '/usr/share/ublue-os/*.der' ögesine erişilemedi: Böyle bir dosya ya da dizin yok
+This system doesn't support Secure Boot

@@ -1,0 +1,42 @@
+Oca 02 13:37:09 arristo arristo-oyunum[5904]: MESA: error: vdrm_device_connect failed
+Oca 02 13:37:09 arristo arristo-oyunum[5904]: radv/amdgpu: failed to initialize device.
+Oca 02 13:37:09 arristo arristo-oyunum[5904]: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2686: failed to query GPU info (VK_ERROR_INCOMPATIBLE_DRIVER)
+Oca 02 13:37:18 arristo systemd[2947]: Stopping t-y.service - [systemd-run] /usr/bin/arristo-oyunum fortnite...
+Oca 02 13:37:18 arristo systemd[2947]: Stopped t-y.service - [systemd-run] /usr/bin/arristo-oyunum fortnite.
+Oca 02 13:37:18 arristo systemd[2947]: t-y.service: Consumed 2.297s CPU time over 9.557s wall clock time, 232M memory peak.
+Oca 02 13:37:18 arristo systemd[2947]: Started t-y.service - [systemd-run] /usr/bin/arristo-fortnite.
+Oca 02 13:37:19 arristo arristo-fortnite[6026]: MESA: info: could not get caps: İşlev bulunamadı (Bir güncelleme gerekebilir)
+Oca 02 13:37:19 arristo arristo-fortnite[6026]: MESA: error: vdrm_device_connect failed
+Oca 02 13:37:19 arristo arristo-fortnite[6026]: radv/amdgpu: failed to initialize device.
+Oca 02 13:37:19 arristo arristo-fortnite[6026]: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2686: failed to query GPU info (VK_ERROR_INCOMPATIBLE_DRIVER)
+Oca 02 13:37:46 arristo systemd[2947]: Stopping t-y.service - [systemd-run] /usr/bin/arristo-fortnite...
+Oca 02 13:37:46 arristo systemd[2947]: Stopped t-y.service - [systemd-run] /usr/bin/arristo-fortnite.
+Oca 02 13:37:46 arristo systemd[2947]: t-y.service: Consumed 2.148s CPU time over 28.031s wall clock time, 159.5M memory peak.
+Oca 02 13:39:40 arristo systemd[2947]: Started t-y.service - [systemd-run] /usr/bin/arristo-tasin.
+Oca 02 13:39:41 arristo arristo-tasin[6661]: MESA: info: could not get caps: İşlev bulunamadı (Bir güncelleme gerekebilir)
+Oca 02 13:39:41 arristo arristo-tasin[6661]: MESA: error: vdrm_device_connect failed
+Oca 02 13:39:41 arristo arristo-tasin[6661]: radv/amdgpu: failed to initialize device.
+Oca 02 13:39:41 arristo arristo-tasin[6661]: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2686: failed to query GPU info (VK_ERROR_INCOMPATIBLE_DRIVER)
+Oca 02 13:40:20 arristo systemd[2947]: t-y.service: Consumed 2.499s CPU time over 39.338s wall clock time, 731.2M memory peak.
+TARGET                  SOURCE    FSTYPE OPTIONS
+/run/arristo-tasin/vda1 /dev/vda1 ntfs3  ro,nosuid,nodev,noexec,relatime,uid=1000,gid=1000,dmask=0077,fmask=0077,acl,iocharset=utf8,prealloc,ads
+toplam 4
+drwx------.  3 deneme deneme   60 Oca  2 13:39 .
+drwxr-xr-x. 55 root   root   1360 Oca  2 13:39 ..
+drwxrwxrwx   1 deneme deneme 4096 Oca  2 13:37 vda1
+toplam 16
+drwxr-xr-x.  2 deneme deneme 4096 Oca  2 13:40 .
+drwx------. 15 deneme deneme 4096 Oca  2 13:36 ..
+-rw-r--r--.  1 deneme deneme   50 Oca  2 13:36 .directory
+-rw-r--r--.  1 deneme deneme    6 Oca  2 13:37 ödev.txt
+   794317 307204 -rw-r--r--   1 deneme   deneme   314572800 Oca  2 13:37 ./Tatil\ 2024/deniz.jpg
+   793539      4 drwxr-xr-x   4 deneme   deneme       4096 Oca  2 13:40 .
+   794313      4 drwxr-xr-x   3 deneme   deneme       4096 Oca  2 13:40 ./My\ Games
+   794314      4 drwxr-xr-x   2 deneme   deneme       4096 Oca  2 13:40 ./My\ Games/Witcher
+   794315      4 -rw-r--r--   1 deneme   deneme          2 Oca  2 13:37 ./My\ Games/Witcher/kay\304\261t.sav
+   794336      4 drwxr-xr-x   3 deneme   deneme       4096 Oca  2 13:40 ./Windows\ oyun\ kay\304\261tlar\304\261
+   794337      4 drwxr-xr-x   3 deneme   deneme       4096 Oca  2 13:40 ./Windows\ oyun\ kay\304\261tlar\304\261/Saved\ Games
+   794338      4 drwxr-xr-x   2 deneme   deneme       4096 Oca  2 13:40 ./Windows\ oyun\ kay\304\261tlar\304\261/Saved\ Games/Oyun
+   794339      4 -rw-r--r--   1 deneme   deneme          2 Oca  2 13:37 ./Windows\ oyun\ kay\304\261tlar\304\261/Saved\ Games/Oyun/1.sav
+3635704b18942056576090e76c080e4b  /dev/vda1
+3635704b18942056576090e76c080e4b  /dev/vda1

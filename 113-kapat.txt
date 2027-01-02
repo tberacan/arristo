@@ -1,0 +1,15 @@
+kapali
+kod=0
+i 1
+as 12 "BounceKeysPlugin" "KeyNotificationPlugin" "MouseKeysPlugin" "SlowKeysPlugin" "StickyKeysPlugin" "TouchpadShortcutsPlugin" "buttonsrebind" "eis" "krunnerintegration" "nightlight" "screencast" "screenshot"
+[Wayland]
+InputMethod=/usr/share/applications/org.kde.plasma.keyboard.desktop
+VirtualKeyboardMode=1
+
+[Xwayland]
+Oca 02 13:36:13 arristo plasma-keyboard[3551]: qtvirtualkeyboard currently is not supported at client-side, use QT_IM_MODULES=qtvirtualkeyboard at compositor-side.
+Oca 02 13:36:16 arristo systemd[2947]: Starting app-arristo\x2dkonsol@autostart.service - Arristo konsol modu...
+Oca 02 13:36:17 arristo systemd[2947]: Started app-arristo\x2dkonsol@autostart.service - Arristo konsol modu.
+Oca 02 13:36:18 arristo plasma-keyboard[3551]: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+Oca 02 13:36:27 arristo plasma-keyboard[3551]: Hunspell dictionary is missing for "tr_TR". Search paths QList("/usr/share/qt6/qtvirtualkeyboard/hunspell", "/usr/share/hunspell", "/usr/share/myspell/dicts")
+systemctl --user is-active: 

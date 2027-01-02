@@ -1,0 +1,2 @@
+TARGET                  SOURCE    FSTYPE OPTIONS
+/run/arristo-tasin/vda1 /dev/vda1 ntfs3  ro,nosuid,nodev,noexec,relatime,uid=1000,gid=1000,dmask=0077,fmask=0077,acl,iocharset=utf8,prealloc,ads

@@ -1,0 +1,7 @@
+acik
+kod=0
+acik
+i 2
+b true
+as 13 "BounceKeysPlugin" "KeyNotificationPlugin" "MouseKeysPlugin" "SlowKeysPlugin" "StickyKeysPlugin" "TouchpadShortcutsPlugin" "buttonsrebind" "eis" "gamecontroller" "krunnerintegration" "nightlight" "screencast" "screenshot"
+{"ayarlar": [null, "/usr/share/applications/org.kde.plasma.keyboard.desktop"], "kural": 1}
