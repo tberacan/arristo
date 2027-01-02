@@ -348,6 +348,10 @@ class Oyunum(Uygulama):
             kutu.append(yazi(deger, "deger", *([renk] if renk else [])))
             sira.append(kutu)
         self.govde.append(sira)
+        if x.sart and x.durum == "Running":
+            hazirla = Gtk.Button(label="Hazırlığı aç", css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER, margin_top=18)
+            hazirla.connect("clicked", lambda _d: Gio.Subprocess.new(["arristo-fortnite"], Gio.SubprocessFlags.NONE))
+            self.govde.append(hazirla)
         if k.renk != o.KIRMIZI and x.steam:
             # Steam'e ayrıca sorulur, cevap beklemesin diye kutu sonradan dolar
             self.bende = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, css_classes=["dayanak"], halign=Gtk.Align.CENTER, width_request=540,

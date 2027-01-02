@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fortnite Hazırlığı
+Exec=/usr/bin/arristo-fortnite
+Icon=org.arristo.Oyunum
+NoDisplay=true
+StartupWMClass=org.arristo.Fortnite

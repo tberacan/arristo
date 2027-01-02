@@ -1,9 +1,11 @@
 #!/bin/bash
 # Güvenlik duvarı, Windows'a geçiş, disk ekleme, donanım denetimi, oyun sorgulama
 set -euo pipefail
-chmod 0755 /usr/libexec/arristo-{windows,disk-yardimci} /usr/bin/arristo-{disk,donanim,oyunum}
+chmod 0755 /usr/libexec/arristo-{windows,disk-yardimci} /usr/bin/arristo-{disk,donanim,oyunum,fortnite}
 command -v lsblk sfdisk wipefs mkfs.ext4 blkid findmnt lspci vulkaninfo
 command -v efibootmgr >/dev/null || echo "::warning::UYARI: efibootmgr yok, Windows'a geç düğmesi çıkmaz"
+
+ujust --summary | tr ' ' '\n' | grep -qx check-anticheat || echo "::warning::UYARI: Bazzite'ın hile koruması denetimi yok, Fortnite hazırlığı çalışmaz"
 
 ### Fedora'nın varsayılanı 1025-65535 arasını dışarıya açık bırakıyor. Kullanıcının kendi seçtiği bölge değişmez.
 for s in dhcpv6-client mdns samba-client kdeconnect steam-streaming steam-lan-transfer; do

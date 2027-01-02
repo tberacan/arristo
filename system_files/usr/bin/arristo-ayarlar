@@ -48,6 +48,7 @@ BOLUMLER = (
          kcm("kcm_notifications")))),
     ("oyun", "Oyun", "arristo-ayar-oyun", (
         ("Oyunum çalışır mı?", "Oyunun adını yaz, Arristo'da açılır mı gör", "org.arristo.Oyunum", ["arristo-oyunum"]),
+        ("Fortnite hazırlığı", "Yeni hile korumasının istediği ayarları adım adım aç", "arristo-ayar-kilit", ["arristo-fortnite"]),
         "oyun_modu", "gosterge",
         ("Oyun kolu", "Bağlı kolu gör ve düğmelerini dene", "arristo-ayar-oyun", kcm("kcm_gamecontroller")))),
     ("klavye", "Klavye, fare ve dil", "arristo-ayar-klavye", (

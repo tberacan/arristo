@@ -1,0 +1,156 @@
+#!/usr/bin/python3
+"""Fortnite hazırlığı: yeni Easy Anti-Cheat'in istediklerini gösterir, yapılabilenleri düğmeyle yapar."""
+import os
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_araclar as araclar  # noqa: E402
+import arristo_eac as e  # noqa: E402
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+EPIC = "https://launcher.epicgames.com"
+ADIMLAR = {  # sıradaki adım: başlık, anlatım, düğme
+    "anahtar": ("1. adım: Arristo'nun anahtarını tanıt",
+                "Secure Boot'u açmadan önce bu şart, yoksa Arristo açılmaz. Düğmeye basınca bilgisayar yeniden başlar ve mavi bir ekran gelir. Orada sırayla:\n\n"
+                "Enroll MOK  ›  Continue  ›  Yes  ›  şifre: universalblue  ›  Reboot\n\n"
+                "Mavi ekran 10 saniye bekler, kaçırırsan bu adımı yeniden yap.", "Anahtarı tanıt"),
+    "bios": ("2. adım: BIOS ayarları",
+             "Düğmeye basınca bilgisayar BIOS'ta açılır. Şunları açık yap, sonra kaydet (çoğunlukla F10):\n\n"
+             "•  Secure Boot: Enabled\n•  TPM: fTPM ya da PTT, Enabled\n•  IOMMU: Enabled (AMD'de AMD-Vi, Intel'de VT-d)\n\n"
+             "Windows diskin BitLocker ile şifreliyse önce kurtarma anahtarını bir yere yaz, Windows onu sorabilir. Arristo açılmazsa Secure Boot'u yeniden kapatman yeter.",
+             "BIOS'u aç"),
+    "ayar": ("3. adım: Arristo'nun ayarları",
+             "Kalanını Arristo yapar. Uyku çalışmaya devam eder, yalnız «derin uyku» (diske kaydederek kapanma) ve işlemci voltajıyla oynayan programlar kapanır. "
+             "İstediğin zaman geri alabilirsin.", "Ayarları yap"),
+    "hazir": ("Hazırsın", "Epic'in Linux başlatıcısını indir, indirilen dosyaya çift tıkla ve Fortnite'ı oradan kur. "
+              "Linux desteği daha deneme aşamasında, sorun çıkabilir.", "Epic başlatıcısını indir"),
+    "elle": ("Bir engel var", "Aşağıdaki kırmızı satır Arristo'nun kendi başına düzeltebileceği bir şey değil. Ekranın fotoğrafını yardım aldığın kişiye gönder.", ""),
+    "yok": ("Bu bilgisayarda olmuyor", "Denetim yapılamadı ya da bu cihaz Secure Boot'u desteklemiyor.", ""),
+}
+
+
+def yazi(metin, *sinif, **ek):
+    return Gtk.Label(label=metin, wrap=True, xalign=0, css_classes=list(sinif), **ek)
+
+
+class Fortnite(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Fortnite")
+        self.mesgul = False
+
+    def pencere_ac(self):
+        Gtk.Window.set_default_icon_name("org.arristo.Oyunum")
+        self.govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=10, margin_bottom=28, margin_start=24, margin_end=24)
+        cerceve = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(maximum_size=620, child=self.govde)))
+        cerceve.add_top_bar(Adw.HeaderBar())
+        self.pencere = Adw.ApplicationWindow(application=self, title="Fortnite hazırlığı", default_width=680, default_height=760, content=cerceve)
+        self.pencere.connect("close-request", lambda _p: self.mesgul)
+        bak = Gtk.Button(label="Bilgisayarıma bak", css_classes=["pill", "suggested-action"], halign=Gtk.Align.START, margin_top=8)
+        bak.connect("clicked", lambda _d: self.denetle())
+        self.doldur(yazi("Fortnite Linux'ta açılsın", "buyuk-baslik"),
+                    yazi("Yeni Easy Anti-Cheat, bilgisayarda bazı güvenlik ayarlarının açık olmasını istiyor. Önce hangileri eksik bakalım, sonra adım adım açarız. "
+                         "Bakmak hiçbir şeyi değiştirmez. Şifren sorulursa bunun içindir.", "ikincil"), bak,
+                    yazi("Epic bunu Bazzite'ta denedi, Arristo onun üstüne kurulu. Arristo'da daha denenmedi.", "ikincil", margin_top=10))
+        return self.pencere
+
+    def doldur(self, *parcalar):
+        while eski := self.govde.get_first_child():
+            self.govde.remove(eski)
+        for p in parcalar:
+            self.govde.append(p)
+
+    def bekle(self, metin):
+        self.mesgul = True
+        self.doldur(yazi(metin), Gtk.Spinner(spinning=True, halign=Gtk.Align.START))
+
+    def arkada(self, islev, bitince):
+        def kol():
+            try:
+                sonuc = islev()
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-fortnite: {h!r}", file=sys.stderr)
+                sonuc = None
+
+            def bitti():
+                self.mesgul = False
+                bitince(sonuc)
+                return False
+            GLib.idle_add(bitti)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def denetle(self):
+        self.bekle("Bilgisayarına bakılıyor…")
+        self.arkada(lambda: (e.coz(e.kos(e.DENETLE)[1]), e.anahtar_tanitildi()), self.goster)
+
+    def goster(self, sonuc):
+        maddeler, anahtar = sonuc or ([], False)
+        adim = e.siradaki(maddeler, anahtar)
+        baslik, anlatim, dugme_yazisi = ADIMLAR[adim]
+        parcalar = [yazi(baslik, "buyuk-baslik"), yazi(anlatim, "ikincil")]
+        if dugme_yazisi:
+            dugme = Gtk.Button(label=dugme_yazisi, css_classes=["pill", "suggested-action"], halign=Gtk.Align.START, margin_bottom=8)
+            dugme.connect("clicked", lambda _d: getattr(self, f"yap_{adim}")())
+            parcalar.append(dugme)
+        if maddeler:
+            liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+            for ad, ne, gecti in e.satirlar(maddeler):
+                satir = Adw.ActionRow(use_markup=False, title=ad, subtitle=ne)
+                satir.add_suffix(Gtk.Image(icon_name="emblem-ok-symbolic" if gecti else "window-close-symbolic" if gecti is False else "content-loading-symbolic",
+                                           css_classes=["success" if gecti else "error" if gecti is False else "dim-label"]))
+                liste.append(satir)
+            parcalar.append(liste)
+        alt = Gtk.Box(spacing=10, margin_top=4)
+        yeniden = Gtk.Button(label="Yeniden bak")
+        yeniden.connect("clicked", lambda _d: self.denetle())
+        alt.append(yeniden)
+        if any(k == "Kernel lockdown integrity mode" and d == "PASS" for k, d, _h in maddeler):
+            geri = Gtk.Button(label="Ayarları geri al", css_classes=["flat"])
+            geri.connect("clicked", lambda _d: self.cekirdek(e.GERI_AL, "Ayarlar geri alındı"))
+            alt.append(geri)
+        self.doldur(*parcalar, alt)
+
+    # --- Adımlar
+    def yap_anahtar(self):
+        self.bekle("Anahtar hazırlanıyor…")
+        self.arkada(lambda: araclar.calistir(e.ANAHTAR, lambda _s: None), lambda s: self.bitti(bool(s) and s[0] == 0, "Anahtar hazır",
+                    "Yeniden başlayınca mavi ekranda: Enroll MOK › Continue › Yes › şifre: universalblue › Reboot", s[1] if s else ""))
+
+    def yap_bios(self):
+        kutu = Adw.AlertDialog(heading="BIOS açılsın mı?", body="Bilgisayar hemen yeniden başlar. Açık işlerini kaydet.")
+        kutu.add_response("vazgec", "Vazgeç")
+        kutu.add_response("tamam", "Yeniden başlat")
+        kutu.set_close_response("vazgec")
+        kutu.connect("response", lambda _k, y: self.calistir("systemctl", "reboot", "--firmware-setup") if y == "tamam" else None)
+        kutu.present(self.pencere)
+
+    def yap_ayar(self):
+        self.cekirdek(e.AYARLA, "Ayarlar yapıldı")
+
+    def yap_hazir(self):
+        self.calistir("xdg-open", EPIC)
+
+    def cekirdek(self, komut, baslik):
+        self.bekle("Ayarlar yazılıyor. Bir iki dakika sürebilir…")
+        self.arkada(lambda: e.kos(komut, "y\n"), lambda s: self.bitti(bool(s) and s[0] == 0 and "Done. Reboot" in s[1], baslik,
+                    "Geçerli olması için bilgisayarı yeniden başlat. Açılmazsa açılırken Esc'e basıp «önceki sürüm»ü seç.", s[1] if s else ""))
+
+    def bitti(self, oldu, baslik, metin, cikti):
+        if not oldu:
+            print(cikti, file=sys.stderr)
+        dugme = Gtk.Button(label="Şimdi yeniden başlat" if oldu else "Yeniden bak", css_classes=["pill", "suggested-action"], halign=Gtk.Align.START)
+        dugme.connect("clicked", lambda _d: self.calistir("systemctl", "reboot") if oldu else self.denetle())
+        self.doldur(yazi(baslik if oldu else "Olmadı", "buyuk-baslik"), yazi(metin if oldu else "Hiçbir şey değişmedi. İzin vermediysen yeniden deneyebilirsin.", "ikincil"), dugme)
+
+    @staticmethod
+    def calistir(*komut):
+        try:
+            Gio.Subprocess.new(list(komut), Gio.SubprocessFlags.NONE)
+        except GLib.Error as h:
+            print(h, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(Fortnite().run(sys.argv))
