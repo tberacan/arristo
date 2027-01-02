@@ -164,7 +164,13 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 - Windows'tan taşın (`arristo-tasin`): Windows diski salt okunur bağlanır, belgeler ve kayıtlar kopyalanır
 - Konsol modu (`arristo-konsol`, mod menüsünün altında): Steam tam ekran (`bazzite-steam-bpm`) + KWin `gamecontroller` eklentisi + Plasma Keyboard. Sanal kolla denendi, gerçek kol ve Steam tam ekranı Bera'da denenecek. Steam açıkken kolu Steam yönetir, KWin karışmaz. Ekran klavyesi başlat menüsünde ve Firefox'ta kendiliğinden çıkıyor, Arristo'nun kendi pencerelerinde (GTK4) çıkmıyor: `GTK_IM_MODULE=wayland` denendi, fark etmedi. Sıradaki deneme: yazı alanına gelince KWin'e `forceActivate` demek. Gamescope oturumu kullanılmadı: RTX 3060'ta açılmadığı bildirilmiş
 
-**KURULUM FAZI TASARIMI** (yapılacak): Anaconda yerine kendi ekranımız. Küçük canlı USB, GTK4 pencere, diske `bootc install to-filesystem --source-imgref registry:ghcr.io/tberacan/arristo[-nvidia]`. Sürüm ekran kartından seçilir, internetten hep en yenisi gelir, ilerleme yüzdesi gerçek. Windows, NTFS ya da BitLocker bulunan disk seçilemez ya da ayrı onay ister, kurulum USB'si listede görünmez, yalnız tek diske dokunulur. Şimdiki çevrimdışı ISO yedek olarak kalır.
+**2 OCAK ÖĞLEDEN SONRA** (0.21'den sonra)
+
+- Katalog: ışık kapağın altındaki koyu şeritte, yanında durumu (Bera köşedeki düz noktayı "baştan savma" buldu, ışık kalsın istedi). Kapağa basınca ayrıntı sayfası: nasıl açılır, hangi ayar kaç kişide çalışmış, çıkan sorunlar (`arristo_ayrinti.py`, `ayrinti.json`). Steam'de olmayan dört oyunun kapağı Microsoft Store'dan. Görseller 100 MB ve 30 günle sınırlı
+- Kendiliğinden güncelleme: Ayarlar > Güncelleme'de "kendiliğinden indir" ve "kendiliğinden kur". `arristo-guncelleme-bak.timer` saatte bir bakar, uupd'yi de o çalıştırır (uupd.timer kapalı). Eco, Sneak, Oyun modunda, oyun açıkken, pilde ve sınırlı bağlantıda inmez, inerken geçilirse durur. Haber `arristo-guncelleme-haber` ile bildirim olur
+- Ekran testlerinin sonucu `ekran-sonuc-<deneme adı>` dalında, kurulumunki `kur-sonuc` dalında
+
+**KURULUM FAZI** (sürüyor, `kurulum-usb/`, deneme dalı `kur/ilk`): Anaconda yerine kendi ekranımız. Küçük canlı USB, GTK4 pencere, diske `bootc install to-filesystem --source-imgref registry:ghcr.io/tberacan/arristo[-nvidia]`. Sürüm ekran kartından seçilir, internetten hep en yenisi gelir, ilerleme yüzdesi gerçek. Windows, NTFS ya da BitLocker bulunan disk seçilemez ya da ayrı onay ister, kurulum USB'si listede görünmez, yalnız tek diske dokunulur. Şimdiki çevrimdışı ISO yedek olarak kalır.
 
 **SIRADAKİ**
 
@@ -173,8 +179,7 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 3. İmza, birim testlerinin GitHub'da çalışması
 4. Fortnite'ı gerçek bilgisayarda denemek
 5. Kurulum fazı (tasarımı yukarıda)
-6. **Otomatik güncelleme ayarları** (Bera, 2 Ocak): "otomatik indir" ve "otomatik kur" ayrı ayrı açılıp kapatılabilsin. Açık olsalar bile Eco, Sneak ve Oyun modunda inmesin. Yeni güncelleme gelince masaüstüne bildirim gelsin
-7. **Sneak modunda gizli bağlantı** (Bera, 2 Ocak): Sneak açılınca VPN kendiliğinden açılsın. Daha iyisi bütün bilgisayar Tor ağına bağlansın, olmazsa Tor Browser açılıp bağlansın. Araştırılacak: Tor yalnız TCP taşır, oyun ve sesli sohbet çalışmaz. Bağlantı koparsa kullanıcı korunduğunu sanmamalı
+6. **Sneak modunda gizli bağlantı** (Bera, 2 Ocak): Sneak açılınca VPN kendiliğinden açılsın. Daha iyisi bütün bilgisayar Tor ağına bağlansın, olmazsa Tor Browser açılıp bağlansın. Araştırılacak: Tor yalnız TCP taşır, oyun ve sesli sohbet çalışmaz. Bağlantı koparsa kullanıcı korunduğunu sanmamalı
 
 Oyun ekranındaki "yapımcı denedi" yazısı resmi ve tek cümle: "Arristo'nun yapımcısı da denedi, çalıştı." Şakalı cümle yok (Bera, 2 Ocak).
 
