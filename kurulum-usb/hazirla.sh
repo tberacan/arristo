@@ -36,7 +36,7 @@ PAMName=login
 User=root
 UtmpIdentifier=tty1
 UtmpMode=user
-ExecStart=/usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
+ExecStart=/usr/bin/dbus-run-session /usr/bin/cage -D -s -- /usr/bin/arristo-kur
 # Ekran açılamazsa nedeni kayda ve seri bağlantıya düşsün
 ExecStopPost=/usr/bin/arristo-kur-ariza
 StandardInput=tty
@@ -51,7 +51,18 @@ RestartSec=2
 [Install]
 WantedBy=multi-user.target
 S
-systemctl enable arristo-kur.service NetworkManager.service
+cat > /etc/systemd/system/arristo-kur-deneme.service <<'S'
+[Unit]
+Description=Arristo kurulum denemesi
+ConditionVirtualization=vm
+After=arristo-kur.service
+[Service]
+Type=exec
+ExecStart=/usr/bin/arristo-kur-deneme
+[Install]
+WantedBy=multi-user.target
+S
+systemctl enable arristo-kur.service arristo-kur-deneme.service NetworkManager.service
 systemctl mask getty@tty1.service systemd-firstboot.service bootc-fetch-apply-updates.timer bootloader-update.service || true
 systemctl set-default multi-user.target
 echo "LANG=tr_TR.UTF-8" > /etc/locale.conf

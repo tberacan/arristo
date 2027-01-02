@@ -1,0 +1,13 @@
+#!/bin/bash
+# Yalnız sanal makinede: kurulum ekranının durumunu seri bağlantıya yazar, deneme buradan okur
+for i in 1 2 3 4; do
+    sleep 15
+    {
+        echo "=== ARRISTO-DENEME $i"
+        systemctl status arristo-kur --no-pager -l | cut -c1-200
+        journalctl -b -u arristo-kur -n 60 -o cat --no-pager | cut -c1-220
+        loginctl --no-pager; loginctl show-seat seat0 --no-pager
+        ls -l /dev/dri /dev/tty1; cat /sys/class/tty/tty0/active /sys/class/drm/*/status
+        echo "=== SON $i"
+    } > /dev/ttyS0 2>&1
+done

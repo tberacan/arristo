@@ -39,10 +39,15 @@ def main():
     basla = time.time()
     for i in range(8):
         m.cek(f"10-acilis-{i}", 8)
-    with open("cikti/seri.log", errors="replace") as f:
-        if "arristo-kur: " in f.read():
-            m.surec.kill()
-            sys.exit("Kurulum ekranı açılamadı, neden seri kayıtta")
+    m.cek("10-acilis-son", 15)
+    # Ekran kapkaraysa ya da çekirdek yazısı varsa 40 dakika beklemenin anlamı yok
+    renk = subprocess.run(["python3", "-c", "from PIL import Image; i=Image.open('cikti/10-acilis-son.png').convert('RGB'); print(max(c[0] for c in i.getcolors(1<<24) if c[1] == (13, 18, 24)) if any(c[1] == (13, 18, 24) for c in i.getcolors(1<<24)) else 0)"],
+                          capture_output=True, text=True).stdout.strip()
+    print("Kurulum ekranının zemini:", renk, flush=True)
+    if int(renk or 0) < 500000:
+        m.surec.kill()
+        shutil.copy("cikti/seri.log", "cikti/seri-kurulum.log")
+        sys.exit("Kurulum ekranı açılamadı, neden seri kayıtta")
     m.tus("ret")                       # Başla
     m.cek("11-disk", 12)
     # Diskler seri numarasına göre değil sırayla gelir: boş olan 70 GB'lık ana disk
