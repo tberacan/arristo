@@ -360,31 +360,20 @@ def ust_cubuk(m):
 
 
 def kisa(m):
-    """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
-    m.cek("01-ilk-acilis", 45)
-    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -x steam; pkill zenity")
-    for i in range(1, 5):
-        m.tikla(1155, 750)
-        m.cek(f"10-karsilama-{i}", 3)
-    m.ssh("pkill -f [a]rristo-karsilama")
-    ust_cubuk(m)
-    dosyalar(m)
-    for b in ("internet", "ekran", "klavye"):
-        m.ssh(f"systemd-run --user --collect --unit=t-a arristo-ayarlar {b}")
-        m.cek(f"96-ayarlar-{b}", 4)
-        m.ssh("systemctl --user stop t-a")
-    m.ssh("mkdir -p ~/Simge; cd ~/Simge; touch a.txt b.odt c.pdf d.ods e.odp f.flac g.mp4 h.zip i.py j.iso; python3 -c \"open('k.png','wb').write(b'x')\"; "
-          "systemd-run --user --collect --unit=t-s dolphin $HOME/Simge")
-    m.cek("96-dosya-simgeleri", 7)
-    m.ssh("pkill -x dolphin; systemd-run --user --collect --unit=t-s2 dolphin $HOME")
-    m.cek("96-klasorler", 6)
-    m.ssh("pkill -x dolphin")
-    m.tus("meta_l")
-    m.cek("96-baslat", 4)
-    m.tus("esc")
-    m.ssh("systemd-run --user --collect --unit=t-ss systemsettings")
-    m.cek("96-gelismis", 7)
-    m.ssh("systemctl --user stop t-ss; rpm -q btrfs-assistant cardwire-gui kdebugsettings khelpcenter; ls /usr/share/applications | grep -i waydroid; command -v waydroid; ls /usr/share/applications | wc -l", cikti="96-paket.txt")
+    f = "~/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    m.ssh("pactl load-module module-null-sink sink_name=mikkay; systemd-run --user --collect --unit=t-mikk pw-loopback --capture-props='{ target.object=mikkay stream.capture.sink=true }' "
+          "--playback-props='{ media.class=Audio/Source node.name=deneme_mik node.description=Mikrofon }'; sleep 3; "
+          "systemd-run --user --collect --unit=t-rec parecord -d deneme_mik --client-name=Deneme /tmp/kayit.wav")
+    bak = ("echo ==$(date +%T); grep -n 'hiddenItems\\|disabledStatus\\|showAll\\|shownItems' " + f + "; for s in $(busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems | grep -o '\"[^\"]*\"' | tr -d '\"'); do "
+           "echo $s; busctl --user get-property ${s%%/*} /${s#*/} org.kde.StatusNotifierItem Id Status Title; done; ")
+    m.ssh(bak, cikti="t1.txt")
+    m.cek("t1", 2)
+    m.ssh("systemctl --user restart plasma-plasmashell; sleep 15; " + bak, 60, "t2.txt")
+    m.cek("t2", 2)
+    m.ssh("systemctl --user stop plasma-plasmashell; sed -i 's/^hiddenItems=microphone/hiddenItems=microphone\\ndisabledStatusNotifiers=microphone/' " + f + "; systemctl --user start plasma-plasmashell; sleep 15; " + bak, 60, "t3.txt")
+    m.cek("t3", 2)
+    m.ssh("systemctl --user restart t-rec; sleep 3; " + bak, 60, "t4.txt")
+    m.cek("t4", 2)
 
 
 def firefox_dili(m):
