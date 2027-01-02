@@ -171,7 +171,9 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 - **Sneak = Tor** (Bera istedi, 2 Ocak): Sneak açılınca bütün bilgisayar Tor'dan çıkar. Duvar (`duvar.nft`) Tor'dan önce kurulur, Tor koparsa internet kesik kalır ve bildirim nedenini söyler. Baştan hiç bağlanamazsa internet normale döner ve Tor Browser önerilir. Ayarlar > İnternet'ten kapatılır. Sanal makinede sızıntı denendi: UDP, ping, IPv6, kök kullanıcı, DNS. Türkiye'de internet sağlayıcıları Tor'u engelleyebilir, Bera'nın evinde denenecek
 - Ekran testlerinin sonucu `ekran-sonuc-<deneme adı>` dalında, kurulumunki `kur-sonuc` dalında
 
-**KURULUM FAZI** (sürüyor, `kurulum-usb/`, deneme dalı `kur/ilk`): Anaconda yerine kendi ekranımız. Küçük canlı USB, GTK4 pencere, diske `bootc install to-filesystem --source-imgref registry:ghcr.io/tberacan/arristo[-nvidia]`. Sürüm ekran kartından seçilir, internetten hep en yenisi gelir, ilerleme yüzdesi gerçek. Windows, NTFS ya da BitLocker bulunan disk seçilemez ya da ayrı onay ister, kurulum USB'si listede görünmez, yalnız tek diske dokunulur. Şimdiki çevrimdışı ISO yedek olarak kalır.
+**KURULUM FAZI** (sanal makinede bitti, gerçek USB ile denenmedi, `kurulum-usb/`, deneme dalı `kur/ilk`): Anaconda yerine kendi ekranımız. Küçük canlı USB, GTK4 pencere, diske `bootc install to-filesystem --source-imgref registry:ghcr.io/tberacan/arristo[-nvidia]`. Sürüm ekran kartından seçilir, internetten hep en yenisi gelir, ilerleme yüzdesi gerçek. Windows, NTFS ya da BitLocker bulunan disk seçilemez ya da ayrı onay ister, kurulum USB'si listede görünmez, yalnız tek diske dokunulur. Şimdiki çevrimdışı ISO yedek olarak kalır.
+
+Kurulum denemesi, 2 Ocak (run 53315644735): boş diske baştan sona kuruldu (açılış dahil 11 dakika, 5,1 GB indirme), sahte Windows diski bayt bayt aynı kaldı, kurulan sistem diskten açıldı, hesap çalıştı, karşılama geldi. Ad ve şifre kutularında Enter sıradakine geçer. Denenmedi: gerçek USB, gerçek ekran kartı ve Secure Boot, Wi-Fi ile kurulum, NVIDIA sürümü, dolu diskin üstüne kurma. Küçük kusur: ilk girişte Steam'in indirme penceresi karşılamadan önce açılıyor.
 
 **SIRADAKİ**
 
@@ -179,7 +181,7 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 2. Simgeleri geliştirme
 3. İmza, birim testlerinin GitHub'da çalışması
 4. Fortnite'ı gerçek bilgisayarda denemek
-5. Kurulum fazı (tasarımı yukarıda)
+5. Kurulum USB'sini gerçek bilgisayarda denemek (boş bir disk gerekir)
 6. Sneak + Tor'u Bera'nın internetinde denemek
 
 Oyun ekranındaki "yapımcı denedi" yazısı resmi ve tek cümle: "Arristo'nun yapımcısı da denedi, çalıştı." Şakalı cümle yok (Bera, 2 Ocak).
