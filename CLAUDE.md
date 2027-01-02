@@ -197,7 +197,7 @@ Oyun ekranındaki "yapımcı denedi" yazısı resmi ve tek cümle: "Arristo'nun 
 
 **2. Gerçek bilgisayarda oyun**
 
-- [ ] Bera'nın boş 1 TB HDD'si oyun diski olsun (ext4). HDD yavaş: yeni ve büyük oyunlar SSD'de
+- [x] Bera 1 TB HDD'sini ekledi (1 Ocak, "sorun yok"). HDD yavaş: yeni ve büyük oyunlar SSD'de
 - [ ] En az 5 oyun (Hades tamam. Subnautica tamam: 1 Ocak, RTX 3060, 144 FPS, Bera "stabil" dedi. Witcher 3 açıldı: 1 Ocak, High ayar, FSR, DLSS ve ışın izleme kapalı, 60 FPS dolayında. Öncesinde Remastered 5.02 siyah ekran veriyordu, 5.01'e dönüldü. FSR açıkken 80 FPS dolayında, takılma yok. DLSS'i oyun Linux'ta kendisi kapatıyor. Hangisinin düzelttiği ayrılmadı: sürüm mü, kapatılan ayarlar mı)
 
 **3. Küçük düzeltmeler**
