@@ -1,5 +1,6 @@
 """Oyunum çalışır mı: çalışmayan oyuna yeşil verilmemeli."""
 import json
+import time
 import os
 import sys
 import tempfile
@@ -125,6 +126,27 @@ class Katalog(unittest.TestCase):
     def test_kapak_yalniz_steamden(self):
         self.assertIsNone(o.kapak_indir("10", "https://baska.site/x.jpg"))
         self.assertIsNone(o.kapak_indir("../x", o.STEAM_RESIM + "x.jpg"))
+
+    def test_kapaklar_birikmez(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.addCleanup(lambda e=(o.ONBELLEK, o.KAPAK_SINIRI): (setattr(o, "ONBELLEK", e[0]), setattr(o, "KAPAK_SINIRI", e[1])))
+            o.ONBELLEK, o.KAPAK_SINIRI = Path(t), 25
+            o.kapak_temizle()   # klasör yokken sorun çıkmaz
+            (Path(t) / "kapak").mkdir()
+            simdi = time.time()
+            for ad, gun in (("1", 0), ("2", 1), ("3", 2), ("4", 40)):
+                f = Path(t) / "kapak" / f"{ad}.jpg"
+                f.write_bytes(b"x" * 10)
+                os.utime(f, (simdi - gun * 86400,) * 2)
+            o.kapak_temizle()
+            self.assertEqual(sorted(f.stem for f in (Path(t) / "kapak").iterdir()), ["1", "2"])
+
+    def test_steam_disi_kapak(self):
+        self.addCleanup(setattr, o, "indir", o.indir)
+        o.indir = lambda *_a: {"Products": [{"ProductId": "BT5P2X999VH2", "LocalizedProperties": [{"Images": [
+            {"ImagePurpose": "BoxArt", "Uri": "//store-images.s-microsoft.com/image/a"}, {"ImagePurpose": "Poster", "Uri": "//store-images.s-microsoft.com/image/b"}]}]},
+            {"ProductId": "X", "LocalizedProperties": [{"Images": [{"ImagePurpose": "Poster", "Uri": "//baska.site/c"}]}]}]}
+        self.assertEqual(o.magaza_kapaklari(), {"BT5P2X999VH2": o.MAGAZA_RESIM + "b?w=300&h=450&q=90&format=jpg"})
 
 
 class Arama(unittest.TestCase):

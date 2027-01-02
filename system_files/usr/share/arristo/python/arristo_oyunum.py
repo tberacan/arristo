@@ -305,8 +305,12 @@ STEAM_BILGI = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?inp
 STEAM_RESIM = "https://shared.akamai.steamstatic.com/store_item_assets/"
 SAYFA = 36
 YETISKIN = {3, 4}   # Steam'in "yalnız yetişkin" ve "çıplaklık" işaretleri
-# Steam'de olmayan ama herkesin sorduğu oyunlar: kapaksız, adıyla durur
-STEAM_DISI = ("Valorant", "League of Legends", "Fortnite", "Roblox")
+# Steam'de olmayan ama herkesin sorduğu oyunlar: kapakları Microsoft Store'daki sayfalarından gelir, gelmezse adı yazar
+STEAM_DISI = {"Valorant": "9NKCCHCFTHV2", "League of Legends": "9PB301R051CQ", "Fortnite": "BT5P2X999VH2", "Roblox": "BQ1TN1T79V9K"}
+MAGAZA = "https://displaycatalog.mp.microsoft.com/v7.0/products?market=US&languages=en-us&bigIds="
+MAGAZA_RESIM = "https://store-images.s-microsoft.com/image/"
+KAPAK_SINIRI = 100 * 1000 ** 2   # bayt, aşılınca en uzun süredir bakılmayan silinir
+KAPAK_OMRU = 30 * GUN
 
 
 @functools.cache
@@ -329,6 +333,20 @@ def coz_steam(yanit):
     return sonuc
 
 
+def magaza_kapaklari():
+    """{mağaza numarası: kapak adresi}"""
+    sonuc = {}
+    try:
+        for u in indir(MAGAZA + ",".join(STEAM_DISI.values())).get("Products") or []:
+            resimler = [r for x in u.get("LocalizedProperties") or [] for r in x.get("Images") or [] if r.get("ImagePurpose") == "Poster"]
+            adres = "https:" + resimler[0]["Uri"] if resimler else ""
+            if adres.startswith(MAGAZA_RESIM):
+                sonuc[u["ProductId"]] = adres + "?w=300&h=450&q=90&format=jpg"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return sonuc
+
+
 def katalog(sayfa):
     """[(oyun, uyum, kapak adresi)]. İnternet yoksa eldeki bilgiyle, kapaksız."""
     numaralar = katalog_sirasi()[sayfa * SAYFA:(sayfa + 1) * SAYFA]
@@ -348,30 +366,48 @@ def katalog(sayfa):
             k, (_ad, bildirim, yuzde) = koruma.get(n, Oyun(ad)), oyuncular()[n]
             sonuc.append((Oyun(ad, n, k.durum, k.koruma, yerli or k.yerli, k.sart, bildirim, yuzde), uyum, kapak))
     if sayfa == 0:
-        sonuc[4:4] = [(x, None, "") for x in liste() if x.ad in STEAM_DISI]
+        kapaklar = magaza_kapaklari()
+        sonuc[4:4] = [(x, None, kapaklar.get(STEAM_DISI[x.ad], "")) for x in liste() if x.ad in STEAM_DISI]
     return sonuc
 
 
 def kapak_indir(numara, adres):
-    """Kapağın yerel yolu, yoksa None. Bir kez iner."""
-    if not numara.isdigit() or not adres.startswith(STEAM_RESIM):
+    """Kapağın yerel yolu, yoksa None. Ayda bir yenilenir."""
+    if not re.fullmatch(r"[0-9A-Z]{1,14}", numara) or not adres.startswith((STEAM_RESIM, MAGAZA_RESIM)):
         return None
     yol = ONBELLEK / "kapak" / f"{numara}.jpg"
-    if yol.is_file():
-        return yol
+    try:
+        if time.time() - yol.stat().st_mtime < KAPAK_OMRU:
+            os.utime(yol, (time.time(), yol.stat().st_mtime))   # son bakılan an, silme sırası buna göre
+            return yol
+    except OSError:
+        pass
     try:
         istek = urllib.request.Request(adres, headers={"User-Agent": "Arristo/1.0"})
         with urllib.request.urlopen(istek, timeout=15) as y:
             veri = y.read(3_000_000)
-        if not veri.startswith(b"\xff\xd8"):
-            return None
-        yol.parent.mkdir(parents=True, exist_ok=True)
-        gecici = yol.with_suffix(".yeni")
-        gecici.write_bytes(veri)
-        gecici.replace(yol)
-        return yol
+        if veri.startswith((b"\xff\xd8", b"\x89PNG")):
+            yol.parent.mkdir(parents=True, exist_ok=True)
+            gecici = yol.with_suffix(".yeni")
+            gecici.write_bytes(veri)
+            gecici.replace(yol)
     except OSError:
-        return None
+        pass
+    return yol if yol.is_file() else None   # yenisi inmediyse eskisi dursun
+
+
+def kapak_temizle():
+    """Görseller sınırsız birikmesin: bir aydır bakılmayan ve sınırı aşanlar silinir."""
+    toplam, dosyalar = 0, []
+    try:
+        for f in (ONBELLEK / "kapak").iterdir():
+            dosyalar.append((f.stat().st_atime, f.stat().st_size, f))
+    except OSError:
+        return
+    for son, boyut, f in sorted(dosyalar, key=lambda x: -x[0]):
+        toplam += boyut
+        if toplam > KAPAK_SINIRI or time.time() - son > KAPAK_OMRU:
+            f.unlink(missing_ok=True)
 
 
 KISA_ADLAR = {"gta": "grand theft auto", "gta 5": "grand theft auto v", "gta v": "grand theft auto v", "gta 4": "grand theft auto iv", "lol": "league of legends",

@@ -187,7 +187,7 @@ class Katalog:
 
         def getir():
             try:
-                yol = o.kapak_indir(x.steam, adres)
+                yol = o.kapak_indir(x.steam or o.STEAM_DISI.get(x.ad, ""), adres)
                 doku = Gdk.Texture.new_from_filename(str(yol)) if yol else None
             except GLib.Error:
                 doku = None
@@ -330,7 +330,7 @@ class Oyunum(Uygulama):
         stil = Gtk.CssProvider()
         stil.load_from_data(CSS.encode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), stil, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
-        threading.Thread(target=o.yenile, daemon=True).start()
+        threading.Thread(target=lambda: (o.yenile(), o.kapak_temizle()), daemon=True).start()
         self.giris = Gtk.Entry(placeholder_text="Oyunun adını yaz", css_classes=["arama"], width_request=440, halign=Gtk.Align.CENTER,
                                primary_icon_name="system-search-symbolic")
         self.giris.connect("activate", lambda _g: self.ara())
