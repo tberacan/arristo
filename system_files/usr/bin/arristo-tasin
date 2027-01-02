@@ -67,7 +67,11 @@ class Tasin(Uygulama):
             self.durdur = True   # yarım dosya bırakmadan durur, pencere iş bitince kapanabilir
             return True
         if self.bagli:
-            Gio.Subprocess.new(["pkexec", t.YARDIMCI, "kapat"], Gio.SubprocessFlags.NONE)
+            # Beklenir: pencere kapanınca arkada başlatılan iş de onunla birlikte durdurulabiliyor. Şifre sormaz, hemen biter
+            try:
+                subprocess.run(["pkexec", t.YARDIMCI, "kapat"], capture_output=True, timeout=15)
+            except (OSError, subprocess.SubprocessError) as h:
+                print(f"arristo-tasin: {h!r}", file=sys.stderr)
         return False
 
     def arkada(self, metin, islev, bitince):
