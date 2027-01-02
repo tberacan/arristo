@@ -44,7 +44,7 @@ class DiskEkle(Uygulama):
         self.mesgul = False
 
     def pencere_ac(self):
-        Gtk.Window.set_default_icon_name("arristo-ayar-disk")
+        Gtk.Window.set_default_icon_name("org.arristo.Disk")
         self.gezinti = Adw.NavigationView()
         self.gezinti.add(self.liste_sayfasi())
         self.pencere = Adw.ApplicationWindow(application=self, title="Disk ekle", default_width=620, default_height=620,

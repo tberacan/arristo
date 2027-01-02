@@ -505,6 +505,11 @@ def web_programi():
                + "".join(f'<circle cx="{x}" cy="28" r="4.5" fill="#FFFFFF"/>' for x in (24, 38, 52)) + '<path d="M64 52l9 17 18 3-13 13 3 18-17-9-17 9 3-18-13-13 18-3Z" fill="#F5D878"/>')
 
 
+def cip():
+    ayak = "".join(f'<path d="M{x} 10v108M10 {x}h108" stroke="#AEB8C2" stroke-width="7" stroke-linecap="round"/>' for x in (44, 64, 84))
+    return nesne(ayak + boyali("M36 24h56a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H36a12 12 0 0 1-12-12V36a12 12 0 0 1 12-12Z") + cizgi("M46 66l13 13 25-29", kalin=9), "lacivert")
+
+
 def oyun_sorusu():
     """Oyunum çalışır mı: oyun kolu ve yeşil onay"""
     return rozetli(oyun_kolu().replace('<path d="M38 32', '<path transform="translate(0 -8)" d="M38 32'), "yesil", "M89 99l6.500 6.500 12-13")
@@ -553,7 +558,8 @@ KENDI = {
     "org.arristo.Araclar": ingiliz, "org.arristo.Guncelleme": yenile, "org.arristo.Karsilama": parlak, "org.arristo.Kurucu": indirme_tepsisi,
     "org.arristo.Guncelleme-tamam": lambda: rozetli(yenile(), "yesil", "M89 99l6.500 6.500 12-13"),
     "org.arristo.Guncelleme-hata": lambda: rozetli(yenile(), "kirmizi", "M98 88v11M98 107h.010"),
-    "arristo-disk": disk, "arristo-usb": usb, "org.arristo.Oyunum": oyun_sorusu,
+    "arristo-disk": disk, "arristo-usb": usb, "org.arristo.Donanim": cip,
+    "org.arristo.Disk": lambda: rozetli(disk(), "yesil", "M98 88v20M88 98h20"), "org.arristo.Oyunum": oyun_sorusu,
 }
 
 

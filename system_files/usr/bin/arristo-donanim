@@ -24,7 +24,7 @@ class Donanim(Uygulama):
         super().__init__(application_id="org.arristo.Donanim")
 
     def pencere_ac(self):
-        Gtk.Window.set_default_icon_name("hwinfo")
+        Gtk.Window.set_default_icon_name("org.arristo.Donanim")
         self.govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=10, margin_bottom=28, margin_start=24, margin_end=24)
         baslik = Adw.HeaderBar()
         self.dugme = Gtk.Button(label="Yeniden denetle")

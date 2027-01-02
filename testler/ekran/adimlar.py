@@ -371,10 +371,14 @@ def yeni(m):
     m.ssh("systemctl --user list-timers --no-pager | grep -i magaza; systemctl --user status arristo-magaza.service --no-pager | tail -5; "
           "for i in $(seq 20); do busctl --user status io.github.kolunmi.Bazaar >/dev/null 2>&1 && break; sleep 5; done; echo bekleme=$i; "
           "sleep 45; systemctl --user status io.github.kolunmi.Bazaar --no-pager | head -12; free -m", 220, "101-magaza.txt")
-    m.ssh("sudo nmcli networking off; systemd-run --user --collect --unit=t-mag /usr/libexec/arristo-magaza; sleep 1; nmcli networking connectivity")
+    m.ssh("bazaar-daemon --help-all; bazaar --help-all; cat /usr/lib/systemd/user/io.github.kolunmi.Bazaar.service; gsettings list-recursively io.github.kolunmi.Bazaar; "
+          "ls -la ~/.cache/io.github.kolunmi.Bazaar ~/.cache/io.github.kolunmi.Bazaar/core; du -sh ~/.cache/io.github.kolunmi.Bazaar", cikti="101-magaza-secenek.txt")
+    # Ağ kendiliğinden geri gelir, yoksa makineye bir daha ulaşılamaz
+    m.ssh("sudo systemd-run --on-active=22 nmcli networking on; systemd-run --user --collect --unit=t-mag bash -c 'sleep 2; /usr/libexec/arristo-magaza'; (sleep 1; sudo nmcli networking off) >/dev/null 2>&1 &", 15)
     m.cek("101-magaza-internetsiz", 6)
     m.cek("101-magaza-internetsiz-2", 10)
-    m.ssh("sudo nmcli networking on; flatpak kill io.github.kolunmi.Bazaar; pkill -f [b]azaar; sleep 4; journalctl --user -b -u t-mag -u io.github.kolunmi.Bazaar --no-pager | tail -15", cikti="101-magaza-gunluk.txt")
+    time.sleep(20)
+    m.ssh("flatpak kill io.github.kolunmi.Bazaar; pkill -f [b]azaar; sleep 4; journalctl --user -b -u t-mag -u io.github.kolunmi.Bazaar --no-pager | tail -15", cikti="101-magaza-gunluk.txt")
     # --- Oyunum çalışır mı
     m.ssh("for o in 'witcher 3' 'valorant' 'elden ring' 'hades' 'subnautica' 'counter-strike 2' 'cyberpunk 2077' 'fortnite' 'call of duty' 'gta v' 'baldur'; do echo \"== $o\"; arristo-oyunum --yaz \"$o\"; done", 180, "102-oyun.txt")
     m.ssh("curl -s 'https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=292030' | head -c 1500; echo; "

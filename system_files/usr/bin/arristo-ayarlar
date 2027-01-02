@@ -62,13 +62,13 @@ BOLUMLER = (
         ("Varsayılan programlar", "Tarayıcı, müzik, video hangisiyle açılsın", "arristo-ayar-varsayilan",
          kcm("kcm_componentchooser")))),
     ("cihazlar", "Disk, yazıcı ve hesap", "arristo-ayar-yazici", (
-        ("Disk ekle", "İkinci diski oyun diski yap", "arristo-ayar-disk", ["arristo-disk"]),
+        ("Disk ekle", "İkinci diski oyun diski yap", "org.arristo.Disk", ["arristo-disk"]),
         ("Yazıcılar", "Yazıcı ekle ve seç", "arristo-ayar-yazici", kcm("kcm_printer_manager")),
         ("Güç", "Uyku, kapak ve pil", "arristo-ayar-guc", kcm("kcm_powerdevilprofilesconfig")),
         ("Kullanıcı hesabı", "Ad, resim ve şifre", "arristo-ayar-kisi", kcm("kcm_users")),
         ("Kilit ekranı", "Ne zaman kilitlensin", "arristo-ayar-kilit", kcm("kcm_screenlocker")))),
     ("guncelleme", "Güncelleme ve hakkında", "arristo-ayar-guncelleme", (
-        ("Donanım denetimi", "Parçaların ve sürücülerin çalışıyor mu", "arristo-ayar-bilgisayar", ["arristo-donanim"]),
+        ("Donanım denetimi", "Parçaların ve sürücülerin çalışıyor mu", "org.arristo.Donanim", ["arristo-donanim"]),
         ("Güncelleme", "Arristo'yu yenile ya da önceki sürüme dön", "arristo-ayar-guncelleme", ["arristo-guncelleme"]),
         ("Araçlar", "Sorun giderme ve ek parçalar", "arristo-ayar-araclar", ["arristo-araclar"]),
         ("Bu bilgisayar", "Donanımın ve Arristo sürümün", "arristo-ayar-bilgisayar", kcm("kcm_about-distro")))),
