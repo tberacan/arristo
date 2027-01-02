@@ -90,15 +90,21 @@ def main():
     m = Makine("disk.raw", ekler=["windows.raw"])
     for i in range(12):
         m.cek(f"20-acilis-{i:02d}", 10)
-    m.tus("spc")
-    time.sleep(2)
+    m.tus("shift")                     # ekranı uyandırır, şifreye harf eklemez
+    time.sleep(3)
     yaz(m, "deneme")
     m.cek("21-giris", 1)
     m.tus("ret")
     m.cek("22-masaustu", 30)
-    m.cek("23-masaustu", 40)
+    for i in range(4):
+        m.cek(f"23-masaustu-{i}", 20)
+    # Hâlâ giriş ekranıysa (saat dışında aynı resim) hesap çalışmıyor demektir
+    fark = subprocess.run(["python3", "-c", "from PIL import Image, ImageChops as c; a, b = (Image.open(f'cikti/{x}.png').convert('L').crop((0, 560, 1600, 900)) for x in ('20-acilis-11', '23-masaustu-3')); h = c.difference(a, b).histogram(); print(sum(h[12:]))"],
+                          capture_output=True, text=True).stdout.strip()
+    print("Girişten sonra değişen nokta:", fark, flush=True)
+    girdi = int(fark or 0) > 2000
     m.surec.kill()
-    sys.exit(0 if temiz else 1)
+    sys.exit(0 if temiz and girdi else 1)
 
 
 main()
