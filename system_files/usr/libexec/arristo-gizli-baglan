@@ -16,6 +16,7 @@ from pathlib import Path
 YARDIMCI = os.environ.get("ARRISTO_GIZLI", "/usr/libexec/arristo-gizli")
 KAPALI = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "arristo/gizli-kapali"
 ISARET = Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-gizli"      # var: bağlı
+KIMLIK = Path(os.environ["XDG_RUNTIME_DIR"]) / "arristo-gizli-bildirim"
 TARAYICI = "org.torproject.torbrowser-launcher"
 ARALIK = int(os.environ.get("ARRISTO_ARALIK", 20))
 DENETIM = "https://check.torproject.org/api/ip"
@@ -29,9 +30,31 @@ def kos(*komut, sure=30):
 
 
 def bildir(baslik, metin, *dugme):
-    """Sneak bildirimleri susturur, bu yüzden önemli sayılır: bağlantının durumu her zaman görünmeli."""
+    """Basılan düğmenin adı. Hep tek bildirim durur, yenisi öncekinin yerine geçer: "açık" yazısı kopunca ekranda kalmasın.
+
+    Sneak bildirimleri susturur, bu yüzden önemli sayılır: bağlantının durumu her zaman görünmeli."""
     ek = [x for ad, yazi in dugme for x in ("-A", f"{ad}={yazi}")]
-    return kos("notify-send", "-u", "critical", "-h", "string:x-canonical-private-synchronous:arristo-gizli", "-a", "Sneak", "-i", "arristo-sneak", *ek, baslik, metin, sure=3600).stdout.strip()
+    try:
+        ek += ["-r", str(int(KIMLIK.read_text()))]
+    except (OSError, ValueError):
+        pass
+    try:
+        s = subprocess.Popen(["notify-send", "-p", "-u", "critical", "-a", "Sneak", "-i", "arristo-sneak", *ek, baslik, metin], stdout=subprocess.PIPE, text=True)
+        if (kimlik := s.stdout.readline().strip()).isdigit():
+            KIMLIK.write_text(kimlik)
+        return s.communicate()[0].strip()      # düğme varsa basılana ya da kapatılana kadar bekler
+    except OSError as h:
+        print(f"arristo-gizli-baglan: bildirim: {h}", file=sys.stderr)
+        return ""
+
+
+def bildirimi_kapat():
+    try:
+        kos("busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+            "CloseNotification", "u", str(int(KIMLIK.read_text())))
+        KIMLIK.unlink()
+    except (OSError, ValueError):
+        pass
 
 
 def tor_mu():
@@ -49,19 +72,13 @@ def tarayici_ac():
     if kos("flatpak", "info", TARAYICI).returncode:
         if bildir("Tor'a bağlanılamadı", "İnternetin normal, izin gizlenmiyor. Tor Browser engelleri aşabilir, kurulsun mu?", ("kur", "Kur ve aç"), ("yok", "Gerek yok")) != "kur":
             return
-        bildir_arkada("Tor Browser kuruluyor", "Bitince kendiliğinden açılacak.")
+        bildir("Tor Browser kuruluyor", "Bitince kendiliğinden açılacak.")
         if kos("flatpak", "install", "-y", "--noninteractive", "flathub", TARAYICI, sure=1800).returncode:
             bildir("Tor Browser kurulamadı", "İnternetini kontrol edip Mağaza'dan kurmayı dene.")
             return
     else:
-        bildir_arkada("Tor'a bağlanılamadı", "Yalnız Tor Browser'daki gezintin gizli olacak. Öbür programlar normal internette.")
+        bildir("Tor'a bağlanılamadı", "Yalnız Tor Browser'daki gezintin gizli olacak. Öbür programlar normal internette.")
     kos("systemd-run", "--user", "--collect", "-q", "flatpak", "run", TARAYICI)
-
-
-def bildir_arkada(baslik, metin):
-    """Aynı bildirimin yerine geçer: kopma ve geri gelme üst üste yığılmasın."""
-    subprocess.Popen(["notify-send", "-u", "critical", "-h", "string:x-canonical-private-synchronous:arristo-gizli", "-a", "Sneak", "-i", "arristo-sneak", baslik, metin],
-                     start_new_session=True)
 
 
 def izle():
@@ -71,21 +88,22 @@ def izle():
         time.sleep(ARALIK)
         gidiyor = kos("curl", "-s", "-m", "20", "-o", "/dev/null", DENETIM).returncode == 0
         if gidiyor and kopuk >= 2:
-            bildir_arkada("Gizli bağlantı geri geldi", "İnternet yine Tor üzerinden açık.")
+            bildir("Gizli bağlantı geri geldi", "İnternet yine Tor üzerinden açık.")
         kopuk = 0 if gidiyor else kopuk + 1
         if kopuk == 2:   # tek seferlik aksama sayılmaz, Tor bazen birkaç saniye duraklar
-            bildir_arkada("Tor koptu, internet kesildi", "İzin açığa çıkmasın diye internet kapalı. Tor yeniden bağlanmayı deniyor. Sneak'ten çıkarsan normal internete dönersin.")
+            bildir("Tor koptu, internet kesildi", "İzin açığa çıkmasın diye internet kapalı. Tor yeniden bağlanmayı deniyor. Sneak'ten çıkarsan normal internete dönersin.")
 
 
 def ac():
     if KAPALI.exists():
         return 0
+    bildir("Tor'a bağlanılıyor", "Bağlanana kadar internet kapalı, bir dakikayı bulabilir.")
     s = kos("pkexec", YARDIMCI, "ac", sure=150)
     if s.returncode == 0:
         sonuc = tor_mu()
         if sonuc:
             ISARET.touch()
-            bildir_arkada("Gizli bağlantı açık", "Bütün bilgisayar Tor üzerinden çıkıyor. Hesabına girdiğin siteler seni yine tanır.")
+            bildir("Gizli bağlantı açık", "Bütün bilgisayar Tor üzerinden çıkıyor. Hesabına girdiğin siteler seni yine tanır.")
             izle()
             return 0
         kos("pkexec", YARDIMCI, "kapat", sure=90)
@@ -97,8 +115,9 @@ def ac():
 def kapat():
     s = kos("pkexec", YARDIMCI, "kapat", sure=90)
     ISARET.unlink(missing_ok=True)
+    bildirimi_kapat()
     if s.returncode:
-        bildir_arkada("Normal internete dönülemedi", "Bilgisayarı yeniden başlat, internet kendiliğinden düzelir.")
+        bildir("Normal internete dönülemedi", "Bilgisayarı yeniden başlat, internet kendiliğinden düzelir.")
     return s.returncode
 
 
