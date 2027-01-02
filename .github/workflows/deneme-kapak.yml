@@ -6,22 +6,12 @@ jobs:
   x:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          cat > a.py <<'P'
-          import json, urllib.request, urllib.parse
-          def al(u):
-              try:
-                  return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read())
-              except Exception as h:
-                  return {"HATA": repr(h)}
-          for ad in ("Valorant", "League of Legends", "Fortnite", "Roblox"):
-              s = al("https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/autosuggest?market=US&languages=en-us&productFamilyNames=Games,Apps&query=" + urllib.parse.quote(ad))
-              u = [(p.get("ProductId"), p.get("Title"), p.get("Type")) for r in s.get("Results", []) for p in r.get("Products", [])][:5]
-              print("==", ad, u or str(s)[:300])
-              for no, baslik, _t in u[:2]:
-                  p = al(f"https://displaycatalog.mp.microsoft.com/v7.0/products/{no}?market=US&languages=en-us")
-                  for r in ((p.get("Product") or {}).get("LocalizedProperties") or [{}])[0].get("Images", []):
-                      if r["Height"] > r["Width"] or r["ImagePurpose"] in ("Poster", "BoxArt"):
-                          print("  ", no, baslik, r["ImagePurpose"], r["Width"], r["Height"], r["Uri"])
-          P
-          python3 a.py
+          cd system_files/usr/share/arristo/python
+          ARRISTO_OYUN_LISTESI=../oyun/hile-korumasi.json python3 -c "
+          import arristo_oyunum as o
+          k=o.magaza_kapaklari()
+          for n,a in k.items():
+              y=o.kapak_indir(n,a); b=y.read_bytes() if y else b''; print('KAPAK',n,a[:90],len(b),b[:4])"
+          file ~/.cache/arristo/oyun/kapak/* | sed 's/^/KAPAK /'
