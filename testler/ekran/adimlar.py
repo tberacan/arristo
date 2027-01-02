@@ -676,7 +676,7 @@ def otomatik(m):
           "sudo systemctl start arristo-guncelleme-bak.service; echo kod=$?; journalctl -b -u arristo-guncelleme-bak --no-pager | tail -12 | cut -c1-500; ls -laZ /run/arristo", 300, "120-bak.txt")
     m.ssh(ac + "arristo-ayarlar guncelleme")
     m.cek("120-ayarlar", 5)
-    m.ssh("pkexec /usr/libexec/arristo-guncelleme-yardimci kur-kapat; pkexec /usr/libexec/arristo-guncelleme-yardimci indir-kapat; cat /var/lib/arristo/guncelleme-ayar.json", cikti="120-ayar.txt")
+    m.ssh("for x in kur-kapat indir-kapat; do systemd-run --user --pipe --wait -q pkexec /usr/libexec/arristo-guncelleme-yardimci $x; done; cat /var/lib/arristo/guncelleme-ayar.json", cikti="120-ayar.txt")
     m.ssh(kapat + ac + "arristo-ayarlar guncelleme")
     m.cek("120-ayarlar-kapali", 5)
     m.ssh(kapat)
@@ -684,3 +684,10 @@ def otomatik(m):
     m.cek("121-bildirim", 4)
     m.ssh("arristo-mod sneak; cat $XDG_RUNTIME_DIR/arristo-mod; sudo systemctl start arristo-guncelleme-bak.service; journalctl -b -u arristo-guncelleme-bak --no-pager | tail -3 | cut -c1-300; "
           "sudo systemctl start uupd.service; systemctl status uupd.service --no-pager | head -12; arristo-mod standart; systemctl --failed --no-pager", 120, "121-sneak.txt")
+    # Gerçek yayından gerçek indirme: indir açık, kur kapalı
+    m.ssh("for x in indir-ac kur-kapat; do systemd-run --user --pipe --wait -q pkexec /usr/libexec/arristo-guncelleme-yardimci $x; done; rm -f ~/.local/state/arristo/guncelleme-haber; "
+          "sudo bootc switch --mutate-in-place --transport registry ghcr.io/tberacan/arristo-nvidia:latest; sudo systemctl start arristo-guncelleme-bak.service; "
+          "journalctl -b -u arristo-guncelleme-bak --no-pager | tail -8 | cut -c1-600; cat /run/arristo/guncelleme.json; sudo bootc status --verbose | tail -40", 1500, "122-indir.txt")
+    m.cek("122-bildirim-indi", 4)
+    m.ssh(ac + "arristo-guncelleme")
+    m.cek("122-pencere", 25)
