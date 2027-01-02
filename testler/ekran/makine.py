@@ -192,7 +192,7 @@ def main():
             kalan = sonuc
             return kalan
         import adimlar
-        (adimlar.guncelle if "guncelleme" in dal else adimlar.katalog if "katalog" in dal else adimlar.yeni if "yeni" in dal else adimlar.kisa if "kisa" in dal else adimlar.gez)(m)
+        (adimlar.guncelle if "guncelleme" in dal else adimlar.konsol if "konsol" in dal else adimlar.katalog if "katalog" in dal else adimlar.yeni if "yeni" in dal else adimlar.kisa if "kisa" in dal else adimlar.gez)(m)
     finally:
         for komut, ad in (("journalctl --user --no-pager -b", "oturum.log"), ("sudo journalctl --no-pager -b", "sistem.log"),
                           ("systemd-analyze; systemd-analyze blame | head -40; systemd-analyze critical-chain --no-pager", "acilis-suresi.txt"),
