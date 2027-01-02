@@ -44,7 +44,7 @@ After=getty@tty1.service
 Environment=WLR_RENDERER=pixman GSK_RENDERER=cairo XKB_DEFAULT_LAYOUT=tr LANG=tr_TR.UTF-8 GTK_A11Y=none LIBSEAT_BACKEND=seatd XDG_RUNTIME_DIR=/run/kur HOME=/run/kur
 RuntimeDirectory=kur
 RuntimeDirectoryMode=0700
-ExecStart=/usr/bin/dbus-run-session /usr/bin/cage -D -s -- /usr/bin/arristo-kur
+ExecStart=/usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
 # Ekran açılamazsa nedeni kayda ve seri bağlantıya düşsün
 ExecStopPost=/usr/bin/arristo-kur-ariza
 StandardInput=tty

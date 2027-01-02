@@ -224,8 +224,12 @@ class Kur(Uygulama):
                 return False
             GLib.idle_add(yaz)
 
-        def isaret(metin):   # kayda düşer, sanal makinedeki deneme (arristo-kur-deneme) bunu arar
-            print(f"ARRISTO-KUR-{metin}"[:900], file=sys.stderr, flush=True)
+        def isaret(metin):   # sanal makinedeki deneme (arristo-kur-deneme) bu dosyayı okur
+            try:
+                with open("/run/arristo-kur.durum", "a") as f:
+                    f.write(f"ARRISTO-KUR-{metin}"[:900] + "\n")
+            except OSError:
+                pass
 
         def kol():
             isaret("BASLADI")

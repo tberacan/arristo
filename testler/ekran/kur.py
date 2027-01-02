@@ -63,7 +63,7 @@ def main():
     m.tus("ret")
     m.cek("15-ozet", 2)
     m.tikla(1090, 842)
-    m.cek("16-basladi", 25)
+    m.cek("16-basladi", 90)
     with open("cikti/seri.log", errors="replace") as f:
         if "ARRISTO-KUR-BASLADI" not in f.read():
             m.surec.kill()

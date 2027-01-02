@@ -1,6 +1,5 @@
 #!/bin/bash
 # Yalnız sanal makinede: kurulum ekranının durumunu seri bağlantıya yazar, deneme buradan okur
-journalctl -b -f -n 200 -u arristo-kur -o cat | grep --line-buffered "ARRISTO-KUR-" > /dev/ttyS0 &
 for i in 1 2 3 4; do
     sleep 15
     {
@@ -12,4 +11,11 @@ for i in 1 2 3 4; do
         echo "=== SON $i"
     } > /dev/ttyS0 2>&1
 done
-wait
+# Sonra kurulumun durumu: işaretler, kurucunun son satırları, bellek ve disk
+while sleep 10; do
+    {
+        cat /run/arristo-kur.durum
+        tail -c 1500 /run/arristo-kur.log | tr '\r' '\n' | tail -n 6 | cut -c1-300
+        free -m | sed -n 2p; df -h / /var/tmp /run | tail -n +2
+    } > /dev/ttyS0 2>&1
+done
