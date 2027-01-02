@@ -164,6 +164,10 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 3. İmza, birim testlerinin GitHub'da çalışması
 4. **Fortnite ve yeni Easy Anti-Cheat** (Bera sordu, 2 Ocak): Epic 2 Aralık 2026'da EAC Linux v2'yi Fortnite ile denemeye açtı, denediği sistemler arasında Bazzite var. İstenen: Secure Boot, TPM 2.0, IOMMU, imzalı çekirdek, lockdown=integrity, kexec kapalı, BPF LSM. Bazzite'ın aracı: `ujust check-anticheat` (`--set-kargs`) ve `ujust enroll-secure-boot-key`. Yapılacak: bunu fareyle yapılan bir ekrana çevirmek, sonra Bera'nın bilgisayarında denemek. Listedeki not AVX512 işlemci de diyor, Epic'in okuduğumuz sayfalarında yok, doğrulanacak (Ryzen 5 5600'de AVX512 yok)
 5. **Konsol modu** (Bera'nın gelecek fikri, 2 Ocak): tıklanınca her şey oyun koluyla çalışır, yazı alanı açılınca ekran klavyesi kendiliğinden çıkar, PS5 kadar akıcı olmalı. Başlı başına bir faz. Bakılacak hazır parçalar: Steam Büyük Ekran, gamescope oturumu (Bazzite'ın Deck sürümü), Plasma'nın ekran klavyesi. NVIDIA'da gamescope oturumu ayrıca denenmeli
+6. **Otomatik güncelleme ayarları** (Bera, 2 Ocak): "otomatik indir" ve "otomatik kur" ayrı ayrı açılıp kapatılabilsin. Açık olsalar bile Eco, Sneak ve Oyun modunda inmesin. Yeni güncelleme gelince masaüstüne bildirim gelsin
+7. **Sneak modunda gizli bağlantı** (Bera, 2 Ocak): Sneak açılınca VPN kendiliğinden açılsın. Daha iyisi bütün bilgisayar Tor ağına bağlansın, olmazsa Tor Browser açılıp bağlansın. Araştırılacak: Tor yalnız TCP taşır, oyun ve sesli sohbet çalışmaz. Bağlantı koparsa kullanıcı korunduğunu sanmamalı
+
+Oyun ekranındaki "yapımcı denedi" yazısı resmi ve tek cümle: "Arristo'nun yapımcısı da denedi, çalıştı." Şakalı cümle yok (Bera, 2 Ocak).
 
 İkinci disk ekleme de denenecek: araç GNOME Diskler (`gnome-disk-utility`), KDE Partition Manager Bazzite'ta yok.
 
