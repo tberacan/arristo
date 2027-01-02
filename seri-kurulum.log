@@ -1,0 +1,1079 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x2,0xFFFF,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x2,0xFFFF,0x0)
+[0m[30m[40m[2J[01;01H[0m[37m[40m[02;42HGRUB version 2.12
+
+[04;02H┌────────────────────────────────────────────────────────────────────────────────────────────────┐[05;02H││[06;02H││[07;02H││[08;02H││[09;02H││[10;02H││[11;02H││[12;02H││[13;02H││[14;02H││[15;02H││[16;02H││[17;02H││[18;02H││[19;02H││[20;02H││[21;02H││[22;02H││[23;02H││[24;02H└────────────────────────────────────────────────────────────────────────────────────────────────┘[25;02H[26;02H     Use the ▲ and ▼ keys to select which entry is highlighted.                              
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for 
+      a command-line.                                                                          [0m[30m[47m[05;03H*Arristo kurulumu                                                                               [0m[37m[40m[06;03H Arristo kurulumu (ekran gelmezse)                                                              [07;03H                                                                                                [08;03H                                                                                                [09;03H                                                                                                [10;03H                                                                                                [11;03H                                                                                                [12;03H                                                                                                [13;03H                                                                                                [14;03H                                                                                                [15;03H                                                                                                [16;03H                                                                                                [17;03H                                                                                                [18;03H                                                                                                [19;03H                                                                                                [20;03H                                                                                                [21;03H                                                                                                [22;03H                                                                                                [23;03H                                                                                                 [29;01H   The highlighted entry will be executed automatically in 5s.                                     [29;01H   The highlighted entry will be executed automatically in 4s.                                     [29;01H   The highlighted entry will be executed automatically in 3s.                                     [29;01H   The highlighted entry will be executed automatically in 2s.                                     [29;01H   The highlighted entry will be executed automatically in 1s.                                     [29;01H   The highlighted entry will be executed automatically in 0s.                                     [0m[30m[40m[2J[01;01H[0m[37m[40m[0m[30m[40m[2J[01;01H[0m[37m[40m  Booting `Arristo kurulumu'
+
+[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=786a07d043bc40bc992876ee317fe8eb;user=root;hostname=fedora;machineid=9d0f3d12d1684f8dab7de854c35db575;bootid=9a86bbc8a6d846a491419e3df17a83f9;pid=1200;pidfdid=12546;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=1377a645800c43bfbac520fde18db52a;type=service\P+q6E616D65\
+Fedora Linux 45 (Forty Five)
+Kernel 7.3.11-300.fc45.x86_64 on x86_64 (ttyS0)
+
+fedora login: === ARRISTO-DENEME 1
+● arristo-kur.service - Arristo kurulum ekranı
+     Loaded: loaded (/etc/systemd/system/arristo-kur.service; enabled; preset: disabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Sat 2027-01-02 15:21:20 UTC; 11s ago
+ Invocation: 5ce0e580d4d046f6b21051d80c08b421
+   Main PID: 1274 (dbus-run-sessio)
+      Tasks: 10 (limit: 9354)
+     Memory: 88.8M (peak: 89.4M)
+        CPU: 568ms
+     CGroup: /system.slice/arristo-kur.service
+             ├─1274 /usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
+             ├─1276 dbus-daemon --nofork --print-address 4 --session
+             ├─1277 /usr/bin/cage -s -- /usr/bin/arristo-kur
+             └─1279 /usr/bin/python3 /usr/bin/arristo-kur
+
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus 
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.029 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+dbus-daemon[1265]: [session uid=0 pid=1265 pidfd=5] Reloaded configuration
+arristo-kur.service: Deactivated successfully.
+arristo-kur.service: Scheduled restart job, restart counter is at 2.
+Started arristo-kur.service - Arristo kurulum ekranı.
+00:00:00.000 [INFO] [libseat] [libseat/libseat.c:62] Seat opened with backend 'seatd'
+00:00:00.000 [INFO] [libseat] [libseat/backend/seatd.c:218] Enabling seat
+00:00:00.000 [INFO] [backend/session/session.c:117] Successfully loaded libseat session
+00:00:00.001 [INFO] [backend/backend.c:248] Found 1 GPUs
+00:00:00.001 [INFO] [backend/drm/backend.c:225] Initializing DRM backend for /dev/dri/card1 (virtio_gpu)
+00:00:00.001 [INFO] [backend/drm/drm.c:117] DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT supported
+00:00:00.002 [INFO] [backend/drm/drm.c:312] Found 1 DRM CRTCs
+00:00:00.002 [INFO] [backend/drm/drm.c:270] Found 2 DRM planes
+00:00:00.002 [INFO] [../cage.c:201] Running as root user, this is dangerous
+00:00:00.002 [INFO] [util/env.c:25] Loading WLR_RENDERER option: pixman
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.199 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [backend/drm/drm.c:1781] Scanning DRM connectors on /dev/dri/card1
+00:00:00.214 [INFO] [backend/drm/drm.c:1837] Found connector 'Virtual-1'
+00:00:00.214 [INFO] [backend/drm/drm.c:1862] 'Virtual-1' connected
+00:00:00.214 [INFO] [backend/drm/drm.c:1646] Detected modes:
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x900 @ 74.999 Hz (preferred)
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   5120x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   4096x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1440 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2560x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1856x1392 @ 59.995 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1792x1344 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2048x1152 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1200 @ 59.885 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x1200 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1680x1050 @ 59.954 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1400x1050 @ 59.978 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x1024 @ 60.020 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1440x900 @ 59.887 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x960 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1360x768 @ 60.015 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus
+avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus permissive=1
+SESSiON UiD USER SEAT LEADER CLASS TTY iDLE SiNCE
+No sessions.
+Id=seat0
+CanTTY=yes
+CanGraphical=yes
+Sessions=
+IdleHint=yes
+IdleSinceHint=0
+IdleSinceHintMonotonic=0
+crw-------. 1 root tty  4, 1 Oca  2 15:21 /dev/tty1
+
+/dev/dri:
+toplam 0
+drwxr-xr-x. 2 root root         80 Oca  2 15:21 by-path
+crw-rw----. 1 root video  226,   1 Oca  2 15:21 card1
+crw-rw-rw-. 1 root render 226, 128 Oca  2 15:21 renderD128
+tty1
+connected
+=== SON 1
+=== ARRISTO-DENEME 2
+● arristo-kur.service - Arristo kurulum ekranı
+     Loaded: loaded (/etc/systemd/system/arristo-kur.service; enabled; preset: disabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Sat 2027-01-02 15:21:20 UTC; 26s ago
+ Invocation: 5ce0e580d4d046f6b21051d80c08b421
+   Main PID: 1274 (dbus-run-sessio)
+      Tasks: 8 (limit: 9354)
+     Memory: 88.7M (peak: 89.4M)
+        CPU: 568ms
+     CGroup: /system.slice/arristo-kur.service
+             ├─1274 /usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
+             ├─1276 dbus-daemon --nofork --print-address 4 --session
+             ├─1277 /usr/bin/cage -s -- /usr/bin/arristo-kur
+             └─1279 /usr/bin/python3 /usr/bin/arristo-kur
+
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus 
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.029 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+dbus-daemon[1265]: [session uid=0 pid=1265 pidfd=5] Reloaded configuration
+arristo-kur.service: Deactivated successfully.
+arristo-kur.service: Scheduled restart job, restart counter is at 2.
+Started arristo-kur.service - Arristo kurulum ekranı.
+00:00:00.000 [INFO] [libseat] [libseat/libseat.c:62] Seat opened with backend 'seatd'
+00:00:00.000 [INFO] [libseat] [libseat/backend/seatd.c:218] Enabling seat
+00:00:00.000 [INFO] [backend/session/session.c:117] Successfully loaded libseat session
+00:00:00.001 [INFO] [backend/backend.c:248] Found 1 GPUs
+00:00:00.001 [INFO] [backend/drm/backend.c:225] Initializing DRM backend for /dev/dri/card1 (virtio_gpu)
+00:00:00.001 [INFO] [backend/drm/drm.c:117] DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT supported
+00:00:00.002 [INFO] [backend/drm/drm.c:312] Found 1 DRM CRTCs
+00:00:00.002 [INFO] [backend/drm/drm.c:270] Found 2 DRM planes
+00:00:00.002 [INFO] [../cage.c:201] Running as root user, this is dangerous
+00:00:00.002 [INFO] [util/env.c:25] Loading WLR_RENDERER option: pixman
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.199 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [backend/drm/drm.c:1781] Scanning DRM connectors on /dev/dri/card1
+00:00:00.214 [INFO] [backend/drm/drm.c:1837] Found connector 'Virtual-1'
+00:00:00.214 [INFO] [backend/drm/drm.c:1862] 'Virtual-1' connected
+00:00:00.214 [INFO] [backend/drm/drm.c:1646] Detected modes:
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x900 @ 74.999 Hz (preferred)
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   5120x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   4096x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1440 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2560x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1856x1392 @ 59.995 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1792x1344 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2048x1152 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1200 @ 59.885 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x1200 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1680x1050 @ 59.954 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1400x1050 @ 59.978 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x1024 @ 60.020 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1440x900 @ 59.887 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x960 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1360x768 @ 60.015 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus
+avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus permissive=1
+SESSiON UiD USER SEAT LEADER CLASS TTY iDLE SiNCE
+No sessions.
+Id=seat0
+CanTTY=yes
+CanGraphical=yes
+Sessions=
+IdleHint=yes
+IdleSinceHint=0
+IdleSinceHintMonotonic=0
+crw-------. 1 root tty  4, 1 Oca  2 15:21 /dev/tty1
+
+/dev/dri:
+toplam 0
+drwxr-xr-x. 2 root root         80 Oca  2 15:21 by-path
+crw-rw----. 1 root video  226,   1 Oca  2 15:21 card1
+crw-rw-rw-. 1 root render 226, 128 Oca  2 15:21 renderD128
+tty1
+connected
+=== SON 2
+=== ARRISTO-DENEME 3
+● arristo-kur.service - Arristo kurulum ekranı
+     Loaded: loaded (/etc/systemd/system/arristo-kur.service; enabled; preset: disabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Sat 2027-01-02 15:21:20 UTC; 41s ago
+ Invocation: 5ce0e580d4d046f6b21051d80c08b421
+   Main PID: 1274 (dbus-run-sessio)
+      Tasks: 8 (limit: 9354)
+     Memory: 88.7M (peak: 89.4M)
+        CPU: 568ms
+     CGroup: /system.slice/arristo-kur.service
+             ├─1274 /usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
+             ├─1276 dbus-daemon --nofork --print-address 4 --session
+             ├─1277 /usr/bin/cage -s -- /usr/bin/arristo-kur
+             └─1279 /usr/bin/python3 /usr/bin/arristo-kur
+
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus 
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.029 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+dbus-daemon[1265]: [session uid=0 pid=1265 pidfd=5] Reloaded configuration
+arristo-kur.service: Deactivated successfully.
+arristo-kur.service: Scheduled restart job, restart counter is at 2.
+Started arristo-kur.service - Arristo kurulum ekranı.
+00:00:00.000 [INFO] [libseat] [libseat/libseat.c:62] Seat opened with backend 'seatd'
+00:00:00.000 [INFO] [libseat] [libseat/backend/seatd.c:218] Enabling seat
+00:00:00.000 [INFO] [backend/session/session.c:117] Successfully loaded libseat session
+00:00:00.001 [INFO] [backend/backend.c:248] Found 1 GPUs
+00:00:00.001 [INFO] [backend/drm/backend.c:225] Initializing DRM backend for /dev/dri/card1 (virtio_gpu)
+00:00:00.001 [INFO] [backend/drm/drm.c:117] DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT supported
+00:00:00.002 [INFO] [backend/drm/drm.c:312] Found 1 DRM CRTCs
+00:00:00.002 [INFO] [backend/drm/drm.c:270] Found 2 DRM planes
+00:00:00.002 [INFO] [../cage.c:201] Running as root user, this is dangerous
+00:00:00.002 [INFO] [util/env.c:25] Loading WLR_RENDERER option: pixman
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.199 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [backend/drm/drm.c:1781] Scanning DRM connectors on /dev/dri/card1
+00:00:00.214 [INFO] [backend/drm/drm.c:1837] Found connector 'Virtual-1'
+00:00:00.214 [INFO] [backend/drm/drm.c:1862] 'Virtual-1' connected
+00:00:00.214 [INFO] [backend/drm/drm.c:1646] Detected modes:
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x900 @ 74.999 Hz (preferred)
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   5120x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   4096x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1440 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2560x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1856x1392 @ 59.995 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1792x1344 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2048x1152 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1200 @ 59.885 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x1200 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1680x1050 @ 59.954 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1400x1050 @ 59.978 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x1024 @ 60.020 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1440x900 @ 59.887 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x960 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1360x768 @ 60.015 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus
+avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus permissive=1
+SESSiON UiD USER SEAT LEADER CLASS TTY iDLE SiNCE
+No sessions.
+Id=seat0
+CanTTY=yes
+CanGraphical=yes
+Sessions=
+IdleHint=yes
+IdleSinceHint=0
+IdleSinceHintMonotonic=0
+crw-------. 1 root tty  4, 1 Oca  2 15:21 /dev/tty1
+
+/dev/dri:
+toplam 0
+drwxr-xr-x. 2 root root         80 Oca  2 15:21 by-path
+crw-rw----. 1 root video  226,   1 Oca  2 15:21 card1
+crw-rw-rw-. 1 root render 226, 128 Oca  2 15:21 renderD128
+tty1
+connected
+=== SON 3
+=== ARRISTO-DENEME 4
+● arristo-kur.service - Arristo kurulum ekranı
+     Loaded: loaded (/etc/systemd/system/arristo-kur.service; enabled; preset: disabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Sat 2027-01-02 15:21:20 UTC; 57s ago
+ Invocation: 5ce0e580d4d046f6b21051d80c08b421
+   Main PID: 1274 (dbus-run-sessio)
+      Tasks: 10 (limit: 9354)
+     Memory: 91.7M (peak: 91.7M)
+        CPU: 594ms
+     CGroup: /system.slice/arristo-kur.service
+             ├─1274 /usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
+             ├─1276 dbus-daemon --nofork --print-address 4 --session
+             ├─1277 /usr/bin/cage -s -- /usr/bin/arristo-kur
+             ├─1279 /usr/bin/python3 /usr/bin/arristo-kur
+             └─1327 curl -sf -m 8 -o /dev/null "https://ghcr.io/token?scope=repository:tberacan/arristo:pull"
+
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+Oca 02 15:21:21 fedora dbus-run-session[1277]: 00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:
+Oca 02 15:21:21 fedora dbus-daemon[1276]: avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus 
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.029 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+dbus-daemon[1265]: [session uid=0 pid=1265 pidfd=5] Reloaded configuration
+arristo-kur.service: Deactivated successfully.
+arristo-kur.service: Scheduled restart job, restart counter is at 2.
+Started arristo-kur.service - Arristo kurulum ekranı.
+00:00:00.000 [INFO] [libseat] [libseat/libseat.c:62] Seat opened with backend 'seatd'
+00:00:00.000 [INFO] [libseat] [libseat/backend/seatd.c:218] Enabling seat
+00:00:00.000 [INFO] [backend/session/session.c:117] Successfully loaded libseat session
+00:00:00.001 [INFO] [backend/backend.c:248] Found 1 GPUs
+00:00:00.001 [INFO] [backend/drm/backend.c:225] Initializing DRM backend for /dev/dri/card1 (virtio_gpu)
+00:00:00.001 [INFO] [backend/drm/drm.c:117] DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT supported
+00:00:00.002 [INFO] [backend/drm/drm.c:312] Found 1 DRM CRTCs
+00:00:00.002 [INFO] [backend/drm/drm.c:270] Found 2 DRM planes
+00:00:00.002 [INFO] [../cage.c:201] Running as root user, this is dangerous
+00:00:00.002 [INFO] [util/env.c:25] Loading WLR_RENDERER option: pixman
+00:00:00.002 [INFO] [render/pixman/renderer.c:333] Creating pixman renderer
+00:00:00.002 [ERROR] [xwayland/server.c:473] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.002 [ERROR] [../cage.c:567] Cannot create XWayland server
+00:00:00.199 [INFO] [../seat.c:141] Input device QEMU QEMU USB Tablet cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [../seat.c:141] Input device VirtualPS/2 VMware VMMouse cannot be mapped to an output device
+00:00:00.213 [INFO] [backend/drm/drm.c:1781] Scanning DRM connectors on /dev/dri/card1
+00:00:00.214 [INFO] [backend/drm/drm.c:1837] Found connector 'Virtual-1'
+00:00:00.214 [INFO] [backend/drm/drm.c:1862] 'Virtual-1' connected
+00:00:00.214 [INFO] [backend/drm/drm.c:1646] Detected modes:
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x900 @ 74.999 Hz (preferred)
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   5120x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   4096x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   3840x2160 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1440 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2560x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1856x1392 @ 59.995 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1792x1344 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   2048x1152 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1200 @ 59.885 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1920x1080 @ 50.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1600x1200 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1680x1050 @ 59.954 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1400x1050 @ 59.978 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x1024 @ 60.020 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1440x900 @ 59.887 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x960 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1360x768 @ 60.015 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1280x768 @ 59.870 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   1024x768 @ 60.004 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   800x600 @ 60.317 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 60.000 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1670]   640x480 @ 59.940 Hz
+00:00:00.214 [INFO] [backend/drm/drm.c:1707] Physical size: 400x220
+00:00:00.214 [INFO] [backend/drm/drm.c:1896] connector Virtual-1: Requesting modeset
+00:00:00.263 [INFO] [backend/drm/drm.c:980] connector Virtual-1: Modesetting with 1600x900 @ 74.999 Hz
+avc:  denied  { send_msg } for msgtype=method_call interface=org.freedesktop.DBus member=Hello dest=org.freedesktop.DBus spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus
+avc:  denied  { acquire_svc } for service=org.arristo.Kur spid=1279 scontext=system_u:system_r:kernel_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dbus permissive=1
+SESSiON UiD USER SEAT LEADER CLASS TTY iDLE SiNCE
+No sessions.
+Id=seat0
+CanTTY=yes
+CanGraphical=yes
+Sessions=
+IdleHint=yes
+IdleSinceHint=0
+IdleSinceHintMonotonic=0
+crw-------. 1 root tty  4, 1 Oca  2 15:21 /dev/tty1
+
+/dev/dri:
+toplam 0
+drwxr-xr-x. 2 root root         80 Oca  2 15:21 by-path
+crw-rw----. 1 root video  226,   1 Oca  2 15:21 card1
+crw-rw-rw-. 1 root render 226, 128 Oca  2 15:21 renderD128
+tty1
+connected
+=== SON 4
+cat: /run/arristo-kur.durum: Böyle bir dosya ya da dizin yok
+tail: '/run/arristo-kur.log' okuma için açılamadı: Böyle bir dosya ya da dizin yok
+Mem:            7918         472        7028          50         695        7445
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+cat: /run/arristo-kur.durum: Böyle bir dosya ya da dizin yok
+tail: '/run/arristo-kur.log' okuma için açılamadı: Böyle bir dosya ya da dizin yok
+Mem:            7918         470        7027          50         698        7447
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         515        6568          50        1114        7402
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         515        5949          50        1734        7403
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         517        5288          50        2395        7401
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         539        4614          50        3050        7378
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         553        3914          50        3741        7364
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         570        3306          50        4339        7347
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         621        2616          50        4996        7296
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         623        2334          50        5289        7294
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         625        1689          50        5934        7293
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         645        1221          50        6387        7273
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         662         716          50        6877        7256
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         691         236          50        7336        7226
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         630         160          50        7482        7287
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         635         202          50        7432        7282
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         648         130          50        7490        7269
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         638         194          50        7437        7279
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         656         182          50        7430        7261
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         654         221          50        7394        7264
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         674         160          50        7434        7243
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         678         209          50        7382        7240
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         683         216          50        7370        7235
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         699         187          50        7383        7218
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         702         137          50        7430        7216
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         728         191          50        7349        7189
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         701         196          50        7371        7216
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         713         227          50        7329        7205
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         733         146          50        7390        7185
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         746         144          50        7379        7171
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         756         202          50        7310        7161
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         762         190          50        7317        7156
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         776         138          50        7355        7142
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         791         195          50        7282        7126
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         811         124          50        7334        7107
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         829         192          50        7248        7089
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         838         183          50        7247        7080
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         854         186          50        7228        7063
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         866         200          50        7203        7052
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         860         157          50        7251        7057
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         869         258          50        7142        7049
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         862         247          50        7159        7055
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         866         410          50        6993        7052
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         858         131          50        7280        7059
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         864         121          50        7284        7053
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         862         117          50        7290        7056
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         864         194          50        7211        7054
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         869         404          50        6995        7048
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Creating root filesystem (btrfs) on device /dev/vdb3 (size=74.6 GB)
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Mem:            7918         861         159          50        7249        7057
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Deploying container image...
+Mem:            7918         886         201          50        7182        7031
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Deploying container image...
+Mem:            7918         927         211          50        7151        6991
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Deploying container image...
+Mem:            7918        1268         122          50        6879        6649
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Deploying container image...
+Mem:            7918        1281         148          50        6839        6636
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Deploying container image...
+Mem:            7918        1389         637          50        6243        6528
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+> mkfs.btrfs -U 88cf13c7-46a1-4ff7-912b-6b53c5fd06ad -L root /dev/vdb3
+Creating ESP filesystem
+> mkfs.fat /dev/vdb2 -n EFI-SYSTEM
+Initializing ostree layout
+layers already present: 0; layers needed: 128 (5.1 GB)
+Deploying container image...
+Mem:            7918        1495        2956          50        3818        6422
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+Added 30_uefi-firmware.cfg
+Added 41_custom.cfg
+Installed: grub.cfg
+Installed: bootuuid.cfg
+Installed: "EFI/fedora/grub.cfg"
+Installed: "EFI/fedora/bootuuid.cfg"
+Mem:            7918        1326        3734          50        3209        6591
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+ARRISTO-KUR-BITTI
+Installed: "EFI/fedora/bootuuid.cfg"
+Trimming root
+.: 57,2 GiB (61442244608 bytes) trimmed
+Finalizing filesystem root
+Unmounting filesystems
+Installation complete!
+Mem:            7918         769        4440          50        3060        7148
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+ARRISTO-KUR-BITTI
+Installed: "EFI/fedora/bootuuid.cfg"
+Trimming root
+.: 57,2 GiB (61442244608 bytes) trimmed
+Finalizing filesystem root
+Unmounting filesystems
+Installation complete!
+Mem:            7918         757        4452          50        3060        7160
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
+ARRISTO-KUR-BASLADI
+ARRISTO-KUR-BITTI
+Installed: "EFI/fedora/bootuuid.cfg"
+Trimming root
+.: 57,2 GiB (61442244608 bytes) trimmed
+Finalizing filesystem root
+Unmounting filesystems
+Installation complete!
+Mem:            7918         747        4462          50        3060        7171
+LiveOS_rootfs   1,6G   23M  1,6G        2% /
+tmpfs           4,7G     0  4,7G        0% /var/tmp
+tmpfs           1,6G   23M  1,6G        2% /run
