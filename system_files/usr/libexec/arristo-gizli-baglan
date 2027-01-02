@@ -31,7 +31,7 @@ def kos(*komut, sure=30):
 def bildir(baslik, metin, *dugme):
     """Sneak bildirimleri susturur, bu yüzden önemli sayılır: bağlantının durumu her zaman görünmeli."""
     ek = [x for ad, yazi in dugme for x in ("-A", f"{ad}={yazi}")]
-    return kos("notify-send", "-u", "critical", "-a", "Sneak", "-i", "arristo-sneak", *ek, baslik, metin, sure=3600).stdout.strip()
+    return kos("notify-send", "-u", "critical", "-h", "string:x-canonical-private-synchronous:arristo-gizli", "-a", "Sneak", "-i", "arristo-sneak", *ek, baslik, metin, sure=3600).stdout.strip()
 
 
 def tor_mu():

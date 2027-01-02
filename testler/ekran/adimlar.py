@@ -705,7 +705,7 @@ def gizli(m):
     m.ssh("for i in $(seq 50); do [ -e $XDG_RUNTIME_DIR/arristo-gizli ] && break; sleep 2; done; ls $XDG_RUNTIME_DIR | grep arristo; echo '-- kişi'; " + IP + "echo '-- root'; sudo " + IP
           + "echo '-- ad çözme'; getent hosts example.com; echo '-- udp (gelmemeli)'; timeout 8 python3 -c \"import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(5); "
           "s.sendto(b'\\x1b'+47*b'\\0', ('162.159.200.1', 123)); print('SIZDI', len(s.recv(99)))\"; echo '-- ping (gelmemeli)'; ping -c1 -W3 1.1.1.1; echo '-- ipv6 (gelmemeli)'; curl -6 -s -m 8 https://ipv6.google.com | head -c 50; "
-          "echo \"kod=$?\"; echo '-- doğrudan dns (tor yanıtlar)'; timeout 9 resolvectl query torproject.org | head -3; sudo cat /run/arristo-tor/kayit | tail -4; "
+          "echo \"kod=$?\"; echo '-- doğrudan dns (tor yanıtlar)'; timeout 9 resolvectl query torproject.org | head -3; sudo cat /run/arristo-tor/kayit | tail -4; systemctl status arristo-gizli --no-pager | head -14; "
           "journalctl --user -b -u arristo-gizli-baglan --no-pager | tail; sudo ausearch -m avc -ts boot 2>/dev/null | grep -i tor | tail -5", 300, "131-bagli.txt")
     m.cek("131-bagli", 2)
     m.ssh("sudo systemctl stop arristo-gizli.service; echo '-- Tor durdu, duvar duruyor: internet gelmemeli'; " + IP + "sudo nft list tables; sleep 75", 200, "132-cokme.txt")

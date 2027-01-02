@@ -1,5 +1,4 @@
 # Sneak modunda bütün bilgisayarı Tor'a bağlayan ayar. Aracı olarak çalışmaz, kimsenin trafiğini taşımaz.
-User toranon
 DataDirectory /var/lib/tor
 ClientOnly 1
 SocksPort 127.0.0.1:9050

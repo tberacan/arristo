@@ -3,14 +3,23 @@ Description=Arristo gizli bağlantı (Tor)
 After=network-online.target
 
 [Service]
+User=toranon
+Group=toranon
+# Fedora'nın Tor kuralı yalnız bilinen kapılara izin veriyor, bütün bilgisayarı bağlayan kapılar onda yok.
+# Bu yüzden kuralın dışında çalışır, yerine aşağıdaki sınırlar konur: yetkisi yok, yalnız kendi klasörüne yazar.
+# Doğrudan tor yerine bash: o etiketle yalnız bin_t dosyadan başlanabiliyor.
 SELinuxContext=-system_u:system_r:unconfined_service_t:s0
 RuntimeDirectory=arristo-tor
 RuntimeDirectoryMode=0755
-ExecStartPre=/usr/bin/install -d -o toranon -g toranon -m 0700 /var/lib/tor
-ExecStartPre=/usr/bin/install -o toranon -g toranon -m 0644 /dev/null /run/arristo-tor/kayit
-ExecStart=/usr/bin/tor --defaults-torrc /dev/null -f /usr/share/arristo/tor/torrc
+UMask=0022
+ExecStartPre=+/usr/bin/install -d -o toranon -g toranon -m 0700 /var/lib/tor
+ExecStart=/usr/bin/bash -c 'exec /usr/bin/tor --defaults-torrc /dev/null -f /usr/share/arristo/tor/torrc'
 Restart=on-failure
 RestartSec=3
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=-/var/lib/tor
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
 LimitNOFILE=32768
