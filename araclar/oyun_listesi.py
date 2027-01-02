@@ -15,6 +15,7 @@ from pathlib import Path
 
 KOK = Path(__file__).resolve().parent.parent / "system_files/usr/share/arristo"
 sys.path.insert(0, str(KOK / "python"))
+import arristo_ayrinti as ay  # noqa: E402
 import arristo_guc as g  # noqa: E402
 import arristo_oyunum as o  # noqa: E402
 
@@ -54,6 +55,15 @@ def protondb(yol):
     ozet = {no: k for no, k in ozet.items() if k}
     (KOK / "oyun/donanim.json").write_text(json.dumps(ozet, separators=(",", ":")).replace("},", "},\n") + "\n", "utf-8")
     print(len(ozet), "oyunda ekran kartı özeti")
+    # Hangi ayarla nasıl çalışmış
+    sayac = collections.defaultdict(ay.Sayac)
+    for x in bildirimler:
+        no, r = str(((x.get("app") or {}).get("steam") or {}).get("appId") or ""), x.get("responses") or {}
+        if no in gecerli_no and r.get("verdict") in ("yes", "no") and int(x.get("timestamp") or 0) > en_yeni - AY18:
+            sayac[no].ekle(r)
+    ayrinti = {no: s for no, c in sorted(sayac.items(), key=lambda s: int(s[0])) if len(s := c.ozet()) > 1}
+    (KOK / "oyun/ayrinti.json").write_text("{\n" + ",\n".join(f'"{no}":{json.dumps(s, separators=(",", ":"))}' for no, s in ayrinti.items()) + "\n}\n", "utf-8")
+    print(len(ayrinti), "oyunun ayrıntısı")
 
 
 def en_yeni(adlar):

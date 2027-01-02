@@ -43,7 +43,7 @@ class Liste(unittest.TestCase):
 class Yenileme(unittest.TestCase):
     def test_bozuk_veri_eldekini_ezmez(self):
         with tempfile.TemporaryDirectory() as t:
-            iyi = {ad: json.loads((KOK / "oyun" / ad).read_text("utf-8")) for ad in ("hile-korumasi.json", "protondb.json", "donanim.json", "denenenler.json")}
+            iyi = {ad: json.loads((KOK / "oyun" / ad).read_text("utf-8")) for ad in ("hile-korumasi.json", "protondb.json", "donanim.json", "ayrinti.json", "denenenler.json")}
             self.addCleanup(lambda e=(o.indir, o.ONBELLEK): (setattr(o, "indir", e[0]), setattr(o, "ONBELLEK", e[1]), o._veri.cache_clear()))
             o.ONBELLEK = Path(t) / "oyun"
             for bozuk in ([], {}, {"oyunlar": [[1]]}, "x", {"a": 1}):

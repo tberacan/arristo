@@ -10,6 +10,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_ayrinti as ay  # noqa: E402
 import arristo_guc as g  # noqa: E402
 import arristo_oyunum as o  # noqa: E402
 
@@ -53,8 +54,21 @@ CSS = """
 .kapak:hover > box > overlay, .kapak:focus-visible > box > overlay { transform: scale(1.04); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
 .kapak .ad { font-size: 12.5px; font-weight: 500; color: #c3cad1; }
 .kapak .yer-tutan { font-size: 17px; font-weight: 700; color: #dfe4e9; }
-.lamba { min-width: 13px; min-height: 13px; border-radius: 99px; border: 3px solid #0a0e13; }
-.lamba.yesil { background-color: #4FC07D; } .lamba.sari { background-color: #F0C648; } .lamba.kirmizi { background-color: #E5574B; }
+.kapak .durum { font-size: 11.5px; font-weight: 500; }
+.durum.yesil, .rakam.yesil, .buyuk-durum.yesil { color: #84D6A0; }
+.durum.sari, .rakam.sari, .buyuk-durum.sari { color: #F0CF6B; }
+.durum.kirmizi, .rakam.kirmizi, .buyuk-durum.kirmizi { color: #F28B82; }
+.afis { border-radius: 14px; background-image: linear-gradient(#1c2733, #121a22); box-shadow: 0 12px 34px rgba(0,0,0,.5); }
+.buyuk-ad { font-size: 27px; font-weight: 700; }
+.buyuk-durum { font-size: 18px; font-weight: 600; }
+.bolum { font-size: 17px; font-weight: 700; }
+.soz { font-size: 14.5px; color: #c3cad1; }
+.kutu { border-radius: 16px; background-color: rgba(255,255,255,.045); }
+.kutu > .sira { padding: 13px 16px; }
+.kutu > .sira:not(:first-child) { border-top: 1px solid rgba(255,255,255,.06); }
+.sira .baslik { font-size: 14.5px; font-weight: 600; }
+.sira .aciklama { font-size: 13px; color: #9aa4ae; }
+.rakam { font-size: 19px; font-weight: 700; }
 .suzgec { border-radius: 16px; padding: 4px 16px; font-weight: 500; background-color: rgba(255,255,255,.06); }
 .suzgec:checked { background-color: #f1f2f3; color: #0a0e13; }
 .dipnot { font-size: 12px; color: #6f7a85; }
@@ -68,7 +82,7 @@ def yazi(metin, *sinif, **ek):
 
 
 class Katalog:
-    """Kapaklar ve köşelerinde küçük ışık. Fiyat, puan, reklam yok."""
+    """Kapaklar, altında oyunun adı ve durumu. Fiyat, puan, reklam yok. Kapağa basınca ayrıntısı açılır."""
     SUZGECLER = (("", "Hepsi"), (o.YESIL, "Çalışır"), (o.SARI, "Duruma göre"), (o.KIRMIZI, "Çalışmaz"))
 
     def __init__(self, uyg):
@@ -144,12 +158,12 @@ class Katalog:
         tutan = Gtk.Label(label=x.ad, wrap=True, justify=Gtk.Justification.CENTER, css_classes=["yer-tutan"], margin_start=10, margin_end=10,
                           max_width_chars=12, ellipsize=3, lines=4)
         ust.add_overlay(tutan)
-        ust.add_overlay(Gtk.Box(css_classes=["lamba", k.renk], halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=8, margin_end=8))
-        ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         ic.append(ust)
-        ic.append(Gtk.Label(label=x.ad, css_classes=["ad"], ellipsize=3, max_width_chars=18))
+        ic.append(Gtk.Label(label=x.ad, css_classes=["ad"], ellipsize=3, max_width_chars=18, margin_top=6))
+        ic.append(Gtk.Label(label=k.baslik, css_classes=["durum", k.renk], ellipsize=3, max_width_chars=22))
         dugme = Gtk.Button(child=ic, css_classes=["kapak"], tooltip_text=f"{x.ad}: {k.baslik}")
-        dugme.connect("clicked", lambda _d: self.uyg.katalogdan(x, uyum))
+        dugme.connect("clicked", lambda _d: self.uyg.ayrinti_ac(x, uyum, resim.get_paintable()))
         cocuk = Gtk.FlowBoxChild(child=dugme, focusable=False)
         cocuk.renk = k.renk
 
@@ -164,6 +178,114 @@ class Katalog:
         if adres:
             self.havuz.submit(getir)
         return cocuk
+
+
+class Ayrinti:
+    """Tek oyunun sayfası: nasıl açılır, hangi ayar kullanılmış, nerede sorun çıkıyor, senin bilgisayarında ne olur."""
+
+    def __init__(self, uyg, x, uyum, kapak):
+        self.uyg, self.x = uyg, x
+        k, veri = o.karar(x, uyum), o.ayrinti(x)
+        self.ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=28, margin_end=28, margin_top=8, margin_bottom=34)
+        self.ic.append(self.tepe(k, kapak))
+        if x.sart and x.durum == "Running":
+            hazirla = Gtk.Button(label="Hazırlığı aç", css_classes=["pill", "suggested-action"], halign=Gtk.Align.START, margin_top=20)
+            hazirla.connect("clicked", lambda _d: Gio.Subprocess.new(["arristo-fortnite"], Gio.SubprocessFlags.NONE))
+            self.ic.append(hazirla)
+        if k.renk == o.KIRMIZI and x.durum in ("Denied", "Broken", "Planned"):
+            self.bolum("Ne yapabilirsin?", "Bu engel oyunun hile korumasından geliyor, ayar değiştirerek aşılmaz. Oynamak için Windows gerekiyor.")
+        else:
+            if x.steam:
+                self.bende = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["kutu"])
+                self.bende.append(self.sira(ay.Satir("Bakılıyor…", "")))
+                self.bolum("Senin bilgisayarında", "", self.bende)
+                threading.Thread(target=self.bilgisayar, daemon=True).start()
+            self.oyuncular(veri)
+        alt = yazi("", "dipnot", margin_top=26)
+        alt.set_markup("Kaynak: ProtonDB oyuncu bildirimleri (son 18 ay), Steam, Are We Anti-Cheat Yet"
+                       + (f'  ·  <a href="https://www.protondb.com/app/{x.steam}">Oyuncu yorumları</a>' if x.steam.isdigit() else ""))
+        self.ic.append(alt)
+        cerceve = Adw.ToolbarView(css_classes=["sahne", k.renk], content=Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(maximum_size=720, child=self.ic)))
+        cerceve.add_top_bar(Adw.HeaderBar(show_title=False))
+        self.kok = Adw.NavigationPage(title=x.ad, child=cerceve)
+
+    def tepe(self, k, kapak):
+        kutu = Gtk.Box(spacing=26)
+        if kapak:
+            afis = Gtk.Overlay(child=Gtk.Box(width_request=168, height_request=252), overflow=Gtk.Overflow.HIDDEN, css_classes=["afis"], valign=Gtk.Align.START)
+            afis.add_overlay(Gtk.Picture(paintable=kapak, content_fit=Gtk.ContentFit.COVER, can_shrink=True))
+            kutu.append(afis)
+        sag = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, valign=Gtk.Align.CENTER, hexpand=True)
+        for metin, sinif in ((self.x.ad, ["buyuk-ad"]), (k.baslik, ["buyuk-durum", k.renk]), (k.sebep, ["soz"]), (o.denendi(self.x), ["denendi"])):
+            if metin:
+                sag.append(Gtk.Label(label=metin, wrap=True, xalign=0, css_classes=sinif))
+        kutu.append(sag)
+        return kutu
+
+    def bolum(self, baslik, soz="", icerik=None):
+        self.ic.append(Gtk.Label(label=baslik, xalign=0, css_classes=["bolum"], margin_top=28, margin_bottom=6 if soz else 10))
+        if soz:
+            self.ic.append(Gtk.Label(label=soz, xalign=0, wrap=True, css_classes=["soz"], margin_bottom=12 if icerik else 0))
+        if icerik:
+            self.ic.append(icerik)
+
+    def sira(self, s):
+        kutu = Gtk.Box(spacing=14, css_classes=["sira"])
+        sol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
+        sol.append(Gtk.Label(label=s.baslik, xalign=0, wrap=True, css_classes=["baslik"]))
+        if s.aciklama:
+            sol.append(Gtk.Label(label=s.aciklama, xalign=0, wrap=True, css_classes=["aciklama"]))
+        kutu.append(sol)
+        if s.kopya:
+            d = Gtk.Button(label="Kopyala", css_classes=["secenek"], valign=Gtk.Align.CENTER, tooltip_text=s.kopya)
+            d.connect("clicked", lambda d: (d.get_clipboard().set(s.kopya), d.set_label("Kopyalandı"),
+                                            GLib.timeout_add(1800, lambda: d.set_label("Kopyala") and False)))
+            kutu.append(d)
+        if s.deger:
+            kutu.append(Gtk.Label(label=s.deger, xalign=1, width_chars=5, css_classes=["rakam", *([s.renk] if s.renk else [])]))
+        return kutu
+
+    def liste(self, satirlar):
+        kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["kutu"])
+        for s in satirlar:
+            kutu.append(self.sira(s))
+        return kutu
+
+    def oyuncular(self, veri):
+        if not veri:
+            self.bolum("Nasıl açılır?", "Steam'den kurup Oyna'ya basmayı dene. Bu oyun için ayrıntı verecek kadar oyuncu yazmamış.")
+            return
+        soz, yollar = ay.nasil_calisir(veri)
+        self.bolum("Nasıl açılır?", soz, self.liste(yollar) if yollar else None)
+        if ayarlar := ay.ayarlar(veri):
+            self.bolum("Oyuncuların kullandığı ayarlar", "Oyun zaten düzgün çalışıyorsa hiçbirine gerek yok. Kopyala, sonra Steam'de oyuna sağ tıkla: "
+                       "Özellikler › Genel › Başlatma seçenekleri. Yüzde, ayarı kullananların kaçında oyunun çalıştığını gösterir.", self.liste(ayarlar))
+        sorunlar = ay.sorunlar(veri)
+        if sorunlar:
+            self.bolum("Çıkabilen sorunlar", "", self.liste(sorunlar))
+        elif sorunlar is not None:
+            self.bolum("Çıkabilen sorunlar", "Oynayanlar belirgin bir sorun bildirmemiş.")
+        if online := ay.online(veri):
+            self.bolum("Arkadaşlarınla", "", self.liste([online]))
+
+    def bilgisayar(self):
+        try:
+            _pc, karar, ayni = self.uyg.pcye_bak(self.x)
+        except Exception as h:  # kutu sonsuza kadar beklemesin
+            print(f"arristo-oyunum: {h!r}", file=sys.stderr)
+            karar = ayni = None
+        satirlar = [ay.Satir(karar[0], karar[1])] if karar else []
+        if ayni:
+            satirlar.append(ay.Satir(ayni[0][0].upper() + ayni[0][1:] + "lar", f"{ayni[1]} oyuncudan.", f"%{ayni[2]}", ay.renk(ayni[2])))
+
+        def yaz():
+            while eski := self.bende.get_first_child():
+                self.bende.remove(eski)
+            for s in satirlar or [ay.Satir("Karşılaştıracak bilgi yok", "Oyunun sayfasında ekran kartı yazmıyor ya da senin kartın tanınmadı.")]:
+                self.bende.append(self.sira(s))
+            return False
+        GLib.idle_add(yaz)
 
 
 class Oyunum(Uygulama):
@@ -218,15 +340,8 @@ class Oyunum(Uygulama):
         if self.gezinti.get_visible_page() is not self.katalog.kok:
             self.gezinti.push(self.katalog.kok)
 
-    def katalogdan(self, x, uyum):
-        """Kapağa basıldı: cevap ana ekranda görünür, üstteki Katalog düğmesi kalınan yere döner."""
-        self.sira += 1
-        self.giris.set_text(x.ad)
-        if self.bekleyen:
-            GLib.source_remove(self.bekleyen)
-            self.bekleyen = 0
-        self.goster(x, uyum, [])
-        self.gezinti.pop()
+    def ayrinti_ac(self, x, uyum, kapak=None):
+        self.gezinti.push(Ayrinti(self, x, uyum, kapak).kok)
 
     def temizle(self, renk="", bos=False):
         self.katalog_dugmesi.set_visible(not bos)
@@ -360,6 +475,10 @@ class Oyunum(Uygulama):
             self.bende.append(yazi("Bakılıyor…", "deger"))
             self.govde.append(self.bende)
             self.arkada(lambda: self.pcye_bak(x), self.pc_goster)
+        if o.ayrinti(x):
+            ac = Gtk.Button(label="Ayrıntılar", css_classes=["secenek"], halign=Gtk.Align.CENTER, margin_top=18)
+            ac.connect("clicked", lambda _d: self.ayrinti_ac(x, uyum))
+            self.govde.append(ac)
         if notu := o.denendi(x):
             self.govde.append(yazi(notu, "denendi", margin_top=14))
         if digerleri:

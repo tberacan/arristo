@@ -383,6 +383,12 @@ def katalog(m):
     for _ in range(2):
         m.tus("pgdn")
     m.cek("110-katalog-asagi", 5)
+    m.tikla(1290, 560)
+    m.cek("110-ayrinti-1", 7)
+    m.git(800, 600)
+    for _ in range(3):
+        m.tus("pgdn")
+    m.cek("110-ayrinti-2", 3)
     m.ssh("ls ~/.cache/arristo/oyun/kapak | wc -l; du -sh ~/.cache/arristo/oyun; journalctl --user -b -u t-y --no-pager | tail -20", cikti="110-kapak.txt")
     m.ssh(kapat + ac + "arristo-oyunum fortnite")
     m.cek("111-fortnite-cevap", 9)

@@ -20,6 +20,8 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+import arristo_ayrinti
+
 HAZIR = Path(os.environ.get("ARRISTO_OYUN_LISTESI", "/usr/share/arristo/oyun/hile-korumasi.json"))
 ONBELLEK = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "arristo/oyun"
 # Her gece GitHub'da yenilenir (.github/workflows/oyun-verisi.yml), bilgisayar günde bir bakar
@@ -78,6 +80,8 @@ def gecerli(ad, veri):
             return len([Oyun(x["ad"], x["steam"], x["durum"], tuple(x["koruma"]), x["yerli"], x["sart"]) for x in veri]) > 500
         if ad == "donanim.json":
             return len([int(no) + sum(int(n) + int(y) for n, y in k.values()) for no, k in veri.items()]) > 1000
+        if ad == "ayrinti.json":
+            return arristo_ayrinti.gecerli(veri)
         if ad == "protondb.json":
             return len([int(no) + int(n) + int(y) + len(a) for no, a, n, y in veri["oyunlar"]]) > 2000
         return all(str(k).isdigit() and isinstance(v, str) and len(v) < 200 for k, v in veri.items())
@@ -93,7 +97,7 @@ def yenile():
             return False
     except OSError:
         pass
-    for ad in ("hile-korumasi.json", "protondb.json", "donanim.json", "denenenler.json"):
+    for ad in ("hile-korumasi.json", "protondb.json", "donanim.json", "ayrinti.json", "denenenler.json"):
         try:
             veri = indir(GUNCEL + ad, 30)
             if not gecerli(ad, veri):
@@ -144,6 +148,10 @@ def ayni_kart(oyun, kart, marka):
         if n >= 5:
             return ne, n, y
     return None
+
+
+def ayrinti(oyun):
+    return _veri("ayrinti.json").get(oyun.steam) or {}
 
 
 def gereksinimler(steam_no):
