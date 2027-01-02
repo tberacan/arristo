@@ -169,6 +169,21 @@ def karar(oyun, uyum):
     return Karar(SARI, "Bilinmiyor", "Valve daha denememiş. Hikâyeli oyunların çoğu Proton ile açılır ama bu oyun için söz veremem.")
 
 
+def dayanaklar(oyun, uyum):
+    """Kararın dayandığı üç bilgi: (başlık, sonuç, renk). Renk "" ise nötr."""
+    koruma = {"Denied": ("İzin vermiyor", KIRMIZI), "Broken": ("Linux'ta çalışmıyor", KIRMIZI), "Planned": ("Destek gelmemiş", KIRMIZI),
+              "Running": ("Özel şart istiyor", KIRMIZI) if oyun.sart else ("Garantisi yok", SARI), "Supported": ("Destekliyor", YESIL)
+              }.get(oyun.durum, ("Bilinen engel yok", ""))
+    os_, deck = uyum or (0, 0)
+    if uyum is None:
+        valve = ("Bakılamadı" if oyun.steam else "Bilgi yok", "")
+    elif os_ == 2 or deck in (2, 3):
+        valve = ("Denedi, çalışıyor", YESIL) if os_ != 1 else ("Desteklenmiyor", KIRMIZI)
+    else:
+        valve = ("Desteklenmiyor", KIRMIZI) if 1 in (os_, deck) else ("Denememiş", "")
+    return (("Hile koruması", *koruma), ("Valve", *valve), ("Linux sürümü", *(("Var", YESIL) if oyun.yerli else ("Yok", ""))))
+
+
 def ara(aranan):
     """(oyunlar, Steam'e ulaşıldı mı)"""
     try:

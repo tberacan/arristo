@@ -19,13 +19,43 @@ if sys.argv[1:2] == ["--yaz"]:
         print(f"{k.renk}|{x.ad}|{x.steam}|{x.durum}|{k.baslik}|{k.sebep}")
     sys.exit(0)
 
-from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from arristo_ortak import Adw, Gdk, Gtk, Uygulama  # noqa: E402
 from gi.repository import Gio, GLib  # noqa: E402
 
-RENK = {o.YESIL: ("emblem-ok-symbolic", "success"), o.SARI: ("dialog-question-symbolic", "warning"), o.KIRMIZI: ("process-stop-symbolic", "error")}
+CSS = """
+.sahne { background-color: #0a0e13; }
+.sahne.yesil { background-image: radial-gradient(ellipse 70% 62% at 50% 34%, rgba(59,165,102,.26), rgba(59,165,102,0)); }
+.sahne.sari { background-image: radial-gradient(ellipse 70% 62% at 50% 34%, rgba(223,176,47,.20), rgba(223,176,47,0)); }
+.sahne.kirmizi { background-image: radial-gradient(ellipse 70% 62% at 50% 34%, rgba(214,72,61,.24), rgba(214,72,61,0)); }
+.sahne headerbar { background: none; }
+.isik { min-width: 132px; min-height: 132px; border-radius: 999px; color: #ffffff; background-color: #1a222b;
+        transition: background 300ms ease, box-shadow 300ms ease; }
+.isik.yesil { background-image: linear-gradient(#84D6A0, #3BA566); box-shadow: 0 0 0 14px rgba(59,165,102,.13), 0 0 70px rgba(59,165,102,.45); }
+.isik.sari { background-image: linear-gradient(#F5D878, #DFB02F); color: #3a2c05; box-shadow: 0 0 0 14px rgba(223,176,47,.12), 0 0 70px rgba(223,176,47,.35); }
+.isik.kirmizi { background-image: linear-gradient(#F28B82, #D6483D); box-shadow: 0 0 0 14px rgba(214,72,61,.13), 0 0 70px rgba(214,72,61,.42); }
+.hukum { font-size: 34px; font-weight: 700; }
+.oyun-adi { font-size: 18px; font-weight: 500; color: #dfe4e9; }
+.sebep { font-size: 15px; color: #aab3bc; }
+.soru { font-size: 32px; font-weight: 700; }
+.arama { min-height: 50px; border-radius: 25px; font-size: 17px; padding: 0 18px; background-color: rgba(255,255,255,.07); }
+.dayanak { padding: 12px 8px; border-radius: 16px; background-color: rgba(255,255,255,.045); }
+.dayanak .ad { font-size: 12px; color: #8b959f; }
+.dayanak .deger { font-size: 14px; font-weight: 600; }
+.dayanak .yesil { color: #84D6A0; } .dayanak .sari { color: #F5D878; } .dayanak .kirmizi { color: #F28B82; }
+.secenek { border-radius: 16px; padding: 4px 14px; font-weight: 400; background-color: rgba(255,255,255,.06); }
+.dipnot { font-size: 12px; color: #6f7a85; }
+"""
+SIMGE = {o.YESIL: "object-select-symbolic", o.SARI: "dialog-question-symbolic", o.KIRMIZI: "window-close-symbolic"}
+ORNEKLER = ("The Witcher 3", "Valorant", "GTA V", "Elden Ring")
+
+
+def yazi(metin, *sinif, **ek):
+    return Gtk.Label(label=metin, wrap=True, justify=Gtk.Justification.CENTER, css_classes=list(sinif), **ek)
 
 
 class Oyunum(Uygulama):
+    """Liste yerine tek cevap: ortada bir ışık, altında oyunun adı ve sebebi."""
+
     def __init__(self):
         super().__init__(application_id="org.arristo.Oyunum", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.sira = 0
@@ -34,87 +64,137 @@ class Oyunum(Uygulama):
     def do_command_line(self, satir):
         self.activate()
         if ad := " ".join(satir.get_arguments()[1:]).strip():
-            self.giris.set_text(ad)
-            self.ara()
+            self.sor(ad)
         return 0
 
     def pencere_ac(self):
         Gtk.Window.set_default_icon_name("org.arristo.Oyunum")
+        stil = Gtk.CssProvider()
+        stil.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), stil, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         threading.Thread(target=o.listeyi_yenile, daemon=True).start()
-        self.giris = Gtk.SearchEntry(placeholder_text="Oyunun adını yaz", search_delay=600, hexpand=True)
-        self.giris.connect("search-changed", lambda _g: self.ara())
+        self.giris = Gtk.Entry(placeholder_text="Oyunun adını yaz", css_classes=["arama"], width_request=440, halign=Gtk.Align.CENTER,
+                               primary_icon_name="system-search-symbolic")
         self.giris.connect("activate", lambda _g: self.ara())
-        self.sonuc = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=10, margin_bottom=24, margin_start=24, margin_end=24)
-        govde.append(self.giris)
-        govde.append(self.sonuc)
-        cerceve = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                                             child=Adw.Clamp(maximum_size=640, child=govde)))
-        cerceve.add_top_bar(Adw.HeaderBar())
-        cerceve.add_bottom_bar(Gtk.Label(label="Bilgi: Steam ve Are We Anti-Cheat Yet. Yazdığın ad yalnız aramak için Steam'e gider.", wrap=True,
-                                         css_classes=["ikincil", "caption"], margin_top=8, margin_bottom=10, margin_start=16, margin_end=16))
-        self.pencere = Adw.ApplicationWindow(application=self, title="Oyunum çalışır mı?", default_width=680, default_height=620, content=cerceve)
-        self.soyle("Steam, Epic ya da GOG fark etmez, adını yazman yeterli.")
+        self.bekleyen = 0
+        self.giris.connect("changed", lambda _g: self.yaziliyor())
+        self.govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, valign=Gtk.Align.CENTER, vexpand=True,
+                             margin_start=32, margin_end=32, margin_bottom=20)
+        self.dip = yazi("", "dipnot", margin_bottom=14, margin_start=16, margin_end=16)
+        self.soru = yazi("Oyunum çalışır mı?", "soru", margin_bottom=24)
+        self.ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for parca in (self.soru, self.giris, self.govde):
+            self.ic.append(parca)
+        self.sahne = Adw.ToolbarView(css_classes=["sahne"], content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.ic))
+        self.sahne.add_top_bar(Adw.HeaderBar(show_title=False))
+        self.sahne.add_bottom_bar(self.dip)
+        self.pencere = Adw.ApplicationWindow(application=self, title="Oyunum çalışır mı?", default_width=720, default_height=680, content=self.sahne)
+        self.karsila()
         return self.pencere
 
-    def temizle(self):
-        while eski := self.sonuc.get_first_child():
-            self.sonuc.remove(eski)
+    def temizle(self, renk="", bos=False):
+        # Boşken soru ve arama kutusu ortada durur, cevap gelince kutu yukarı çıkar
+        self.soru.set_visible(bos)
+        self.ic.set_valign(Gtk.Align.CENTER if bos else Gtk.Align.FILL)
+        while eski := self.govde.get_first_child():
+            self.govde.remove(eski)
+        self.sahne.set_css_classes(["sahne"] + ([renk] if renk else []))
 
-    def soyle(self, metin):
-        self.temizle()
-        self.sonuc.append(Gtk.Label(label=metin, wrap=True, css_classes=["ikincil"], margin_top=12))
+    def secenekler(self, adlar, islev):
+        kutu = Adw.WrapBox(child_spacing=8, line_spacing=8, align=.5, halign=Gtk.Align.CENTER)
+        for x, ad in adlar:
+            d = Gtk.Button(child=Gtk.Label(label=ad, ellipsize=3, max_width_chars=30), css_classes=["secenek"])
+            d.connect("clicked", lambda _d, x=x: islev(x))
+            kutu.append(d)
+        return kutu
+
+    def karsila(self):
+        self.temizle(bos=True)
+        self.govde.append(yazi("Steam, Epic ya da GOG fark etmez", "sebep", margin_top=18, margin_bottom=26))
+        self.govde.append(self.secenekler([(x, x) for x in ORNEKLER], self.sor))
+        self.dip.set_label("Yazdığın ad yalnız aramak için Steam'e gider.")
 
     def arkada(self, islev, bitince):
+        sira = self.sira
+
         def kol():
             try:
                 deger = islev()
             except Exception as h:  # pencere sonsuza kadar beklemesin
                 print(f"arristo-oyunum: {h!r}", file=sys.stderr)
                 deger = None
-            GLib.idle_add(lambda: bitince(deger) and False)
+            # Bu arada başka oyun yazıldıysa eski cevap gösterilmez
+            GLib.idle_add(lambda: bitince(deger) and False if sira == self.sira else False)
         threading.Thread(target=kol, daemon=True).start()
 
+    def sor(self, ad):
+        self.giris.set_text(ad)
+        self.giris.set_position(-1)
+        self.ara()
+
+    def yaziliyor(self):
+        if self.bekleyen:
+            GLib.source_remove(self.bekleyen)
+        self.bekleyen = GLib.timeout_add(700, self.sure_doldu)
+
+    def sure_doldu(self):
+        self.bekleyen = 0
+        self.ara()
+        return GLib.SOURCE_REMOVE
+
     def ara(self):
+        if self.bekleyen:
+            GLib.source_remove(self.bekleyen)
+            self.bekleyen = 0
         ad = self.giris.get_text().strip()
-        if len(ad) < 2:
-            return
         self.sira += 1
-        sira = self.sira
-        self.soyle("Aranıyor…")
-        self.arkada(lambda: o.ara(ad), lambda d: self.bulundu(d) if sira == self.sira else None)
+        if len(ad) < 2:
+            self.karsila()
+            return
+        self.bakiliyor()
+        self.arkada(lambda: o.ara(ad), self.bulundu)
+
+    def bakiliyor(self):
+        self.temizle()
+        self.govde.append(Gtk.Box(css_classes=["isik"], halign=Gtk.Align.CENTER, margin_bottom=34))
+        self.govde.append(yazi("Bakılıyor…", "sebep"))
+        self.dip.set_label("")
 
     def bulundu(self, deger):
         oyunlar, oldu = deger or ([], False)
         if not oyunlar:
-            self.soyle("Bu adla oyun bulunamadı. Adını İngilizce ve kısaltmadan yazmayı dene." if oldu else
-                       "Steam'e ulaşılamadı. İnternetini kontrol edip yeniden dene.")
+            self.temizle()
+            self.govde.append(yazi("Bulunamadı" if oldu else "Steam'e ulaşılamadı", "hukum", margin_bottom=8))
+            self.govde.append(yazi("Adını İngilizce ve kısaltmadan yazmayı dene." if oldu else "İnternetini kontrol edip yeniden dene.", "sebep"))
             return
-        self.temizle()
-        liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        self.sonuc.append(liste)
-        for x in oyunlar:
-            satir = Adw.ActionRow(use_markup=False, title=x.ad, subtitle="Bakılıyor…", subtitle_lines=5)
-            isaret = Gtk.Image(icon_name="content-loading-symbolic", pixel_size=24)
-            satir.add_prefix(isaret)
-            if x.steam:
-                yorum = Gtk.Button(icon_name="help-about-symbolic", tooltip_text="Oyuncu yorumları (ProtonDB, İngilizce)", valign=Gtk.Align.CENTER,
-                                   css_classes=["flat"])
-                yorum.connect("clicked", lambda _d, n=x.steam: Gio.AppInfo.launch_default_for_uri(f"https://www.protondb.com/app/{n}", None))
-                satir.add_suffix(yorum)
-            liste.append(satir)
-            # Kesin "olmaz" için Steam'e sormaya gerek yok
-            kesin = o.karar(x, (0, 0)).renk == o.KIRMIZI
-            self.arkada(lambda x=x, k=kesin: o.karar(x, (0, 0) if k or not x.steam else o.uyumluluk(x.steam)),
-                        lambda k, s=satir, i=isaret: self.yaz(s, i, k))
+        self.cevapla(oyunlar[0], oyunlar[1:5])
 
-    @staticmethod
-    def yaz(satir, isaret, k):
-        k = k or o.Karar(o.SARI, "Şu an bakılamadı", "Birazdan yeniden dene.")
-        simge, renk = RENK[k.renk]
-        isaret.set_from_icon_name(simge)
-        isaret.set_css_classes([renk])
-        satir.set_subtitle(f"{k.baslik}. {k.sebep}")
+    def cevapla(self, x, digerleri):
+        self.sira += 1
+        self.arkada(lambda: o.uyumluluk(x.steam), lambda uyum: self.goster(x, uyum, digerleri))
+
+    def goster(self, x, uyum, digerleri):
+        k = o.karar(x, uyum)
+        self.temizle(k.renk)
+        isik = Gtk.CenterBox(css_classes=["isik", k.renk], halign=Gtk.Align.CENTER, margin_top=26, margin_bottom=36)
+        isik.set_center_widget(Gtk.Image(icon_name=SIMGE[k.renk], pixel_size=64, hexpand=True))
+        self.govde.append(isik)
+        self.govde.append(yazi(k.baslik, "hukum", margin_bottom=4))
+        self.govde.append(yazi(x.ad, "oyun-adi", margin_bottom=12))
+        self.govde.append(yazi(k.sebep, "sebep", max_width_chars=52, margin_bottom=26))
+        sira = Gtk.Box(spacing=10, homogeneous=True, halign=Gtk.Align.CENTER, width_request=540)
+        for ad, deger, renk in o.dayanaklar(x, uyum):
+            kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, css_classes=["dayanak"])
+            kutu.append(yazi(ad, "ad"))
+            kutu.append(yazi(deger, "deger", *([renk] if renk else [])))
+            sira.append(kutu)
+        self.govde.append(sira)
+        if digerleri:
+            self.govde.append(yazi("Bunu mu demek istedin?", "dipnot", margin_top=26, margin_bottom=8))
+            self.govde.append(self.secenekler([(y, y.ad) for y in digerleri],
+                                              lambda y: self.cevapla(y, [x, *(z for z in digerleri if z is not y)][:4])))
+        self.dip.set_markup("Kaynak: Steam, Are We Anti-Cheat Yet"
+                            + (f'  ·  <a href="https://www.protondb.com/app/{x.steam}">Oyuncu yorumları</a>' if x.steam.isdigit() else ""))
 
 
 if __name__ == "__main__":

@@ -39,6 +39,10 @@ class Kararlar(unittest.TestCase):
         self.assertEqual(self.renk((0, 0), yerli=True), o.YESIL)
         self.assertEqual(self.renk((2, 3), durum="Running"), o.SARI)
 
+    def test_dayanak_sorulmayani_soylemez(self):
+        v = lambda x, u: o.dayanaklar(x, u)[1][1]  # noqa: E731
+        self.assertEqual((v(bul("valorant"), None), v(o.Oyun("X", "1"), None), v(o.Oyun("X", "1"), (0, 0))), ("Bilgi yok", "Bakılamadı", "Denememiş"))
+
     def test_yanitlar(self):
         eski = o.indir
         self.addCleanup(setattr, o, "indir", eski)
