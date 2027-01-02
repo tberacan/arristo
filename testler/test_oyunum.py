@@ -20,9 +20,13 @@ def bul(ad):
 class Liste(unittest.TestCase):
     def test_bilinenler_calismaz(self):
         self.assertGreater(len(LISTE), 900)
-        for ad in ("valorant", "League of Legends", "fortnite", "Apex Legends", "roblox"):
+        for ad in ("valorant", "League of Legends", "Apex Legends", "roblox"):
             for uyum in (None, (0, 0), (2, 3)):   # Steam ne derse desin
                 self.assertEqual(o.karar(bul(ad), uyum).renk, o.KIRMIZI, ad)
+
+    def test_fortnite_yeni_geldi(self):
+        """2 Aralık 2026: yeni Easy Anti-Cheat ile deneme aşamasında, Secure Boot ve TPM istiyor."""
+        self.assertEqual(o.karar(bul("fortnite"), None).renk, o.SARI)
 
     def test_destekli(self):
         self.assertEqual(o.karar(bul("elden ring"), (0, 0)).renk, o.YESIL)

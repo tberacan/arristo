@@ -158,7 +158,8 @@ def karar(oyun, uyum):
     if oyun.durum == "Planned":
         return Karar(KIRMIZI, "Şimdilik çalışmaz", "Linux desteği duyurulmuş ama daha gelmemiş.")
     if oyun.durum == "Running" and oyun.sart:
-        return Karar(KIRMIZI, "Çalışmasını bekleme", "Yalnız belirli donanım ve güvenlik ayarlarıyla açılıyor, Arristo bunları hazır vermiyor.")
+        return Karar(SARI, "Özel ayarla çalışabilir", "Linux desteği yeni geldi, deneme aşamasında. BIOS'ta Secure Boot ve TPM 2.0 gibi "
+                     "güvenlik ayarları istiyor. Arristo'da daha denenmedi.")
     os_, deck = uyum or (0, 0)
     if os_ == 1 or (os_ == 0 and deck == 1):
         return Karar(KIRMIZI, "Büyük ihtimalle çalışmaz", "Valve denemiş ve Linux'ta desteklenmediğini yazmış.")
@@ -181,7 +182,7 @@ def dayanaklar(oyun, uyum):
     bagli = any(k in oyun.koruma for k in IZNE_BAGLI)
     koruma = {"Denied": ("Yapımcı açmıyor" if bagli else "İzin vermiyor", KIRMIZI),
               "Broken": ("Yapımcı açmamış" if bagli else "Linux'ta çalışmıyor", KIRMIZI), "Planned": ("Destek gelmemiş", KIRMIZI),
-              "Running": ("Özel şart istiyor", KIRMIZI) if oyun.sart else ("Garantisi yok", SARI), "Supported": ("Destekliyor", YESIL)
+              "Running": ("Özel ayar istiyor", SARI) if oyun.sart else ("Garantisi yok", SARI), "Supported": ("Destekliyor", YESIL)
               }.get(oyun.durum, ("Bilinen engel yok", ""))
     os_, deck = uyum or (0, 0)
     if uyum is None:

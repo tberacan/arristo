@@ -153,7 +153,8 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 
 1. Bera'dan: Steam oyun indirirken donma var mı, kulaklık takılıyken Ses Geçişi nasıl
 2. Simgeleri geliştirme
-3. İmza, güvenlik duvarı, birim testlerinin GitHub'da çalışması
+3. İmza, birim testlerinin GitHub'da çalışması
+4. **Fortnite ve yeni Easy Anti-Cheat** (Bera sordu, 2 Ocak): Epic 2 Aralık 2026'da EAC Linux v2'yi Fortnite ile denemeye açtı, denediği sistemler arasında Bazzite var. İstenen: Secure Boot, TPM 2.0, IOMMU, imzalı çekirdek, lockdown=integrity, kexec kapalı, BPF LSM. Bazzite'ın aracı: `ujust check-anticheat` (`--set-kargs`) ve `ujust enroll-secure-boot-key`. Yapılacak: bunu fareyle yapılan bir ekrana çevirmek, sonra Bera'nın bilgisayarında denemek. Listedeki not AVX512 işlemci de diyor, Epic'in okuduğumuz sayfalarında yok, doğrulanacak (Ryzen 5 5600'de AVX512 yok)
 
 İkinci disk ekleme de denenecek: araç GNOME Diskler (`gnome-disk-utility`), KDE Partition Manager Bazzite'ta yok.
 
