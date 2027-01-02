@@ -1,0 +1,40 @@
+Checking that no-one is using this disk right now ... OK
+
+Disk /dev/vda: 59,6 GiB, 64000000000 bytes, 125000000 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+
+>>> Created a new GPT disklabel (GUID: 71D91F8B-9A22-4DE8-832C-CDA2F23E99B2).
+/dev/vda1: Created a new partition 1 of type 'Linux filesystem' and of size 59,6 GiB.
+/dev/vda2: Done.
+
+New situation:
+Disklabel type: gpt
+Disk identifier: 71D91F8B-9A22-4DE8-832C-CDA2F23E99B2
+
+Device     Start       End   Sectors  Size Type
+/dev/vda1   2048 124999679 124997632 59,6G Linux filesystem
+
+The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Syncing disks.
+Cluster size has been automatically set to 4096 bytes.
+Creating NTFS volume structures.
+mkntfs completed successfully. Have a nice day.
+ödev
+k
+"AppState" { "appid" "292030" "name" "The Witcher 3" "SizeOnDisk" "50000000000" }NAME    SIZE FSTYPE LABEL
+sr0    1024M        
+zram0   3,9G swap   zram0
+vda    59,6G        
+└─vda1 59,6G ntfs   Windows
+vdb    59,6G        
+vdc    59,6G        
+vdd      40G        
+├─vdd1    1M        
+├─vdd2  512M vfat   EFI-SYSTEM
+└─vdd3 39,5G ext4   root
+300+0 records in
+300+0 records out
+314572800 bytes (315 MB, 300 MiB) copied, 0,991309 s, 317 MB/s

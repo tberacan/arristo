@@ -1,0 +1,15 @@
+40
+2,9M	/var/home/deneme/.cache/arristo/oyun
+Oca 02 14:34:21 arristo systemd[3045]: Started t-y.service - [systemd-run] /usr/bin/arristo-oyunum.
+Oca 02 14:34:22 arristo arristo-oyunum[5447]: MESA: info: could not get caps: İşlev bulunamadı (Bir güncelleme gerekebilir)
+Oca 02 14:34:22 arristo arristo-oyunum[5447]: MESA: error: vdrm_device_connect failed
+Oca 02 14:34:22 arristo arristo-oyunum[5447]: radv/amdgpu: failed to initialize device.
+Oca 02 14:34:22 arristo arristo-oyunum[5447]: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2686: failed to query GPU info (VK_ERROR_INCOMPATIBLE_DRIVER)
+Oca 02 14:34:27 arristo systemd[3045]: Stopping t-y.service - [systemd-run] /usr/bin/arristo-oyunum...
+Oca 02 14:34:27 arristo systemd[3045]: Stopped t-y.service - [systemd-run] /usr/bin/arristo-oyunum.
+Oca 02 14:34:27 arristo systemd[3045]: t-y.service: Consumed 1.393s CPU time over 5.474s wall clock time, 147.6M memory peak.
+Oca 02 14:34:27 arristo systemd[3045]: Started t-y.service - [systemd-run] /usr/bin/arristo-oyunum "witcher 3".
+Oca 02 14:34:27 arristo arristo-oyunum[5676]: MESA: info: could not get caps: İşlev bulunamadı (Bir güncelleme gerekebilir)
+Oca 02 14:34:27 arristo arristo-oyunum[5676]: MESA: error: vdrm_device_connect failed
+Oca 02 14:34:27 arristo arristo-oyunum[5676]: radv/amdgpu: failed to initialize device.
+Oca 02 14:34:27 arristo arristo-oyunum[5676]: Vulkan: ../src/amd/vulkan/radv_physical_device.c:2686: failed to query GPU info (VK_ERROR_INCOMPATIBLE_DRIVER)

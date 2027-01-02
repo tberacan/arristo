@@ -1,0 +1,11 @@
+evdev var
+N: Name="Microsoft X-Box 360 pad"
+P: Phys=py-evdev-uinput
+S: Sysfs=/devices/virtual/input/input8
+U: Uniq=
+H: Handlers=event7 js0 
+Oca 02 14:39:12 arristo systemd[1]: Started t-kol.service - [systemd-run] /usr/sbin/python3 /tmp/kol.py.
+gamecontroller.so
+plasma-keyboard-6.8.4-2.fc45.x86_64
+kwin-6.8.4-3.fc45.x86_64
+Running as unit: t-kol.service; invocation ID: cb51a8fbcd774d0e9f63d3282ef6dace

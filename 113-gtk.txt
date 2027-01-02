@@ -1,0 +1,3 @@
+libim-ibus.so
+gtk4-4.24.2-2.fc45.x86_64
+grep: /etc/gtk-*/settings.ini: Böyle bir dosya ya da dizin yok
