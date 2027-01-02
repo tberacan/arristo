@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Oyunum Çalışır mı?
+GenericName=Oyun uyumluluğu
+Comment=Oyunun adını yaz, Arristo'da açılır mı gör
+Exec=/usr/bin/arristo-oyunum
+Icon=org.arristo.Oyunum
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.arristo.Oyunum
+Categories=Game;
+Keywords=oyun;steam;epic;proton;protondb;uyumlu;çalışır;hile;valorant;fortnite;

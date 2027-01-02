@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Donanım Denetimi
+GenericName=Parça ve sürücü denetimi
+Comment=Parçaların ve sürücülerin çalışıyor mu, bak
+Exec=/usr/bin/arristo-donanim
+Icon=hwinfo
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.arristo.Donanim
+Categories=System;
+Keywords=donanım;sürücü;nvidia;ekran kartı;disk;ses;sorun;hz;

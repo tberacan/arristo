@@ -359,6 +359,83 @@ def ust_cubuk(m):
     m.ssh("sudo coredumpctl info COREDUMP_COMM=kioworker --no-pager 2>&1 | grep -v Module | head -120", 60, "95-cokme.txt")
 
 
+def yeni(m):
+    """2 Ocak gündüz fazı: disk ekleme, oyun sorgusu, donanım, dock, çöpe sürükleme, Windows, duvar, Mağaza."""
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity")
+    ac = "systemd-run --user --collect --unit=t-y "
+    kapat = "systemctl --user stop t-y; "
+    # --- Güvenlik duvarı
+    m.ssh("sudo firewall-cmd --get-default-zone; sudo firewall-cmd --get-active-zones; sudo firewall-cmd --list-all; sudo firewall-cmd --check-config; "
+          "systemctl status firewalld --no-pager | tail -5; ping -c1 -W3 1.1.1.1; curl -sI https://flathub.org | head -1", 60, "100-duvar.txt")
+    # --- Mağaza önceden hazır mı, internet yokken açılıyor mu?
+    m.ssh("systemctl --user list-timers --no-pager | grep -i magaza; systemctl --user status arristo-magaza.service --no-pager | tail -5; "
+          "for i in $(seq 20); do busctl --user status io.github.kolunmi.Bazaar >/dev/null 2>&1 && break; sleep 5; done; echo bekleme=$i; "
+          "sleep 45; systemctl --user status io.github.kolunmi.Bazaar --no-pager | head -12; free -m", 220, "101-magaza.txt")
+    m.ssh("sudo nmcli networking off; systemd-run --user --collect --unit=t-mag /usr/libexec/arristo-magaza; sleep 1; nmcli networking connectivity")
+    m.cek("101-magaza-internetsiz", 6)
+    m.cek("101-magaza-internetsiz-2", 10)
+    m.ssh("sudo nmcli networking on; flatpak kill io.github.kolunmi.Bazaar; pkill -f [b]azaar; sleep 4; journalctl --user -b -u t-mag -u io.github.kolunmi.Bazaar --no-pager | tail -15", cikti="101-magaza-gunluk.txt")
+    # --- Oyunum çalışır mı
+    m.ssh("for o in 'witcher 3' 'valorant' 'elden ring' 'hades' 'subnautica' 'counter-strike 2' 'cyberpunk 2077' 'fortnite' 'call of duty' 'gta v' 'baldur'; do echo \"== $o\"; arristo-oyunum --yaz \"$o\"; done", 180, "102-oyun.txt")
+    m.ssh("curl -s 'https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=292030' | head -c 1500; echo; "
+          "curl -s 'https://store.steampowered.com/api/storesearch/?term=witcher&l=turkish&cc=TR' | head -c 900", cikti="102-steam.txt")
+    m.ssh(ac + "arristo-oyunum witcher")
+    m.cek("102-oyun-witcher", 9)
+    m.ssh(kapat + ac + "arristo-oyunum valorant")
+    m.cek("102-oyun-valorant", 9)
+    m.ssh(kapat)
+    # --- Donanım
+    m.ssh("arristo-donanim --yaz; lspci -Dvmmnnk | head -40; vulkaninfo --summary | tail -25", 60, "103-donanim.txt")
+    m.ssh(ac + "arristo-donanim")
+    m.cek("103-donanim", 9)
+    m.ssh(kapat)
+    # --- Disk: vdb boş, vdc dosyalı NTFS, vdd Windows
+    m.ssh("for x in vdc vdd; do echo 'label: gpt\n,,L,' | sed 's/\\\\n/\\n/' | sudo sfdisk /dev/$x; sudo udevadm settle; sudo mkfs.ntfs -Q -L Yedek /dev/${x}1; done; "
+          "sudo mkdir -p /tmp/n; sudo mount -t ntfs3 /dev/vdc1 /tmp/n && sudo mkdir -p /tmp/n/aislopping /tmp/n/Filmler && sudo touch '/tmp/n/ödev.docx' && sudo umount /tmp/n; "
+          "sudo mount -t ntfs3 /dev/vdd1 /tmp/n && sudo mkdir -p /tmp/n/Windows/System32 && sudo umount /tmp/n; lsblk -o NAME,SIZE,FSTYPE,LABEL,SERIAL,PARTTYPENAME", 120, "104-disk-hazirlik.txt")
+    m.ssh(ac + "arristo-disk")
+    m.cek("104-disk-liste", 5)
+    m.ssh("for x in vda vdb vdc vdd; do pkexec /usr/libexec/arristo-disk-yardimci incele $x; echo $x kod=$?; done", cikti="104-disk-incele.txt")
+    Y = "sudo PKEXEC_UID=$(id -u) /usr/libexec/arristo-disk-yardimci hazirla "
+    m.ssh("K() { python3 -c \"import sys; sys.path.insert(0,'/usr/share/arristo/python'); import arristo_disk as d; print(next(x.kimlik for x in d.oku() if x.ad==sys.argv[1]))\" $1; }; "
+          + "".join(f"echo '-- {ne}'; {Y}{arg}; echo kod=$?; " for ne, arg in (
+              ("sistem diski", "vda $(K vda)"), ("yanlış kimlik", "vdb 5:x"), ("windows", "vdd $(K vdd)"), ("yol kaçırma", "../vdb x"),
+              ("boş disk", "vdb $(K vdb)"), ("aynı disk yeniden", "vdb $(K vdb)"), ("dosyalı disk", "vdc $(K vdc)")))
+          + "cat /etc/fstab; findmnt -t ext4,ntfs3; ls -laZ /var/mnt /var/mnt/oyunlar; touch /var/mnt/oyunlar/deneme && echo yazilabiliyor; df -h /var/mnt/oyunlar*", 400, "104-disk-sonuc.txt")
+    m.ssh(kapat)
+    # --- Dock: sağ tık, gizle, göster
+    m.tikla(668, BOY - 20, "right")
+    m.cek("105-dock-menu", 2)
+    m.tus("esc")
+    # --- Başlat menüsünden çöpe ve dock'a sürükleme
+    m.ssh("efibootmgr; sudo efibootmgr -q -c -d /dev/vda -p 1 -L 'Windows Boot Manager' -l '\\EFI\\Microsoft\\Boot\\bootmgfw.efi'; efibootmgr; /usr/libexec/arristo-windows var; echo var=$?; "
+          "pkexec /usr/libexec/arristo-windows ayarla; echo ayarla=$?; efibootmgr | head -4; sudo efibootmgr -q -N; systemctl --user restart plasma-plasmashell; sleep 12", 90, "106-windows.txt")
+    m.tus("meta_l")
+    m.cek("106-baslat-windows", 4)
+    m.surukle(540, 500, 932, BOY - 20, "107-cope-suruklerken")
+    m.cek("107-cope-birakinca", 4)
+    m.ssh("pgrep -af arristo-kaldir; pkill -f [a]rristo-kaldir", cikti="107-kaldir.txt")
+    m.tus("esc")
+    m.tus("meta_l")
+    time.sleep(3)
+    for _ in range(4):
+        m.tus("pgdn")
+    m.sur(540, 600, 540, 600, 1)
+    m.cek("106-baslat-alt", 2)
+    m.tus("esc")
+    m.ssh("journalctl --user -b --no-pager | grep -i 'arristo\\|qml' | tail -40", cikti="107-gunluk.txt")
+    for b in ("oyun", "cihazlar", "guncelleme"):
+        m.ssh(ac + f"arristo-ayarlar {b}")
+        m.cek(f"108-ayarlar-{b}", 4)
+        m.ssh(kapat)
+    # --- Diskler yeniden açılışta kendiliğinden geliyor mu?
+    m.ssh("sync; sudo systemctl reboot")
+    time.sleep(20)
+    m.masaustu_bekle("109-yeniden")
+    m.ssh("findmnt -t ext4; ls -la /var/mnt/oyunlar; efibootmgr | head -3; systemctl --failed --no-pager", cikti="109-disk.txt")
+    m.cek("109-acilis", 10)
+
+
 def kisa(m):
     """Dal adında "kisa" geçiyorsa yalnız son değişen yerlere bakılır (35 yerine 5 dakika)."""
     m.cek("01-ilk-acilis", 45)

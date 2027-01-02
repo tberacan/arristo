@@ -1,0 +1,153 @@
+#!/usr/bin/python3 -I
+"""Ek disklerin yetkili parçası.
+
+    incele <disk>             bölümlerin en üst klasörlerini JSON olarak yazar, diski salt okunur açar
+    hazirla <disk> <kimlik>   diski siler, ext4 yapar, /var/mnt/oyunlar'a bağlar (kimlik: arristo_disk.Disk.kimlik)
+
+Arayüze güvenilmez: her denetim burada, silmeden hemen önce yeniden yapılır.
+Çıkış kodu: arristo_disk.HATALAR
+"""
+import json
+import os
+import pwd
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, "/usr/share/arristo/python")
+import arristo_disk as d  # noqa: E402
+
+ORTAM = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C.UTF-8"}
+FSTAB = Path("/etc/fstab")
+GIZLI = {"$recycle.bin", "recycler", "system volume information", "lost+found", "pagefile.sys", "hiberfil.sys", "swapfile.sys"}
+
+
+def kos(*komut, **ek):
+    return subprocess.run(komut, check=True, capture_output=True, text=True, timeout=ek.pop("sure", 120), env=ORTAM, **ek).stdout
+
+
+class Dur(Exception):
+    pass
+
+
+def bul(ad):
+    if not d.AD.fullmatch(ad):
+        raise Dur(3)
+    disk = next((x for x in d.oku() if x.ad == ad), None)
+    if disk is None:
+        raise Dur(3)
+    return disk
+
+
+def icindekiler(disk):
+    """Her bölüm için adlar, dolu alan ve Windows var mı. Okunamayan bölümde okundu=False."""
+    sonuc = []
+    for yol, tur, etiket, boyut in disk.bolumler:
+        kayit = {"yol": yol, "tur": tur, "etiket": etiket, "boyut": boyut, "okundu": True, "adlar": [], "dolu": 0, "windows": False}
+        sonuc.append(kayit)
+        if not tur or tur == "swap":
+            # Biçimsiz küçük bölüm (Windows'un ayırdığı 16 MB) olağandır. Büyüğünde ne olduğu bilinmez.
+            kayit["okundu"] = tur == "swap" or boyut < 256 * 1024 ** 2
+            continue
+        # Zaten açıksa oradan bakılır: aynı bölüm ikinci kez farklı ayarla bağlanamaz
+        acik = subprocess.run(["findmnt", "-nro", "TARGET", yol], capture_output=True, text=True, env=ORTAM).stdout.split("\n")[0]
+        yer = "" if acik else tempfile.mkdtemp(prefix="arristo-disk-", dir="/run")
+        try:
+            if yer:
+                kos("mount", "-o", "ro,nosuid,nodev,noexec", "-t", "ntfs3" if tur == "ntfs" else tur, yol, yer)
+            bakilan = yer or acik.encode().decode("unicode_escape").encode("latin-1").decode("utf-8")
+            try:
+                adlar = sorted(os.listdir(bakilan), key=str.lower)
+                kucuk = {a.lower(): a for a in adlar}
+                if "windows" in kucuk:
+                    kayit["windows"] = any(x.lower() == "system32" for x in os.listdir(os.path.join(bakilan, kucuk["windows"])))
+                kayit["adlar"] = [a for a in adlar if a.lower() not in GIZLI][:40]
+                kayit["dolu"] = shutil.disk_usage(bakilan).used
+            finally:
+                if yer:
+                    kos("umount", yer)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            kayit["okundu"] = False
+        finally:
+            if yer:
+                try:
+                    os.rmdir(yer)
+                except OSError:
+                    pass
+    return sonuc
+
+
+def hazirla(disk, kimlik):
+    if not disk.silinebilir or disk.kimlik != kimlik:
+        raise Dur(3)
+    for b in disk.baglamalar:   # yalnız /run/media altındakiler buraya gelebilir
+        try:
+            kos("umount", b)
+        except subprocess.SubprocessError:
+            raise Dur(5) from None
+    bolumler = icindekiler(disk)
+    if any(b["windows"] or not b["okundu"] for b in bolumler):
+        raise Dur(4)
+    kisi = pwd.getpwuid(int(os.environ["PKEXEC_UID"]))
+    # Silmeden önceki son bakış: disk hâlâ aynı disk mi, biri bağladı mı?
+    simdi = bul(disk.ad)
+    if simdi.kimlik != kimlik or not simdi.silinebilir or simdi.baglamalar:
+        raise Dur(3)
+    nokta = next((f"/var/mnt/oyunlar{n}" for n in ("", 2, 3, 4, 5)
+                  if not os.path.exists(f"/var/mnt/oyunlar{n}") and f"/var/mnt/oyunlar{n} " not in FSTAB.read_text("utf-8")), None)
+    if nokta is None:
+        raise Dur(6)
+    try:
+        for yol, *_ in reversed(simdi.bolumler):
+            kos("wipefs", "--all", yol)
+        kos("wipefs", "--all", simdi.yol)
+        kos("sfdisk", "--wipe", "always", simdi.yol, input='label: gpt\n,,L,\n')
+        kos("udevadm", "settle")
+        for _ in range(20):
+            yeni = bul(simdi.ad)
+            if len(yeni.bolumler) == 1:
+                break
+            time.sleep(.5)
+        else:
+            raise Dur(6)
+        bolum = yeni.bolumler[0][0]
+        etiket = "Oyunlar" + nokta.removeprefix("/var/mnt/oyunlar")
+        kos("mkfs.ext4", "-q", "-F", "-m", "0", "-L", etiket, bolum, sure=1800)
+        uuid = kos("blkid", "-p", "-s", "UUID", "-o", "value", bolum).strip()
+        satir = d.fstab_satiri(uuid, nokta)
+        os.makedirs(nokta, mode=0o755)
+        eski = FSTAB.read_text("utf-8")
+        gecici = FSTAB.with_name("fstab.arristo")
+        gecici.write_text(eski.rstrip("\n") + f"\n# Arristo oyun diski\n{satir}\n", "utf-8")
+        shutil.copystat(FSTAB, gecici)
+        kos("findmnt", "--verify", "--tab-file", str(gecici))
+        gecici.replace(FSTAB)
+        kos("restorecon", str(FSTAB))
+        kos("systemctl", "daemon-reload")
+        kos("mount", nokta)
+        os.chown(nokta, kisi.pw_uid, kisi.pw_gid)
+        kos("restorecon", "-R", nokta)
+    except (OSError, ValueError, subprocess.SubprocessError) as h:
+        print(getattr(h, "stderr", "") or h, file=sys.stderr)
+        raise Dur(6) from None
+    return nokta
+
+
+def main(arg):
+    try:
+        if len(arg) == 2 and arg[0] == "incele":
+            print(json.dumps(icindekiler(bul(arg[1])), ensure_ascii=False))
+            return 0
+        if len(arg) == 3 and arg[0] == "hazirla":
+            print(hazirla(bul(arg[1]), arg[2]))
+            return 0
+    except Dur as h:
+        return h.args[0]
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

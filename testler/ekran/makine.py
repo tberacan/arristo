@@ -12,7 +12,7 @@ os.makedirs(CIKTI, exist_ok=True)
 
 
 class Makine:
-    def __init__(self, disk, iso=None):
+    def __init__(self, disk, iso=None, ekler=()):
         kvm = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.W_OK) else ["-cpu", "max"]
         self.basla = time.time()
         self.surec = subprocess.Popen(
@@ -24,6 +24,9 @@ class Makine:
              "-device", "usb-kbd", "-device", "ich9-intel-hda", "-audiodev", "wav,id=ses,path=ses.wav", "-device", "hda-output,audiodev=ses",
              "-nic", "user,model=virtio,hostfwd=tcp:127.0.0.1:2222-:22",
              *(["-cdrom", iso] if iso else []),
+             # Disk ekleme denemesi: diskler seyrek dosya, yer kaplamaz
+             *(x for i, d in enumerate(ekler) for x in ("-drive", f"file={d},format=raw,if=none,id=ek{i},cache=unsafe",
+                                                        "-device", f"virtio-blk-pci,drive=ek{i},serial=DENEME{i}")),
              "-serial", f"file:{CIKTI}/seri.log", "-qmp", "unix:qmp.sock,server,nowait"])
         for _ in range(50):
             try:
@@ -65,6 +68,18 @@ class Makine:
         for basili in (True, False):
             self.qmp("input-send-event", events=[{"type": "btn", "data": {"down": basili, "button": dugme}}])
             time.sleep(.08)
+
+    def surukle(self, x0, y0, x1, y1, ad=None):
+        """Sol tuş basılı sürükler. ad verilirse bırakmadan hemen önce görüntü alır."""
+        self.git(x0, y0)
+        time.sleep(.3)
+        self.qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "left"}}])
+        time.sleep(.2)
+        self.sur(x0, y0, x1, y1, 40)
+        time.sleep(.8)
+        if ad:
+            self.cek(ad)
+        self.qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "left"}}])
 
     def tus(self, *tuslar):
         self.qmp("send-key", keys=[{"type": "qcode", "data": t} for t in tuslar])
@@ -155,8 +170,12 @@ def ses_ozeti():
 
 
 def main():
-    m = Makine(sys.argv[1])
     dal = os.environ.get("GITHUB_REF_NAME", "")
+    ekler = [f"ek{i}.raw" for i in range(3)] if "yeni" in dal else []
+    for e in ekler:
+        with open(e, "wb") as f:
+            f.truncate(64 * 1000 ** 3)
+    m = Makine(sys.argv[1], ekler=ekler)
     kalan = []
     try:
         hazir = m.masaustu_bekle("00-acilis")
@@ -173,7 +192,7 @@ def main():
             kalan = sonuc
             return kalan
         import adimlar
-        (adimlar.guncelle if "guncelleme" in dal else adimlar.kisa if "kisa" in dal else adimlar.gez)(m)
+        (adimlar.guncelle if "guncelleme" in dal else adimlar.yeni if "yeni" in dal else adimlar.kisa if "kisa" in dal else adimlar.gez)(m)
     finally:
         for komut, ad in (("journalctl --user --no-pager -b", "oturum.log"), ("sudo journalctl --no-pager -b", "sistem.log"),
                           ("systemd-analyze; systemd-analyze blame | head -40; systemd-analyze critical-chain --no-pager", "acilis-suresi.txt"),

@@ -1,0 +1,68 @@
+"""Oyunum çalışır mı: çalışmayan oyuna yeşil verilmemeli."""
+import os
+import sys
+import unittest
+from pathlib import Path
+
+KOK = Path(__file__).resolve().parent.parent / "system_files/usr/share/arristo"
+os.environ["ARRISTO_OYUN_LISTESI"] = str(KOK / "oyun/hile-korumasi.json")
+os.environ["XDG_CACHE_HOME"] = "/nonexistent"
+sys.path.insert(0, str(KOK / "python"))
+import arristo_oyunum as o  # noqa: E402
+
+LISTE = o.liste()
+
+
+def bul(ad):
+    return o.birlestir(ad, LISTE, [])[0]
+
+
+class Liste(unittest.TestCase):
+    def test_bilinenler_calismaz(self):
+        self.assertGreater(len(LISTE), 900)
+        for ad in ("valorant", "League of Legends", "fortnite", "Apex Legends", "roblox"):
+            for uyum in (None, (0, 0), (2, 3)):   # Steam ne derse desin
+                self.assertEqual(o.karar(bul(ad), uyum).renk, o.KIRMIZI, ad)
+
+    def test_destekli(self):
+        self.assertEqual(o.karar(bul("elden ring"), (0, 0)).renk, o.YESIL)
+
+
+class Kararlar(unittest.TestCase):
+    def renk(self, uyum, **ek):
+        return o.karar(o.Oyun("X", "1", **ek), uyum).renk
+
+    def test_steam(self):
+        self.assertEqual([self.renk(u) for u in ((2, 3), (2, 1), (0, 3), (0, 2))], [o.YESIL] * 4)
+        self.assertEqual([self.renk(u) for u in ((1, 0), (0, 1), (1, 3))], [o.KIRMIZI] * 3)
+        self.assertEqual([self.renk(u) for u in ((0, 0), None)], [o.SARI] * 2)
+        self.assertEqual(self.renk((0, 0), yerli=True), o.YESIL)
+        self.assertEqual(self.renk((2, 3), durum="Running"), o.SARI)
+
+    def test_yanitlar(self):
+        eski = o.indir
+        self.addCleanup(setattr, o, "indir", eski)
+        for yanit, beklenen in (({"success": 1, "results": {"resolved_category": 3, "steamos_resolved_category": 2}}, (2, 3)),
+                                ({"success": 1, "results": []}, (0, 0)), ({}, (0, 0))):
+            o.indir = lambda *_a, y=yanit: y
+            self.assertEqual(o.uyumluluk("10"), beklenen)
+        o.indir = lambda *_a: (_ for _ in ()).throw(OSError())
+        self.assertIsNone(o.uyumluluk("10"))
+        self.assertEqual(o.ara("valorant")[1], False)
+        self.assertEqual(o.ara("valorant")[0][0].ad, "Valorant")
+
+
+class Arama(unittest.TestCase):
+    def test_puan(self):
+        self.assertEqual(o.puan("the witcher 3", "The Witcher® 3: Wild Hunt"), 80)
+        self.assertEqual(o.puan("ASSASSİN", "Assassin's Creed"), 40)
+        self.assertEqual(o.puan("gta", "Portal"), 0)
+
+    def test_birlesme(self):
+        s = o.birlestir("elden ring", LISTE, [o.Oyun("ELDEN RING NIGHTREIGN", "2622380"), o.Oyun("ELDEN RING", "1245620")])
+        self.assertEqual((s[0].ad, s[0].durum), ("ELDEN RING", "Supported"))
+        self.assertEqual(sum(x.steam == "1245620" for x in s), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

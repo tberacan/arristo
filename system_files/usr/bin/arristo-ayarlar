@@ -47,6 +47,7 @@ BOLUMLER = (
         ("Bildirimler", "Kim rahatsız edebilir, ne kadar süre", "arristo-ayar-bildirim",
          kcm("kcm_notifications")))),
     ("oyun", "Oyun", "arristo-ayar-oyun", (
+        ("Oyunum çalışır mı?", "Oyunun adını yaz, Arristo'da açılır mı gör", "org.arristo.Oyunum", ["arristo-oyunum"]),
         "oyun_modu", "gosterge",
         ("Oyun kolu", "Bağlı kolu gör ve düğmelerini dene", "arristo-ayar-oyun", kcm("kcm_gamecontroller")))),
     ("klavye", "Klavye, fare ve dil", "arristo-ayar-klavye", (
@@ -60,12 +61,14 @@ BOLUMLER = (
         ("Açılışta çalışanlar", "Bilgisayarla birlikte başlayan programlar", "arristo-ayar-acilis", kcm("kcm_autostart")),
         ("Varsayılan programlar", "Tarayıcı, müzik, video hangisiyle açılsın", "arristo-ayar-varsayilan",
          kcm("kcm_componentchooser")))),
-    ("cihazlar", "Yazıcı, güç ve hesap", "arristo-ayar-yazici", (
+    ("cihazlar", "Disk, yazıcı ve hesap", "arristo-ayar-yazici", (
+        ("Disk ekle", "İkinci diski oyun diski yap", "arristo-ayar-disk", ["arristo-disk"]),
         ("Yazıcılar", "Yazıcı ekle ve seç", "arristo-ayar-yazici", kcm("kcm_printer_manager")),
         ("Güç", "Uyku, kapak ve pil", "arristo-ayar-guc", kcm("kcm_powerdevilprofilesconfig")),
         ("Kullanıcı hesabı", "Ad, resim ve şifre", "arristo-ayar-kisi", kcm("kcm_users")),
         ("Kilit ekranı", "Ne zaman kilitlensin", "arristo-ayar-kilit", kcm("kcm_screenlocker")))),
     ("guncelleme", "Güncelleme ve hakkında", "arristo-ayar-guncelleme", (
+        ("Donanım denetimi", "Parçaların ve sürücülerin çalışıyor mu", "arristo-ayar-bilgisayar", ["arristo-donanim"]),
         ("Güncelleme", "Arristo'yu yenile ya da önceki sürüme dön", "arristo-ayar-guncelleme", ["arristo-guncelleme"]),
         ("Araçlar", "Sorun giderme ve ek parçalar", "arristo-ayar-araclar", ["arristo-araclar"]),
         ("Bu bilgisayar", "Donanımın ve Arristo sürümün", "arristo-ayar-bilgisayar", kcm("kcm_about-distro")))),

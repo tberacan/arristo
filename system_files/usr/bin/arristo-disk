@@ -1,0 +1,178 @@
+#!/usr/bin/python3
+"""Disk ekle: bilgisayardaki ikinci diski birkaç tıkla oyun diski yapar."""
+import json
+import os
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_disk as d  # noqa: E402
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+
+def yardimci(*arg, sure=2400):
+    """(kod, çıktı)"""
+    try:
+        s = subprocess.run(["pkexec", d.YARDIMCI, *arg], capture_output=True, text=True, timeout=sure)
+        if s.returncode:
+            print(s.stderr, file=sys.stderr)
+        return s.returncode, s.stdout.strip()
+    except (OSError, subprocess.SubprocessError) as h:
+        print(h, file=sys.stderr)
+        return 6, ""
+
+
+def yazi(metin, *sinif, **ek):
+    return Gtk.Label(label=metin, wrap=True, xalign=0, css_classes=list(sinif), **ek)
+
+
+def sayfa(baslik, *parcalar, geri=True):
+    govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=10, margin_bottom=28, margin_start=24, margin_end=24)
+    for p in parcalar:
+        govde.append(p)
+    cerceve = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                         child=Adw.Clamp(maximum_size=600, child=govde)))
+    cerceve.add_top_bar(Adw.HeaderBar())
+    return Adw.NavigationPage(title=baslik, child=cerceve, can_pop=geri)
+
+
+class DiskEkle(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Disk")
+        self.mesgul = False
+
+    def pencere_ac(self):
+        Gtk.Window.set_default_icon_name("arristo-ayar-disk")
+        self.gezinti = Adw.NavigationView()
+        self.gezinti.add(self.liste_sayfasi())
+        self.pencere = Adw.ApplicationWindow(application=self, title="Disk ekle", default_width=620, default_height=620,
+                                             content=self.gezinti)
+        self.pencere.connect("close-request", lambda _p: self.mesgul)
+        return self.pencere
+
+    def arkada(self, islev, bitince):
+        def kol():
+            try:
+                sonuc = islev()
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-disk: {h!r}", file=sys.stderr)
+                sonuc = None
+            GLib.idle_add(lambda: bitince(sonuc) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    # --- 1. Diskler
+    def liste_sayfasi(self):
+        try:
+            diskler = d.oku()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return sayfa("Disk ekle", yazi("Diskler okunamadı. Bilgisayarı yeniden başlatıp dene."))
+        uygun = [x for x in diskler if x.silinebilir]
+        parcalar = [yazi("Oyunlarını koymak istediğin diski seç." if uygun else
+                         "Oyun diski yapılabilecek boş bir disk yok. Yeni taktıysan bilgisayarı kapatıp kablosunu kontrol et.", "ikincil")]
+        for baslik, liste in (("Kullanılabilir", uygun), ("Dokunulmayacaklar", [x for x in diskler if not x.silinebilir])):
+            if liste:
+                grup = Adw.PreferencesGroup(title=baslik)
+                for x in liste:
+                    grup.add(self.disk_satiri(x))
+                parcalar.append(grup)
+        return sayfa("Disk ekle", *parcalar)
+
+    def disk_satiri(self, x):
+        alt = x.neden or ("Boş" if x.bos else "İçinde dosya olabilir, seçince içindekileri göreceksin")
+        satir = Adw.ActionRow(use_markup=False, title=f"{x.model or 'Disk'}, {d.boyut_yaz(x.boyut)} {x.tur}", subtitle=alt,
+                              activatable=x.silinebilir, sensitive=x.silinebilir)
+        satir.add_prefix(Gtk.Image(icon_name="arristo-ayar-disk", pixel_size=32))
+        if x.silinebilir:
+            satir.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            satir.connect("activated", lambda _s: self.incele(x))
+        return satir
+
+    # --- 2. İçinde ne var
+    def incele(self, x):
+        if x.bos:
+            self.gezinti.push(self.onay_sayfasi(x, []))
+            return
+        self.gezinti.push(sayfa("İçine bakılıyor", yazi("Diskin içine bakılıyor…"), Gtk.Spinner(spinning=True, halign=Gtk.Align.START)))
+        self.arkada(lambda: yardimci("incele", x.ad, sure=180), lambda s: self.incelendi(x, s))
+
+    def incelendi(self, x, sonuc):
+        self.gezinti.pop()
+        kod, cikti = sonuc or (6, "")
+        try:
+            bolumler = json.loads(cikti) if kod == 0 else None
+        except ValueError:
+            bolumler = None
+        if bolumler is None:
+            self.gezinti.push(sayfa("Olmadı", yazi(d.HATALAR.get(kod, d.HATALAR[4]))))
+        elif any(b["windows"] for b in bolumler):
+            self.gezinti.push(sayfa("Bu diskte Windows var", yazi("Arristo Windows kurulu bir diski silmez. Hiçbir şey değişmedi.")))
+        elif not all(b["okundu"] for b in bolumler):
+            self.gezinti.push(sayfa("İçine bakılamadı", yazi(
+                "Bu diskteki bölümlerden birinin içi okunamadı. Ne olduğunu bilmeden silmiyorum. İstersen Diskler programından bakabilirsin.")))
+        else:
+            self.gezinti.push(self.onay_sayfasi(x, bolumler))
+
+    # --- 3. Onay
+    def onay_sayfasi(self, x, bolumler):
+        ad = f"{x.model or 'Disk'}, {d.boyut_yaz(x.boyut)} {x.tur}"
+        parcalar = [yazi(ad, "buyuk-baslik")]
+        dolu = [b for b in bolumler if b["adlar"]]
+        if dolu:
+            parcalar.append(yazi("Bu diskteki her şey kalıcı olarak silinecek. Geri alınamaz.", "error"))
+            for b in dolu:
+                fazla = len(b["adlar"]) - 12
+                metin = ", ".join(b["adlar"][:12]) + (f" ve {fazla} şey daha" if fazla > 0 else "")
+                grup = Adw.PreferencesGroup(title=b["etiket"] or "Adsız bölüm", description=f"{d.boyut_yaz(b['dolu'])} dolu")
+                grup.add(Adw.ActionRow(use_markup=False, title="Silinecekler", subtitle=metin, subtitle_lines=6))
+                parcalar.append(grup)
+            parcalar.append(yazi("İçinde lazım olan bir şey varsa vazgeç ve önce başka bir yere kopyala.", "ikincil"))
+        else:
+            parcalar.append(yazi("Diskte dosya görünmüyor. Disk temizlenip oyunlar için hazırlanacak.", "ikincil"))
+        giris = Adw.EntryRow(title="Devam etmek için SİL yaz")
+        grup = Adw.PreferencesGroup()
+        grup.add(giris)
+        dugme = Gtk.Button(label="Diski sil ve oyun diski yap", sensitive=False, halign=Gtk.Align.CENTER,
+                           css_classes=["destructive-action", "pill"])
+        giris.connect("changed", lambda g: dugme.set_sensitive(d.onay_mi(g.get_text())))
+        dugme.connect("clicked", lambda _d: self.hazirla(x))
+        return sayfa("Emin misin?", *parcalar, grup, dugme)
+
+    # --- 4. İş
+    def hazirla(self, x):
+        self.mesgul = True
+        cubuk = Gtk.ProgressBar(margin_top=8)
+        GLib.timeout_add(120, lambda: cubuk.pulse() or self.mesgul)
+        self.gezinti.push(sayfa("Hazırlanıyor", yazi("Disk hazırlanıyor. Bitene kadar bilgisayarı kapatma."), cubuk, geri=False))
+        self.arkada(lambda: yardimci("hazirla", x.ad, x.kimlik), self.hazirlandi)
+
+    def hazirlandi(self, sonuc):
+        self.mesgul = False
+        kod, nokta = sonuc or (6, "")
+        if kod:
+            bitis = sayfa("Olmadı", yazi(d.HATALAR.get(kod, d.HATALAR[6])), geri=False)
+        else:
+            ac = Gtk.Button(label="Diski aç", css_classes=["pill"])
+            ac.connect("clicked", lambda _d: self.calistir("dolphin", nokta))
+            steam = Gtk.Button(label="Steam'i aç", css_classes=["pill", "suggested-action"])
+            steam.connect("clicked", lambda _d: self.calistir("xdg-open", "steam://open/settings"))
+            dugmeler = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, margin_top=8)
+            dugmeler.append(ac)
+            dugmeler.append(steam)
+            bitis = sayfa("Disk hazır", yazi("Oyun diskin hazır", "buyuk-baslik"),
+                          yazi("Dosyalar'da «Oyunlar» adıyla görünür, her açılışta kendiliğinden gelir."),
+                          yazi("Steam'de kullanmak için: Ayarlar > Depolama > üstteki disk adına tıkla > Sürücü ekle > Oyunlar.", "ikincil"),
+                          dugmeler, geri=False)
+        self.gezinti.replace([bitis])
+
+    @staticmethod
+    def calistir(*komut):
+        try:
+            Gio.Subprocess.new(list(komut), Gio.SubprocessFlags.NONE)
+        except GLib.Error as h:
+            print(h, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(DiskEkle().run(sys.argv))

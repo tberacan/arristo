@@ -1,0 +1,121 @@
+#!/usr/bin/python3
+"""Oyunum çalışır mı? Oyunun adı yazılır, sonucu ve sebebi görünür.
+
+    arristo-oyunum [oyun adı]          pencereyi açar
+    arristo-oyunum --yaz <oyun adı>    sonucu yazıya döker
+"""
+import os
+import sys
+import threading
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_oyunum as o  # noqa: E402
+
+if sys.argv[1:2] == ["--yaz"]:
+    bulunan, oldu = o.ara(" ".join(sys.argv[2:]))
+    print("steam:", oldu)
+    for x in bulunan[:5]:
+        k = o.karar(x, o.uyumluluk(x.steam) if x.steam else None)
+        print(f"{k.renk}|{x.ad}|{x.steam}|{x.durum}|{k.baslik}|{k.sebep}")
+    sys.exit(0)
+
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+RENK = {o.YESIL: ("emblem-ok-symbolic", "success"), o.SARI: ("dialog-question-symbolic", "warning"), o.KIRMIZI: ("process-stop-symbolic", "error")}
+
+
+class Oyunum(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Oyunum", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.sira = 0
+        self.pencere = None
+
+    def do_command_line(self, satir):
+        self.activate()
+        if ad := " ".join(satir.get_arguments()[1:]).strip():
+            self.giris.set_text(ad)
+            self.ara()
+        return 0
+
+    def pencere_ac(self):
+        Gtk.Window.set_default_icon_name("org.arristo.Oyunum")
+        threading.Thread(target=o.listeyi_yenile, daemon=True).start()
+        self.giris = Gtk.SearchEntry(placeholder_text="Oyunun adını yaz", search_delay=600, hexpand=True)
+        self.giris.connect("search-changed", lambda _g: self.ara())
+        self.giris.connect("activate", lambda _g: self.ara())
+        self.sonuc = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=10, margin_bottom=24, margin_start=24, margin_end=24)
+        govde.append(self.giris)
+        govde.append(self.sonuc)
+        cerceve = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                             child=Adw.Clamp(maximum_size=640, child=govde)))
+        cerceve.add_top_bar(Adw.HeaderBar())
+        cerceve.add_bottom_bar(Gtk.Label(label="Bilgi: Steam ve Are We Anti-Cheat Yet. Yazdığın ad yalnız aramak için Steam'e gider.", wrap=True,
+                                         css_classes=["ikincil", "caption"], margin_top=8, margin_bottom=10, margin_start=16, margin_end=16))
+        self.pencere = Adw.ApplicationWindow(application=self, title="Oyunum çalışır mı?", default_width=680, default_height=620, content=cerceve)
+        self.soyle("Steam, Epic ya da GOG fark etmez, adını yazman yeterli.")
+        return self.pencere
+
+    def temizle(self):
+        while eski := self.sonuc.get_first_child():
+            self.sonuc.remove(eski)
+
+    def soyle(self, metin):
+        self.temizle()
+        self.sonuc.append(Gtk.Label(label=metin, wrap=True, css_classes=["ikincil"], margin_top=12))
+
+    def arkada(self, islev, bitince):
+        def kol():
+            try:
+                deger = islev()
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-oyunum: {h!r}", file=sys.stderr)
+                deger = None
+            GLib.idle_add(lambda: bitince(deger) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def ara(self):
+        ad = self.giris.get_text().strip()
+        if len(ad) < 2:
+            return
+        self.sira += 1
+        sira = self.sira
+        self.soyle("Aranıyor…")
+        self.arkada(lambda: o.ara(ad), lambda d: self.bulundu(d) if sira == self.sira else None)
+
+    def bulundu(self, deger):
+        oyunlar, oldu = deger or ([], False)
+        if not oyunlar:
+            self.soyle("Bu adla oyun bulunamadı. Adını İngilizce ve kısaltmadan yazmayı dene." if oldu else
+                       "Steam'e ulaşılamadı. İnternetini kontrol edip yeniden dene.")
+            return
+        self.temizle()
+        liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.sonuc.append(liste)
+        for x in oyunlar:
+            satir = Adw.ActionRow(use_markup=False, title=x.ad, subtitle="Bakılıyor…", subtitle_lines=5)
+            isaret = Gtk.Image(icon_name="content-loading-symbolic", pixel_size=24)
+            satir.add_prefix(isaret)
+            if x.steam:
+                yorum = Gtk.Button(icon_name="help-about-symbolic", tooltip_text="Oyuncu yorumları (ProtonDB, İngilizce)", valign=Gtk.Align.CENTER,
+                                   css_classes=["flat"])
+                yorum.connect("clicked", lambda _d, n=x.steam: Gio.AppInfo.launch_default_for_uri(f"https://www.protondb.com/app/{n}", None))
+                satir.add_suffix(yorum)
+            liste.append(satir)
+            # Kesin "olmaz" için Steam'e sormaya gerek yok
+            kesin = o.karar(x, (0, 0)).renk == o.KIRMIZI
+            self.arkada(lambda x=x, k=kesin: o.karar(x, (0, 0) if k or not x.steam else o.uyumluluk(x.steam)),
+                        lambda k, s=satir, i=isaret: self.yaz(s, i, k))
+
+    @staticmethod
+    def yaz(satir, isaret, k):
+        k = k or o.Karar(o.SARI, "Şu an bakılamadı", "Birazdan yeniden dene.")
+        simge, renk = RENK[k.renk]
+        isaret.set_from_icon_name(simge)
+        isaret.set_css_classes([renk])
+        satir.set_subtitle(f"{k.baslik}. {k.sebep}")
+
+
+if __name__ == "__main__":
+    sys.exit(Oyunum().run(sys.argv))

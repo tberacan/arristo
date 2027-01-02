@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Ekle
+GenericName=Oyun diski hazırlama
+Comment=İkinci diski birkaç tıkla oyun diski yap
+Exec=/usr/bin/arristo-disk
+Icon=arristo-disk
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.arristo.Disk
+Categories=System;Settings;
+Keywords=disk;hdd;ssd;oyun;steam;depolama;biçimlendir;format;

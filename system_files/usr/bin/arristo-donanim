@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Donanım denetimi penceresi. `--yaz` ile sonucu yazıya döker."""
+import os
+import sys
+import threading
+
+sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
+import arristo_donanim as d  # noqa: E402
+
+if sys.argv[1:] == ["--yaz"]:
+    for s in d.topla():
+        print(f"{s.durum}|{s.parca}|{s.ozet}|{s.oneri}")
+    sys.exit(0)
+
+from arristo_ortak import Adw, Gtk, Uygulama  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
+
+ISARET = {d.TAMAM: ("emblem-ok-symbolic", "success", "Çalışıyor"), d.UYARI: ("dialog-warning-symbolic", "warning", "Öneri var"),
+          d.HATA: ("dialog-error-symbolic", "error", "Sorun var"), d.BILGI: ("dialog-information-symbolic", "dim-label", "Bilgi")}
+
+
+class Donanim(Uygulama):
+    def __init__(self):
+        super().__init__(application_id="org.arristo.Donanim")
+
+    def pencere_ac(self):
+        Gtk.Window.set_default_icon_name("hwinfo")
+        self.govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=10, margin_bottom=28, margin_start=24, margin_end=24)
+        baslik = Adw.HeaderBar()
+        self.dugme = Gtk.Button(label="Yeniden denetle")
+        self.dugme.connect("clicked", lambda _d: self.denetle())
+        baslik.pack_start(self.dugme)
+        cerceve = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                             child=Adw.Clamp(maximum_size=640, child=self.govde)))
+        cerceve.add_top_bar(baslik)
+        self.pencere = Adw.ApplicationWindow(application=self, title="Donanım denetimi", default_width=680, default_height=760, content=cerceve)
+        self.denetle()
+        return self.pencere
+
+    def doldur(self, *parcalar):
+        while eski := self.govde.get_first_child():
+            self.govde.remove(eski)
+        for p in parcalar:
+            self.govde.append(p)
+
+    def denetle(self):
+        self.dugme.set_sensitive(False)
+        self.doldur(Gtk.Label(label="Parçalara bakılıyor…", css_classes=["ikincil"]), Gtk.Spinner(spinning=True))
+
+        def kol():
+            try:
+                sonuc = d.topla()
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-donanim: {h!r}", file=sys.stderr)
+                sonuc = None
+            GLib.idle_add(lambda: self.goster(sonuc) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def goster(self, sonuclar):
+        self.dugme.set_sensitive(True)
+        if not sonuclar:
+            self.doldur(Gtk.Label(label="Denetim tamamlanamadı. Yeniden dene."))
+            return
+        liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for s in sonuclar:
+            liste.append(self.satir(s))
+        self.doldur(Gtk.Label(label=d.ozet(sonuclar), css_classes=["buyuk-baslik"], margin_bottom=4), liste,
+                    Gtk.Label(wrap=True, xalign=0, css_classes=["ikincil"],
+                              label="Burada sürücülerin yanıt verip vermediğine bakılır. Sesi duyduğunu ya da oyunun açıldığını ancak sen deneyerek anlarsın."))
+
+    def satir(self, s):
+        satir = Adw.ActionRow(use_markup=False, title=s.parca, subtitle=s.ozet + (f"\n{s.oneri}" if s.oneri else ""), subtitle_lines=4)
+        satir.add_prefix(Gtk.Image(icon_name=s.simge, pixel_size=32))
+        if s.komut:
+            dugme = Gtk.Button(label=s.dugme, valign=Gtk.Align.CENTER)
+            dugme.connect("clicked", lambda _d: self.calistir(s))
+            satir.add_suffix(dugme)
+        ad, renk, soz = ISARET[s.durum]
+        satir.add_suffix(Gtk.Image(icon_name=ad, css_classes=[renk], tooltip_text=soz))
+        return satir
+
+    def calistir(self, s):
+        try:
+            Gio.Subprocess.new(list(s.komut), Gio.SubprocessFlags.NONE)
+        except GLib.Error as h:
+            print(h, file=sys.stderr)
+            return
+        if s.parca == "Ekran":
+            GLib.timeout_add(2500, lambda: self.denetle() and False)
+
+
+if __name__ == "__main__":
+    sys.exit(Donanim().run(sys.argv))

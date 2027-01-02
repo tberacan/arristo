@@ -455,7 +455,67 @@ def renk_paleti():
                + "".join(f'<circle cx="{x}" cy="{y}" r="9" fill="{r}"/>' for x, y, r in ((36, 62, "#F28B82"), (48, 38, "#F5D878"), (76, 34, "#84D6A0"), (98, 54, "#5FB2F4"))))
 
 
+def duvar():
+    """Güvenlik duvarı: kalkan"""
+    return nesne(boyali("M64 10l44 15v34c0 28-18 48-44 59C38 107 20 87 20 59V25Z") + cizgi("M44 63l14 14 27-29", kalin=10), "kirmizi")
+
+
+def arama():
+    return nesne('<path d="M84 84l26 26" stroke="#F5B266" stroke-width="17" stroke-linecap="round" fill="none"/><circle cx="54" cy="54" r="42" fill="#DCE6F0"/>'
+                 '<circle cx="54" cy="54" r="31" fill="url(#B)"/>' + cizgi("M37 52a18 18 0 0 1 14-15", kalin=6), "turkuaz")
+
+
+def tus_atama():
+    return nesne('<rect x="10" y="34" width="50" height="50" rx="11" fill="#F4F7FA"/><rect x="68" y="44" width="50" height="50" rx="11" fill="url(#B)"/>'
+                 + cizgi("M27 70l8-22 8 22M30 63h10", "#77838F", 5) + cizgi("M84 58h18l-18 22h18", kalin=5) + cizgi("M40 22h42a10 10 0 0 1 10 9M84 24l8 8 8-8", "#F5D878", 6), "mor")
+
+
+def telefon():
+    return nesne('<rect x="32" y="8" width="64" height="112" rx="14" fill="#4E5A67"/>' + boyali("M39 22h50v78H39Z") + '<circle cx="64" cy="110" r="5" fill="#AEB8C2"/>'
+                 + cizgi("M52 66a17 17 0 0 1 24 0M58 74a8 8 0 0 1 12 0M46 57a26 26 0 0 1 36 0", kalin=5), "yesil")
+
+
+def mesaj():
+    return nesne(boyali("M24 18h80a14 14 0 0 1 14 14v44a14 14 0 0 1-14 14H62l-24 22V90H24a14 14 0 0 1-14-14V32a14 14 0 0 1 14-14Z")
+                 + "".join(f'<circle cx="{x}" cy="54" r="7" fill="#FFFFFF"/>' for x in (40, 64, 88)), "yesil")
+
+
+def gunluk():
+    return nesne('<rect x="26" y="10" width="82" height="108" rx="10" fill="#FFFFFF"/>' + boyali("M30 10h16v108H30a10 10 0 0 1-10-10V20a10 10 0 0 1 10-10Z")
+                 + cizgi("M58 36h36M58 54h36M58 72h24M58 90h30", CIZGI, 6), "turuncu")
+
+
+def menu_duzen():
+    return svg(dik("B", *RENK["lacivert"][:2]), '<rect x="12" y="14" width="104" height="100" rx="14" fill="#F4F7FA"/><rect x="12" y="14" width="104" height="26" rx="13" fill="url(#B)"/>'
+               + "".join(f'<circle cx="32" cy="{y}" r="6" fill="{r}"/>' for y, r in ((56, "#F28B82"), (76, "#F5D878"), (96, "#84D6A0"))) + cizgi("M48 56h50M48 76h36M48 96h44", CIZGI, 7))
+
+
+def uzak(ok):
+    return nesne('<rect x="8" y="18" width="112" height="74" rx="10" fill="#4E5A67"/>' + boyali("M17 27h94v56H17Z") + '<path d="M50 92h28l5 20H45Z" fill="#AEB8C2"/>'
+                 + cizgi(ok, kalin=8), "turkuaz" if "44 55" in ok else "pembe")
+
+
+def cuzdan():
+    return nesne('<path d="M26 30l62-16a8 8 0 0 1 10 8v14H26Z" fill="#84D6A0"/>' + boyali("M10 40a10 10 0 0 1 10-10h86a12 12 0 0 1 12 12v60a12 12 0 0 1-12 12H22a12 12 0 0 1-12-12Z")
+                 + '<path d="M84 58h34v28H84a14 14 0 0 1 0-28Z" fill="#FFF0D6"/><circle cx="88" cy="72" r="6" fill="#AF621A"/>', "turuncu")
+
+
+def web_programi():
+    return svg(dik("B", *RENK["mavi"][:2]), '<rect x="8" y="16" width="112" height="96" rx="14" fill="#F4F7FA"/><path d="M8 30a14 14 0 0 1 14-14h84a14 14 0 0 1 14 14v10H8Z" fill="url(#B)"/>'
+               + "".join(f'<circle cx="{x}" cy="28" r="4.5" fill="#FFFFFF"/>' for x in (24, 38, 52)) + '<path d="M64 52l9 17 18 3-13 13 3 18-17-9-17 9 3-18-13-13 18-3Z" fill="#F5D878"/>')
+
+
+def oyun_sorusu():
+    """Oyunum çalışır mı: oyun kolu ve yeşil onay"""
+    return rozetli(oyun_kolu().replace('<path d="M38 32', '<path transform="translate(0 -8)" d="M38 32'), "yesil", "M89 99l6.500 6.500 12-13")
+
+
 PROGRAMLAR = {
+    "firewall-config": duvar, "kfind": arama, "org.kde.kfind": arama, "input-remapper": tus_atama, "kdeconnect": telefon, "org.kde.kdeconnect.app": telefon,
+    "kdeconnect-sms": mesaj, "org.kde.kdeconnect.sms": mesaj, "org.kde.kjournaldbrowser": gunluk, "kjournald": gunluk, "utilities-log-viewer": gunluk,
+    "kmenuedit": menu_duzen, "org.kde.kmenuedit": menu_duzen, "krdc": lambda: uzak("M44 55h40M70 41l14 14-14 14"), "org.kde.krdc": lambda: uzak("M44 55h40M70 41l14 14-14 14"),
+    "krfb": lambda: uzak("M64 72V40M50 53l14-14 14 14"), "org.kde.krfb": lambda: uzak("M64 72V40M50 53l14-14 14 14"),
+    "kwalletmanager": cuzdan, "kwalletmanager5": cuzdan, "org.kde.kwalletmanager": cuzdan, "webapp-manager": web_programi,
     "io.github.kolunmi.Bazaar": magaza, "system-software-install": magaza, "internet-web-browser": dunya, "web-browser": dunya,
     "applications-internet": dunya, "preferences-system": carklar, "systemsettings": carklar, "applications-games": oyun_kolu,
     "applications-multimedia": plak, "multimedia-audio-player": plak, "gwenview": foto, "org.kde.gwenview": foto, "internet-mail": posta,
@@ -493,7 +553,7 @@ KENDI = {
     "org.arristo.Araclar": ingiliz, "org.arristo.Guncelleme": yenile, "org.arristo.Karsilama": parlak, "org.arristo.Kurucu": indirme_tepsisi,
     "org.arristo.Guncelleme-tamam": lambda: rozetli(yenile(), "yesil", "M89 99l6.500 6.500 12-13"),
     "org.arristo.Guncelleme-hata": lambda: rozetli(yenile(), "kirmizi", "M98 88v11M98 107h.010"),
-    "arristo-disk": disk, "arristo-usb": usb,
+    "arristo-disk": disk, "arristo-usb": usb, "org.arristo.Oyunum": oyun_sorusu,
 }
 
 
