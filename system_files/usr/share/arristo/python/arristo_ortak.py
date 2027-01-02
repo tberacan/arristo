@@ -1,10 +1,5 @@
 """Arristo pencerelerinin ortak görünümü."""
-import os
-
-# GTK kendi haline kalınca IBus'u seçebiliyor, o zaman KDE'nin ekran klavyesi (konsol modu) bu pencerelerde çıkmıyor
-os.environ.setdefault("GTK_IM_MODULE", "wayland")
-
-import gi  # noqa: E402
+import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
