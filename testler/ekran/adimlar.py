@@ -389,7 +389,11 @@ def katalog(m):
     m.ssh(kapat + ac + "arristo-fortnite")
     m.cek("111-fortnite", 5)
     m.tikla(626, 255)
-    m.cek("111-fortnite-denetim", 25)
+    time.sleep(6)
+    for h in "deneme":
+        m.tus(h)
+    m.tus("ret")
+    m.cek("111-fortnite-denetim", 15)
     m.ssh(kapat)
     # --- Windows'tan taşın: sahte Windows diski (vda)
     m.ssh("echo ',,' | sudo sfdisk --label gpt /dev/vda; sudo udevadm settle; sudo mkfs.ntfs -Q -L Windows /dev/vda1; sudo mkdir -p /tmp/n; sudo mount -t ntfs3 /dev/vda1 /tmp/n; cd /tmp/n; "
@@ -401,7 +405,11 @@ def katalog(m):
     m.ssh(ac + "arristo-tasin")
     m.cek("112-tasin-1", 5)
     m.tus("ret")
-    m.cek("112-tasin-2", 12)
+    time.sleep(6)
+    for h in "deneme":
+        m.tus(h)
+    m.tus("ret")
+    m.cek("112-tasin-2", 10)
     m.ssh("findmnt -t ntfs3", cikti="112-bagli.txt")
     m.tus("ret")
     m.cek("112-tasin-3", 1)
