@@ -2,14 +2,23 @@
 set -euxo pipefail
 mkdir -p "$(realpath -m /root)"
 dnf install -y --setopt=install_weak_deps=0 \
-    cage gtk4 libadwaita python3-gobject adwaita-icon-theme google-noto-sans-vf-fonts glibc-langpack-tr \
+    cage dbus-daemon gtk4 libadwaita python3-gobject adwaita-icon-theme google-noto-sans-vf-fonts glibc-langpack-tr \
     mesa-dri-drivers NetworkManager-wifi wpa_supplicant wireless-regdb linux-firmware \
     atheros-firmware brcmfmac-firmware iwlwifi-mvm-firmware iwlwifi-dvm-firmware mt7xxx-firmware realtek-firmware \
     skopeo bootc btrfs-progs dosfstools e2fsprogs efibootmgr pciutils openssl curl \
     dracut-live xorriso isomd5sum grub2-efi-x64-cdboot squashfs-tools
 # Uçan parçalar varsa (ad değişmiş olabilir) derleme burada anlaşılsın
-for p in cage skopeo bootc mkfs.btrfs mkfs.fat lspci nmcli openssl efibootmgr; do command -v "$p"; done
+for p in cage dbus-run-session skopeo bootc mkfs.btrfs mkfs.fat lspci nmcli openssl efibootmgr; do command -v "$p"; done
 PYTHONPATH=/usr/share/arristo-kur python3 -c 'import arristo_kur'
+
+# Pencere burada, görünmeyen bir ekranda açılabiliyor mu? USB'de değil, derlerken anlaşılsın
+mkdir -p /tmp/rt && chmod 700 /tmp/rt
+kod=0
+XDG_RUNTIME_DIR=/tmp/rt WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman GSK_RENDERER=cairo GTK_A11Y=none HOME=/tmp/rt \
+    timeout 12 dbus-run-session cage -- /usr/bin/arristo-kur > /tmp/rt/kayit 2>&1 || kod=$?
+cat /tmp/rt/kayit
+[[ $kod == 124 ]] && ! grep -q Traceback /tmp/rt/kayit
+rm -rf /tmp/rt
 
 cat > /etc/systemd/system/arristo-kur.service <<'S'
 [Unit]
@@ -25,6 +34,8 @@ Environment=WLR_RENDERER=pixman GSK_RENDERER=cairo XKB_DEFAULT_LAYOUT=tr LANG=tr
 RuntimeDirectory=kur
 RuntimeDirectoryMode=0700
 ExecStart=/usr/bin/dbus-run-session /usr/bin/cage -s -- /usr/bin/arristo-kur
+# Ekran açılamazsa nedeni kayda ve seri bağlantıya düşsün
+ExecStopPost=/usr/bin/bash -c '[[ $SERVICE_RESULT == success ]] || journalctl -b -u arristo-kur -n 25 -o cat | while read -r s; do echo "<3>arristo-kur: $s" > /dev/kmsg; done'
 StandardInput=tty
 TTYPath=/dev/tty1
 TTYReset=yes

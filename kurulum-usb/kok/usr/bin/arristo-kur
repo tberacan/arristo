@@ -226,7 +226,11 @@ class Kur(Uygulama):
                 hata = str(h) or repr(h)
                 print(f"arristo-kur: {hata}", file=sys.stderr)
             self.sifre = ""
-            print("ARRISTO-KUR-HATA" if hata else "ARRISTO-KUR-BITTI", file=sys.stderr, flush=True)   # kayıtta aranır
+            try:   # seri bağlantıdan izleyen deneme bunu arar
+                with open("/dev/kmsg", "w") as f:
+                    f.write("<3>ARRISTO-KUR-HATA" if hata else "<3>ARRISTO-KUR-BITTI")
+            except OSError:
+                pass
             GLib.idle_add(lambda: (self.olmadi(hata) if hata else self.bitti()) and False)
         threading.Thread(target=kol, daemon=True).start()
 

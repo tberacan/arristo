@@ -65,7 +65,7 @@ def main():
         i += 1
         with open("cikti/seri.log", errors="replace") as f:
             s = f.read()
-        if "ARRISTO-KUR-BITTI" in s or "ARRISTO-KUR-HATA" in s:
+        if any(x in s for x in ("ARRISTO-KUR-BITTI", "ARRISTO-KUR-HATA", "arristo-kur: ")):
             break
     m.cek("17-son", 2)
     print("Süre:", int(time.time() - basla), "sn", flush=True)
