@@ -21,7 +21,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 HAZIR = Path(os.environ.get("ARRISTO_OYUN_LISTESI", "/usr/share/arristo/oyun/hile-korumasi.json"))
-ONBELLEK = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "arristo/hile-korumasi.json"
+ONBELLEK = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "arristo/oyun"
+# Her gece GitHub'da yenilenir (.github/workflows/oyun-verisi.yml), bilgisayar günde bir bakar
+GUNCEL = "https://raw.githubusercontent.com/tberacan/arristo/oyun-verisi/"
 LISTE_ADRESI = "https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json"
 STEAM = "https://store.steampowered.com"
 GUN = 24 * 3600
@@ -69,40 +71,60 @@ def indir(adres, sure=12):
         return json.loads(y.read(20_000_000))
 
 
-def listeyi_yenile():
-    """Günde bir. Olmazsa eldeki kalır."""
+def gecerli(ad, veri):
+    """İnen dosya beklediğimiz biçimde mi? Bozuk ya da boş veri eldekinin yerine geçmesin."""
     try:
-        if time.time() - ONBELLEK.stat().st_mtime < GUN:
-            return
+        if ad == "hile-korumasi.json":
+            return len([Oyun(x["ad"], x["steam"], x["durum"], tuple(x["koruma"]), x["yerli"], x["sart"]) for x in veri]) > 500
+        if ad == "protondb.json":
+            return len([int(no) + int(n) + int(y) + len(a) for no, a, n, y in veri["oyunlar"]]) > 2000
+        return all(str(k).isdigit() and isinstance(v, str) and len(v) < 200 for k, v in veri.items())
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
+def yenile():
+    """Günde bir. Olmazsa eldeki kalır. Yenilik geldiyse True."""
+    isaret, geldi = ONBELLEK / "bakildi", False
+    try:
+        if time.time() - isaret.stat().st_mtime < GUN:
+            return False
     except OSError:
         pass
-    try:
-        yeni = kucult(indir(LISTE_ADRESI))
-        if len(yeni) < 500:
-            return
-        ONBELLEK.parent.mkdir(parents=True, exist_ok=True)
-        gecici = ONBELLEK.with_suffix(".yeni")
-        gecici.write_text(json.dumps(yeni, ensure_ascii=False), "utf-8")
-        gecici.replace(ONBELLEK)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pass
+    for ad in ("hile-korumasi.json", "protondb.json", "denenenler.json"):
+        try:
+            veri = indir(GUNCEL + ad, 30)
+            if not gecerli(ad, veri):
+                continue
+            ONBELLEK.mkdir(parents=True, exist_ok=True)
+            gecici = ONBELLEK / (ad + ".yeni")
+            gecici.write_text(json.dumps(veri, ensure_ascii=False), "utf-8")
+            gecici.replace(ONBELLEK / ad)
+            geldi = True
+        except (OSError, ValueError):
+            continue
+    if geldi:
+        isaret.touch()
+        _veri.cache_clear()
+        oyuncular.cache_clear()
+    return geldi
 
 
 def liste():
-    for yol in (ONBELLEK, HAZIR):
-        try:
-            return [Oyun(x["ad"], x["steam"], x["durum"], tuple(x["koruma"]), x["yerli"], x["sart"]) for x in json.loads(yol.read_text("utf-8"))]
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
-    return []
+    return [Oyun(x["ad"], x["steam"], x["durum"], tuple(x["koruma"]), x["yerli"], x["sart"]) for x in _veri("hile-korumasi.json") or []]
 
 
 @functools.cache
 def _veri(ad):
-    try:
-        return json.loads((HAZIR.parent / ad).read_text("utf-8"))
-    except (OSError, ValueError):
-        return {}
+    """İnternetten gelen varsa o, yoksa sistemle gelen."""
+    for klasor in (ONBELLEK, HAZIR.parent):
+        try:
+            veri = json.loads((klasor / ad).read_text("utf-8"))
+        except (OSError, ValueError):
+            continue
+        if gecerli(ad, veri):
+            return veri
+    return {}
 
 
 @functools.cache
@@ -177,6 +199,10 @@ def uyumluluk(steam_no):
 def karar(oyun, uyum):
     """uyum: uyumluluk() sonucu"""
     koruma = ", ".join(oyun.koruma) or "hile koruması"
+    if oyun.durum in ("Denied", "Broken") and oyun.bildirim >= 20 and oyun.yuzde >= 60:
+        # Örnek GTA V: online'ı kapalı, hikâyesi oynanıyor
+        return Karar(SARI, "Online'ı çalışmaz", f"Hile koruması ({koruma}) online oyunu engelliyor. Tek kişilik bölümü açılabilir: "
+                     f"bildirim yapan {oyun.bildirim} oyuncunun %{oyun.yuzde} kadarında oyun çalışmış.")
     acilabilir = next((k for k in IZNE_BAGLI if k in oyun.koruma), "")
     if acilabilir and oyun.durum in ("Denied", "Broken"):
         return Karar(KIRMIZI, "Çalışmaz" if oyun.durum == "Denied" else "Büyük ihtimalle çalışmaz",

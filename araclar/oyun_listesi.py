@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sistemle gelen oyun bilgilerini yeniler. Her yayından önce çalıştırılabilir.
+"""Oyun bilgilerini yeniler. Elle çalıştırmak gerekmez: .github/workflows/oyun-verisi.yml her gece çalıştırır.
 
     python3 araclar/oyun_listesi.py                          hile koruması listesi (Are We Anti-Cheat Yet, MIT)
     python3 araclar/oyun_listesi.py reports_piiremoved.json  ayrıca oyuncu bildirimlerinin özeti (ProtonDB, ODbL)
@@ -8,6 +8,7 @@
 """
 import collections
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -38,6 +39,18 @@ def protondb(yol):
     (KOK / "oyun/protondb.json").write_text(f'{{"tarih":"{tarih}","oyunlar":[\n{satirlar(veri)}\n]}}\n', "utf-8")
     print(len(veri), "oyunun oyuncu bildirimi,", tarih)
 
+
+def en_yeni(adlar):
+    """reports/reports_jan1_2027.tar.gz adlarından en yenisi."""
+    aylar = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+    tarihli = [((int(m[3]), aylar.index(m[1]), int(m[2])), ad) for ad in adlar
+               if (m := re.fullmatch(r"reports/reports_([a-z]{3})[a-z]*(\d+)_(\d{4})\.tar\.gz", ad)) and m[1] in aylar]
+    return max(tarihli)[1]
+
+
+if sys.argv[1:] == ["--en-yeni"]:
+    print(en_yeni(sys.stdin.read().split()))
+    sys.exit(0)
 
 yeni = o.kucult(o.indir(o.LISTE_ADRESI, 60))
 assert len(yeni) > 500

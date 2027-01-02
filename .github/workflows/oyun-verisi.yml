@@ -1,0 +1,44 @@
+# "Oyunum çalışır mı?" bilgilerini her gece yeniler ve "oyun-verisi" dalına koyar.
+# Arristo'lar günde bir oradan alır: sistem güncellemesi gerekmez, kimse elle bir şey yapmaz.
+name: Oyun verisi
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: oyun-verisi
+jobs:
+  yenile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write   # yalnız oyun-verisi dalına yazar
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Kaynaklara bak, yeni veri varsa özetini çıkar
+        run: |
+          set -euo pipefail
+          V=system_files/usr/share/arristo/oyun
+          git fetch -q --depth 1 origin oyun-verisi 2>/dev/null && git show FETCH_HEAD:protondb.json > "$V/protondb.json" && eski="$(git show FETCH_HEAD:arsiv.txt)" || eski=""
+          git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/bdefore/protondb-data /tmp/pdb
+          yeni="$(git -C /tmp/pdb ls-tree --name-only HEAD reports/ | python3 araclar/oyun_listesi.py --en-yeni)"
+          if [[ "$yeni" != "$eski" ]]; then
+            git -C /tmp/pdb show "HEAD:$yeni" | tar xz -C /tmp
+            python3 araclar/oyun_listesi.py /tmp/reports_piiremoved.json
+          else
+            python3 araclar/oyun_listesi.py
+          fi
+          echo "$yeni" > "$V/arsiv.txt"
+          python3 -m unittest testler.test_oyunum
+      - name: Dala koy
+        run: |
+          set -euo pipefail
+          mkdir /tmp/dal && cp system_files/usr/share/arristo/oyun/{hile-korumasi.json,protondb.json,denenenler.json,KAYNAKLAR.txt,hile-korumasi-LISANS.txt,arsiv.txt} /tmp/dal/
+          cd /tmp/dal
+          git init -q -b oyun-verisi
+          git -c user.name=arristo -c user.email=arristo@users.noreply.github.com add -A
+          git -c user.name=arristo -c user.email=arristo@users.noreply.github.com commit -qm "Oyun verisi $(date +%F)"
+          git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$JETON" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" oyun-verisi
+        env:
+          JETON: ${{ github.token }}

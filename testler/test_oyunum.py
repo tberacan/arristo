@@ -1,6 +1,8 @@
 """Oyunum çalışır mı: çalışmayan oyuna yeşil verilmemeli."""
+import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -38,6 +40,21 @@ class Liste(unittest.TestCase):
         self.assertNotIn("yapımcı bu oyunda", o.karar(bul("valorant"), None).sebep)
 
 
+class Yenileme(unittest.TestCase):
+    def test_bozuk_veri_eldekini_ezmez(self):
+        with tempfile.TemporaryDirectory() as t:
+            iyi = {ad: json.loads((KOK / "oyun" / ad).read_text("utf-8")) for ad in ("hile-korumasi.json", "protondb.json", "denenenler.json")}
+            self.addCleanup(lambda e=(o.indir, o.ONBELLEK): (setattr(o, "indir", e[0]), setattr(o, "ONBELLEK", e[1]), o._veri.cache_clear()))
+            o.ONBELLEK = Path(t) / "oyun"
+            for bozuk in ([], {}, {"oyunlar": [[1]]}, "x", {"a": 1}):
+                o.indir = lambda adres, _s, b=bozuk: b if "denenen" not in adres or b else ["x"]
+                self.assertFalse(o.yenile(), bozuk)
+            o.indir = lambda adres, _s: iyi[adres.rsplit("/", 1)[1]] if "denenen" not in adres else {"10": "Denendi"}
+            self.assertTrue(o.yenile())
+            self.assertEqual(o.denendi(o.Oyun("X", "10")), "Denendi")
+            self.assertFalse(o.yenile())   # aynı gün ikinci kez inmez
+
+
 class Kararlar(unittest.TestCase):
     def renk(self, uyum, **ek):
         return o.karar(o.Oyun("X", "1", **ek), uyum).renk
@@ -53,8 +70,9 @@ class Kararlar(unittest.TestCase):
         for uyum, n, y, beklenen in (((0, 0), 20, 95, o.YESIL), ((0, 0), 20, 70, o.SARI), ((0, 0), 20, 30, o.KIRMIZI), ((0, 0), 3, 100, o.SARI),
                                      ((2, 3), 20, 30, o.SARI), ((1, 1), 20, 95, o.SARI), ((1, 1), 20, 60, o.KIRMIZI), (None, 20, 95, o.YESIL)):
             self.assertEqual(self.renk(uyum, bildirim=n, yuzde=y), beklenen, (uyum, n, y))
-        # Oyuncular ne derse desin yapımcının engellediği oyun yeşil olmaz
-        self.assertEqual(self.renk((2, 3), durum="Denied", bildirim=500, yuzde=99), o.KIRMIZI)
+        # Yapımcının engellediği oyun yeşil olmaz. Çoğunlukla açılıyorsa (GTA V) sarı: yalnız online'ı kapalı
+        self.assertEqual(self.renk((2, 3), durum="Denied", bildirim=500, yuzde=99), o.SARI)
+        self.assertEqual(self.renk((2, 3), durum="Denied", bildirim=80, yuzde=51), o.KIRMIZI)
 
     def test_yapimci_notu(self):
         self.assertIn("144", o.denendi(o.Oyun("Subnautica", "264710")))
