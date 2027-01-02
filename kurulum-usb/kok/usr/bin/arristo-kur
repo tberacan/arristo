@@ -129,7 +129,7 @@ class Kur(Uygulama):
 
     def disk_sec(self, liste):
         self.liste = liste or []
-        self.disk, ilk = None, None
+        self.disk, ilk, odak = None, None, None
         kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         for d in self.liste:
             icerik = {"bos": "Boş disk", "dolu": "İçinde bir şeyler var, hepsi silinir", "windows": "Windows'un diski"}[d.icerik]
@@ -143,6 +143,7 @@ class Kur(Uygulama):
             ilk = ilk or b
             b.connect("toggled", lambda b, d=d: self.disk_secildi(d) if b.get_active() else None)
             kutu.append(b)
+            odak = odak or (None if kapali else b)
         ac = None
         if any(d.icerik == "windows" and not d.engel for d in self.liste):
             ac = Gtk.CheckButton(label="Windows'u silip yerine kurmak istiyorum", active=self.windows_acik)
@@ -152,6 +153,8 @@ class Kur(Uygulama):
         self.sayfa(yazi("Hangi diske kurulsun?", "adim"), yazi("Seçtiğin disk baştan hazırlanır. Ötekilere hiç dokunulmaz.", "alt"), kutu, ac,
                    ileri=self.kisi, geri=self.hosgeldin)
         self.ileri.set_sensitive(False)
+        if odak:   # klavyeyle gelen "Geri"ye değil diske düşsün
+            GLib.idle_add(lambda: odak.grab_focus() and False)
 
     def disk_secildi(self, d):
         self.disk = d
@@ -218,7 +221,15 @@ class Kur(Uygulama):
                 return False
             GLib.idle_add(yaz)
 
+        def isaret(metin):   # seri bağlantıdan izleyen deneme bunu arar
+            try:
+                with open("/dev/kmsg", "w") as f:
+                    f.write(f"<3>ARRISTO-KUR-{metin}"[:900])
+            except OSError:
+                pass
+
         def kol():
+            isaret("BASLADI")
             try:
                 k.kur(self.disk, self.kart[0], self.ad, self.sifre, ilerle)
                 hata = ""
@@ -226,11 +237,7 @@ class Kur(Uygulama):
                 hata = str(h) or repr(h)
                 print(f"arristo-kur: {hata}", file=sys.stderr)
             self.sifre = ""
-            try:   # seri bağlantıdan izleyen deneme bunu arar
-                with open("/dev/kmsg", "w") as f:
-                    f.write("<3>ARRISTO-KUR-HATA" if hata else "<3>ARRISTO-KUR-BITTI")
-            except OSError:
-                pass
+            isaret("HATA " + " | ".join(hata.split("\n")) if hata else "BITTI")
             GLib.idle_add(lambda: (self.olmadi(hata) if hata else self.bitti()) and False)
         threading.Thread(target=kol, daemon=True).start()
 

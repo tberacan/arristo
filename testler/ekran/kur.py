@@ -50,13 +50,8 @@ def main():
         sys.exit("Kurulum ekranı açılamadı, neden seri kayıtta")
     m.tus("ret")                       # Başla
     m.cek("11-disk", 12)
-    # Diskler seri numarasına göre değil sırayla gelir: boş olan 70 GB'lık ana disk
-    m.tus("tab")
-    m.tus("spc")
-    m.cek("12-disk-secili", 1)
-    for _ in range(6):                 # Devam düğmesine kadar
-        m.tus("tab")
-        m.cek("12-odak", .2)
+    m.tikla(800, 478)                  # boş olan 70 GB'lık disk
+    m.cek("12-disk-secili", 2)
     m.tikla(1090, 842)
     m.cek("13-kisi", 2)
     yaz(m, "bera")
@@ -68,13 +63,19 @@ def main():
     m.tus("ret")
     m.cek("15-ozet", 2)
     m.tikla(1090, 842)
+    m.cek("16-basladi", 25)
+    with open("cikti/seri.log", errors="replace") as f:
+        if "ARRISTO-KUR-BASLADI" not in f.read():
+            m.surec.kill()
+            shutil.copy("cikti/seri.log", "cikti/seri-kurulum.log")
+            sys.exit("Kurulum başlamadı, ekranlara bak")
     i = 0
     while time.time() - basla < 2400:
         m.cek(f"16-kurulum-{i:02d}", 30)
         i += 1
         with open("cikti/seri.log", errors="replace") as f:
             s = f.read()
-        if any(x in s for x in ("ARRISTO-KUR-BITTI", "ARRISTO-KUR-HATA", "arristo-kur: ")):
+        if any(x in s for x in ("ARRISTO-KUR-BITTI", "ARRISTO-KUR-HATA")):
             break
     m.cek("17-son", 2)
     print("Süre:", int(time.time() - basla), "sn", flush=True)
