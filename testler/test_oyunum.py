@@ -28,6 +28,12 @@ class Liste(unittest.TestCase):
         self.assertEqual(o.karar(bul("elden ring"), (0, 0)).renk, o.YESIL)
 
 
+    def test_eac_suclu_gosterilmez(self):
+        """Easy Anti-Cheat Linux'u destekler, engel yapımcının kararıdır."""
+        self.assertIn("yapımcı bu oyunda", o.karar(bul("rust"), None).sebep)
+        self.assertNotIn("yapımcı bu oyunda", o.karar(bul("valorant"), None).sebep)
+
+
 class Kararlar(unittest.TestCase):
     def renk(self, uyum, **ek):
         return o.karar(o.Oyun("X", "1", **ek), uyum).renk

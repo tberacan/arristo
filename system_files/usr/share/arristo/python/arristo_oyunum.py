@@ -21,6 +21,8 @@ ONBELLEK = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "a
 LISTE_ADRESI = "https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json"
 STEAM = "https://store.steampowered.com"
 GUN = 24 * 3600
+# Bunlar Linux'u destekler ama her oyunda yapımcının ayrıca açması gerekir
+IZNE_BAGLI = ("Easy Anti-Cheat", "BattlEye")
 YESIL, SARI, KIRMIZI = "yesil", "sari", "kirmizi"
 
 
@@ -144,6 +146,11 @@ def uyumluluk(steam_no):
 def karar(oyun, uyum):
     """uyum: uyumluluk() sonucu"""
     koruma = ", ".join(oyun.koruma) or "hile koruması"
+    acilabilir = next((k for k in IZNE_BAGLI if k in oyun.koruma), "")
+    if acilabilir and oyun.durum in ("Denied", "Broken"):
+        return Karar(KIRMIZI, "Çalışmaz" if oyun.durum == "Denied" else "Büyük ihtimalle çalışmaz",
+                     f"{acilabilir} Linux'u destekliyor ama yapımcı bu oyunda "
+                     + ("açmak istemiyor." if oyun.durum == "Denied" else "açmamış. Tek kişilik bölümü varsa o kısım açılabilir."))
     if oyun.durum == "Denied":
         return Karar(KIRMIZI, "Çalışmaz", f"Yapımcı Linux'a izin vermiyor ({koruma}). Bunu aşmanın yolu yok, denersen hesabın kapanabilir.")
     if oyun.durum == "Broken":
@@ -171,7 +178,9 @@ def karar(oyun, uyum):
 
 def dayanaklar(oyun, uyum):
     """Kararın dayandığı üç bilgi: (başlık, sonuç, renk). Renk "" ise nötr."""
-    koruma = {"Denied": ("İzin vermiyor", KIRMIZI), "Broken": ("Linux'ta çalışmıyor", KIRMIZI), "Planned": ("Destek gelmemiş", KIRMIZI),
+    bagli = any(k in oyun.koruma for k in IZNE_BAGLI)
+    koruma = {"Denied": ("Yapımcı açmıyor" if bagli else "İzin vermiyor", KIRMIZI),
+              "Broken": ("Yapımcı açmamış" if bagli else "Linux'ta çalışmıyor", KIRMIZI), "Planned": ("Destek gelmemiş", KIRMIZI),
               "Running": ("Özel şart istiyor", KIRMIZI) if oyun.sart else ("Garantisi yok", SARI), "Supported": ("Destekliyor", YESIL)
               }.get(oyun.durum, ("Bilinen engel yok", ""))
     os_, deck = uyum or (0, 0)
