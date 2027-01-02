@@ -181,7 +181,10 @@ class Kur(Uygulama):
                    ileri=tamam, geri=self.diskler)
         for x in (ad, s1, s2):
             x.connect("changed", bak)
-            x.connect("entry-activated", lambda _x: tamam())
+        # Enter sıradaki kutuya geçer, sonuncuda ilerler
+        ad.connect("entry-activated", lambda _x: s1.grab_focus())
+        s1.connect("entry-activated", lambda _x: s2.grab_focus())
+        s2.connect("entry-activated", lambda _x: tamam())
         bak()
         GLib.idle_add(lambda: ad.grab_focus() and False)
 
