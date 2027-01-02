@@ -1,0 +1,66 @@
+Startup finished in 1.186s (kernel) + 8.836s (initrd) + 38.615s (userspace) = 48.637s 
+graphical.target reached after 38.614s in userspace.
+18.162s fedora-atomic-desktop-mandb-update.service
+ 9.239s bazzite-flatpak-manager.service
+ 8.106s arristo-acilis-tamam.service
+ 7.161s dracut-pre-udev.service
+ 5.318s ldconfig.service
+ 4.654s dev-ttyS3.device
+ 4.654s sys-devices-platform-serial8250-serial8250:0-serial8250:0.3-tty-ttyS3.device
+ 4.635s sys-devices-platform-serial8250-serial8250:0-serial8250:0.2-tty-ttyS2.device
+ 4.635s dev-ttyS2.device
+ 4.622s dev-cdrom.device
+ 4.622s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.device
+ 4.622s dev-disk-by\x2did-ata\x2dQEMU_DVD\x2dROM_QM00005.device
+ 4.622s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.0.device
+ 4.622s dev-disk-by\x2ddiskseq-3.device
+ 4.622s dev-sr0.device
+ 4.622s sys-devices-pci0000:00-0000:00:1f.2-ata3-host2-target2:0:0-2:0:0:0-block-sr0.device
+ 4.616s dev-ttyS1.device
+ 4.616s sys-devices-platform-serial8250-serial8250:0-serial8250:0.1-tty-ttyS1.device
+ 4.583s dev-disk-by\x2dlabel-EFI\x2dSYSTEM.device
+ 4.583s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartuuid-b3021115\x2d2e21\x2d4a37\x2d8c0a\x2d92a67ba4b08c.device
+ 4.583s dev-disk-by\x2duuid-5F78\x2d4A58.device
+ 4.583s dev-disk-by\x2dpartuuid-b3021115\x2d2e21\x2d4a37\x2d8c0a\x2d92a67ba4b08c.device
+ 4.583s dev-disk-by\x2dpartlabel-EFI\x2dSYSTEM.device
+ 4.583s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2duuid-5F78\x2d4A58.device
+ 4.583s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart2.device
+ 4.583s dev-disk-by\x2dpath-virtio\x2dpci\x2d0000:00:05.0\x2dpart2.device
+ 4.583s sys-devices-pci0000:00-0000:00:05.0-virtio2-block-vda-vda2.device
+ 4.583s dev-vda2.device
+ 4.583s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartlabel-EFI\x2dSYSTEM.device
+ 4.583s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dlabel-EFI\x2dSYSTEM.device
+ 4.583s dev-disk-by\x2ddiskseq-1\x2dpart2.device
+ 4.583s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartnum-2.device
+ 4.583s dev-disk-by\x2ddesignator-esp.device
+ 4.573s dev-disk-by\x2dpath-virtio\x2dpci\x2d0000:00:05.0.device
+ 4.573s dev-disk-by\x2dpath-pci\x2d0000:00:05.0.device
+ 4.573s sys-devices-pci0000:00-0000:00:05.0-virtio2-block-vda.device
+ 4.573s dev-disk-by\x2ddiskseq-1.device
+ 4.573s dev-vda.device
+ 4.548s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dlabel-root.device
+ 4.548s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartlabel-root.device
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @38.614s
+└─arristo-acilis-tamam.service @30.507s +8.106s
+  └─plasmalogin.service @15.284s +30ms
+    └─plymouth-quit.service @15.217s +35ms
+      └─systemd-user-sessions.service @15.183s +19ms
+        └─bazzite-hardware-setup.service @12.035s +3.140s
+          └─rpm-ostreed.service @13.646s +132ms
+            └─basic.target @12.019s
+              └─dbus-broker.service @11.951s +68ms
+                └─dbus.socket @11.943s +523us
+                  └─sysinit.target @11.939s
+                    └─systemd-update-done.service @11.920s +18ms
+                      └─ldconfig.service @6.599s +5.318s
+                        └─systemd-tmpfiles-setup.service @6.524s +66ms
+                          └─local-fs.target @3.328s
+                            └─run-user-1000-doc.mount @21.692s
+                              └─run-user-1000.mount @15.541s
+                                └─swap.target @3.273s
+                                  └─dev-zram0.swap @3.195s +75ms
+                                    └─systemd-zram-setup@zram0.service @3.140s +51ms
+                                      └─dev-zram0.device @3.135s
