@@ -157,13 +157,22 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 - Güvenlik duvarı bölgesi `Arristo`: 1025-65535 artık dışarıya kapalı. Arkadaşa LAN sunucusu açan oyunlarda izin gerekebilir
 - Mağaza'yı önceden hazırlama denendi, işe yaramadı: Bazaar hizmeti penceresizken 6 saniyede kapanıyor ve bir şey saklamıyor. Steam indirirken yavaş açılması çözülmedi
 
+**2 OCAK ÖĞLE FAZI** (0.20'den sonra)
+
+- Oyunum çalışır mı: görselli katalog (yalnız tuşla açılır, kapaklar Steam'den o an gelir, pakete girmez), "Senin bilgisayarında" kutusu (`arristo_guc.py`, `donanim.json`)
+- Fortnite hazırlığı (`arristo-fortnite`): Bazzite'ın `ujust check-anticheat` aracı Türkçe adım adım. Gerçek bilgisayarda denenmedi
+- Windows'tan taşın (`arristo-tasin`): Windows diski salt okunur bağlanır, belgeler ve kayıtlar kopyalanır
+- Konsol modu (`arristo-konsol`, mod menüsünün altında): Steam tam ekran (`bazzite-steam-bpm`) + KWin `gamecontroller` eklentisi + Plasma Keyboard. Sanal kolla denendi, gerçek kol ve Steam tam ekranı Bera'da denenecek. Steam açıkken kolu Steam yönetir, KWin karışmaz. Gamescope oturumu kullanılmadı: RTX 3060'ta açılmadığı bildirilmiş
+
+**KURULUM FAZI TASARIMI** (yapılacak): Anaconda yerine kendi ekranımız. Küçük canlı USB, GTK4 pencere, diske `bootc install to-filesystem --source-imgref registry:ghcr.io/tberacan/arristo[-nvidia]`. Sürüm ekran kartından seçilir, internetten hep en yenisi gelir, ilerleme yüzdesi gerçek. Windows, NTFS ya da BitLocker bulunan disk seçilemez ya da ayrı onay ister, kurulum USB'si listede görünmez, yalnız tek diske dokunulur. Şimdiki çevrimdışı ISO yedek olarak kalır.
+
 **SIRADAKİ**
 
 1. Bera'dan: Steam oyun indirirken donma var mı, kulaklık takılıyken Ses Geçişi nasıl
 2. Simgeleri geliştirme
 3. İmza, birim testlerinin GitHub'da çalışması
-4. **Fortnite ve yeni Easy Anti-Cheat** (Bera sordu, 2 Ocak): Epic 2 Aralık 2026'da EAC Linux v2'yi Fortnite ile denemeye açtı, denediği sistemler arasında Bazzite var. İstenen: Secure Boot, TPM 2.0, IOMMU, imzalı çekirdek, lockdown=integrity, kexec kapalı, BPF LSM. Bazzite'ın aracı: `ujust check-anticheat` (`--set-kargs`) ve `ujust enroll-secure-boot-key`. Yapılacak: bunu fareyle yapılan bir ekrana çevirmek, sonra Bera'nın bilgisayarında denemek. Listedeki not AVX512 işlemci de diyor, Epic'in okuduğumuz sayfalarında yok, doğrulanacak (Ryzen 5 5600'de AVX512 yok)
-5. **Konsol modu** (Bera'nın gelecek fikri, 2 Ocak): tıklanınca her şey oyun koluyla çalışır, yazı alanı açılınca ekran klavyesi kendiliğinden çıkar, PS5 kadar akıcı olmalı. Başlı başına bir faz. Bakılacak hazır parçalar: Steam Büyük Ekran, gamescope oturumu (Bazzite'ın Deck sürümü), Plasma'nın ekran klavyesi. NVIDIA'da gamescope oturumu ayrıca denenmeli
+4. Fortnite'ı gerçek bilgisayarda denemek
+5. Kurulum fazı (tasarımı yukarıda)
 6. **Otomatik güncelleme ayarları** (Bera, 2 Ocak): "otomatik indir" ve "otomatik kur" ayrı ayrı açılıp kapatılabilsin. Açık olsalar bile Eco, Sneak ve Oyun modunda inmesin. Yeni güncelleme gelince masaüstüne bildirim gelsin
 7. **Sneak modunda gizli bağlantı** (Bera, 2 Ocak): Sneak açılınca VPN kendiliğinden açılsın. Daha iyisi bütün bilgisayar Tor ağına bağlansın, olmazsa Tor Browser açılıp bağlansın. Araştırılacak: Tor yalnız TCP taşır, oyun ve sesli sohbet çalışmaz. Bağlantı koparsa kullanıcı korunduğunu sanmamalı
 
