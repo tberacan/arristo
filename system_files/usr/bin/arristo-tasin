@@ -53,6 +53,8 @@ class Tasin(Uygulama):
         for p in parcalar:
             if p:
                 self.govde.append(p)
+                if p.has_css_class("suggested-action"):   # Enter'a basınca asıl düğme çalışsın
+                    GLib.idle_add(lambda p=p: p.grab_focus() and False)
 
     @staticmethod
     def dugme(metin, islev, *sinif):

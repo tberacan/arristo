@@ -171,7 +171,7 @@ def ses_ozeti():
 
 def main():
     dal = os.environ.get("GITHUB_REF_NAME", "")
-    ekler = [f"ek{i}.raw" for i in range(3)] if "yeni" in dal else []
+    ekler = [f"ek{i}.raw" for i in range(3)] if "yeni" in dal or "katalog" in dal else []
     for e in ekler:
         with open(e, "wb") as f:
             f.truncate(64 * 1000 ** 3)

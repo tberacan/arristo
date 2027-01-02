@@ -388,6 +388,25 @@ def katalog(m):
     m.ssh(kapat + ac + "arristo-fortnite")
     m.cek("111-fortnite", 5)
     m.ssh(kapat)
+    # --- Windows'tan taşın: sahte Windows diski (vda)
+    m.ssh("echo ',,' | sudo sfdisk --label gpt /dev/vda; sudo udevadm settle; sudo mkfs.ntfs -Q -L Windows /dev/vda1; sudo mkdir -p /tmp/n; sudo mount -t ntfs3 /dev/vda1 /tmp/n; cd /tmp/n; "
+          "sudo mkdir -p Windows/System32 Users/Public/Desktop 'Users/Ayşe Öz/Desktop' 'Users/Ayşe Öz/Documents/My Games/Witcher' 'Users/Ayşe Öz/Pictures/Tatil 2024' 'Users/Ayşe Öz/Saved Games/Oyun' "
+          "'Program Files (x86)/Steam/steamapps'; echo ödev | sudo tee 'Users/Ayşe Öz/Desktop/ödev.txt'; sudo dd if=/dev/urandom of='Users/Ayşe Öz/Pictures/Tatil 2024/deniz.jpg' bs=1M count=300; "
+          "echo k | sudo tee 'Users/Ayşe Öz/Documents/My Games/Witcher/kayıt.sav' 'Users/Ayşe Öz/Saved Games/Oyun/1.sav'; "
+          "printf '\"AppState\" { \"appid\" \"292030\" \"name\" \"The Witcher 3\" \"SizeOnDisk\" \"50000000000\" }' | sudo tee 'Program Files (x86)/Steam/steamapps/appmanifest_292030.acf'; "
+          "cd /; sudo umount /tmp/n; sudo md5sum /dev/vda1 > /tmp/once.md5; lsblk -o NAME,SIZE,FSTYPE,LABEL", 600, "112-hazirlik.txt")
+    m.ssh(ac + "arristo-tasin")
+    m.cek("112-tasin-1", 5)
+    m.tus("ret")
+    m.cek("112-tasin-2", 12)
+    m.ssh("findmnt -t ntfs3", cikti="112-bagli.txt")
+    m.tus("ret")
+    m.cek("112-tasin-3", 1)
+    m.cek("112-tasin-4", 15)
+    m.tus("alt", "f4")
+    time.sleep(4)
+    m.ssh("journalctl --user -b -u t-y --no-pager | tail -20; findmnt -t ntfs3; ls -la /run/arristo-tasin; cd $(xdg-user-dir DESKTOP) && ls -la; cd $(xdg-user-dir PICTURES) && find . -name '*.jpg' -ls; "
+          "cd $(xdg-user-dir DOCUMENTS) && find . -ls; sudo md5sum /dev/vda1; cat /tmp/once.md5", 600, "112-sonuc.txt")
 
 
 def yeni(m):
