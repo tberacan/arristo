@@ -367,18 +367,6 @@ def yeni(m):
     # --- Güvenlik duvarı
     m.ssh("sudo firewall-cmd --get-default-zone; sudo firewall-cmd --get-active-zones; sudo firewall-cmd --list-all; sudo firewall-cmd --check-config; "
           "systemctl status firewalld --no-pager | tail -5; ping -c1 -W3 1.1.1.1; curl -sI https://flathub.org | head -1", 60, "100-duvar.txt")
-    # --- Mağaza önceden hazır mı, internet yokken açılıyor mu?
-    m.ssh("systemctl --user list-timers --no-pager | grep -i magaza; systemctl --user status arristo-magaza.service --no-pager | tail -5; "
-          "for i in $(seq 20); do busctl --user status io.github.kolunmi.Bazaar >/dev/null 2>&1 && break; sleep 5; done; echo bekleme=$i; "
-          "sleep 45; systemctl --user status io.github.kolunmi.Bazaar --no-pager | head -12; free -m", 220, "101-magaza.txt")
-    m.ssh("bazaar-daemon --help-all; bazaar --help-all; cat /usr/lib/systemd/user/io.github.kolunmi.Bazaar.service; gsettings list-recursively io.github.kolunmi.Bazaar; "
-          "ls -la ~/.cache/io.github.kolunmi.Bazaar ~/.cache/io.github.kolunmi.Bazaar/core; du -sh ~/.cache/io.github.kolunmi.Bazaar", cikti="101-magaza-secenek.txt")
-    # Ağ kendiliğinden geri gelir, yoksa makineye bir daha ulaşılamaz
-    m.ssh("sudo systemd-run --on-active=22 nmcli networking on; systemd-run --user --collect --unit=t-mag bash -c 'sleep 2; /usr/libexec/arristo-magaza'; (sleep 1; sudo nmcli networking off) >/dev/null 2>&1 &", 15)
-    m.cek("101-magaza-internetsiz", 6)
-    m.cek("101-magaza-internetsiz-2", 10)
-    time.sleep(20)
-    m.ssh("flatpak kill io.github.kolunmi.Bazaar; pkill -f [b]azaar; sleep 4; journalctl --user -b -u t-mag -u io.github.kolunmi.Bazaar --no-pager | tail -15", cikti="101-magaza-gunluk.txt")
     # --- Oyunum çalışır mı
     m.ssh("for o in 'witcher 3' 'valorant' 'elden ring' 'hades' 'subnautica' 'counter-strike 2' 'cyberpunk 2077' 'fortnite' 'call of duty' 'gta v' 'baldur'; do echo \"== $o\"; arristo-oyunum --yaz \"$o\"; done", 180, "102-oyun.txt")
     m.ssh("curl -s 'https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=292030' | head -c 1500; echo; "
@@ -393,27 +381,40 @@ def yeni(m):
     m.ssh(ac + "arristo-donanim")
     m.cek("103-donanim", 9)
     m.ssh(kapat)
-    # --- Disk: vdb boş, vdc dosyalı NTFS, vdd Windows
-    m.ssh("for x in vdc vdd; do echo 'label: gpt\n,,L,' | sed 's/\\\\n/\\n/' | sudo sfdisk /dev/$x; sudo udevadm settle; sudo mkfs.ntfs -Q -L Yedek /dev/${x}1; done; "
-          "sudo mkdir -p /tmp/n; sudo mount -t ntfs3 /dev/vdc1 /tmp/n && sudo mkdir -p /tmp/n/aislopping /tmp/n/Filmler && sudo touch '/tmp/n/ödev.docx' && sudo umount /tmp/n; "
-          "sudo mount -t ntfs3 /dev/vdd1 /tmp/n && sudo mkdir -p /tmp/n/Windows/System32 && sudo umount /tmp/n; lsblk -o NAME,SIZE,FSTYPE,LABEL,SERIAL,PARTTYPENAME", 120, "104-disk-hazirlik.txt")
+    # --- Disk: vda boş, vdb dosyalı NTFS, vdc Windows, vdd sistem (ek diskler önce sıralanıyor)
+    m.ssh("for x in vdb vdc; do echo ',,' | sudo sfdisk --label gpt /dev/$x; sudo udevadm settle; sudo mkfs.ntfs -Q -L Yedek /dev/${x}1; done; "
+          "sudo mkdir -p /tmp/n; sudo mount -t ntfs3 /dev/vdb1 /tmp/n && sudo mkdir -p /tmp/n/aislopping /tmp/n/Filmler '/tmp/n/$RECYCLE.BIN' && sudo touch '/tmp/n/ödev.docx' && sudo umount /tmp/n; "
+          "sudo mount -t ntfs3 /dev/vdc1 /tmp/n && sudo mkdir -p /tmp/n/Windows/System32 && sudo umount /tmp/n; lsblk -o NAME,SIZE,FSTYPE,LABEL,SERIAL,PARTTYPENAME", 120, "104-disk-hazirlik.txt")
+    m.ssh("for x in vda vdb vdc vdd; do systemd-run --user --pipe --wait -q pkexec /usr/libexec/arristo-disk-yardimci incele $x; echo $x kod=$?; done", cikti="104-disk-incele.txt")
     m.ssh(ac + "arristo-disk")
     m.cek("104-disk-liste", 5)
-    m.ssh("for x in vda vdb vdc vdd; do pkexec /usr/libexec/arristo-disk-yardimci incele $x; echo $x kod=$?; done", cikti="104-disk-incele.txt")
+    m.tikla(800, 346)
+    m.cek("104-disk-dosyali", 6)
+    for h in "sil":
+        m.tus("tab" if h == "-" else h)
+    m.cek("104-disk-dosyali-yazi", 1)
+    m.ssh(kapat + ac + "arristo-disk")
+    time.sleep(4)
+    m.tikla(800, 408)
+    m.cek("104-disk-windows", 6)
+    m.ssh(kapat)
     Y = "sudo PKEXEC_UID=$(id -u) /usr/libexec/arristo-disk-yardimci hazirla "
     m.ssh("K() { python3 -c \"import sys; sys.path.insert(0,'/usr/share/arristo/python'); import arristo_disk as d; print(next(x.kimlik for x in d.oku() if x.ad==sys.argv[1]))\" $1; }; "
           + "".join(f"echo '-- {ne}'; {Y}{arg}; echo kod=$?; " for ne, arg in (
-              ("sistem diski", "vda $(K vda)"), ("yanlış kimlik", "vdb 5:x"), ("windows", "vdd $(K vdd)"), ("yol kaçırma", "../vdb x"),
-              ("boş disk", "vdb $(K vdb)"), ("aynı disk yeniden", "vdb $(K vdb)"), ("dosyalı disk", "vdc $(K vdc)")))
-          + "cat /etc/fstab; findmnt -t ext4,ntfs3; ls -laZ /var/mnt /var/mnt/oyunlar; touch /var/mnt/oyunlar/deneme && echo yazilabiliyor; df -h /var/mnt/oyunlar*", 400, "104-disk-sonuc.txt")
+              ("sistem diski (3)", "vdd $(K vdd)"), ("yanlış kimlik (3)", "vda 5:x"), ("windows (4)", "vdc $(K vdc)"), ("yol kaçırma (3)", "../vda x"),
+              ("boş disk (0)", "vda $(K vda)"), ("aynı disk yeniden (3)", "vda $(K vda)"), ("dosyalı disk (0)", "vdb $(K vdb)")))
+          + "cat /etc/fstab; ls -laZ /etc/fstab /var/mnt /var/mnt/oyunlar; touch /var/mnt/oyunlar/deneme && echo yazilabiliyor; df -h /var/mnt/oyunlar*; "
+          "lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS; sudo ls /etc/fstab.arristo; arristo-donanim --yaz | grep Disk", 400, "104-disk-sonuc.txt")
+    m.ssh(ac + "arristo-disk")
+    m.cek("104-disk-sonra", 5)
     m.ssh(kapat)
     # --- Dock: sağ tık, gizle, göster
     m.tikla(668, BOY - 20, "right")
     m.cek("105-dock-menu", 2)
     m.tus("esc")
     # --- Başlat menüsünden çöpe ve dock'a sürükleme
-    m.ssh("efibootmgr; sudo efibootmgr -q -c -d /dev/vda -p 1 -L 'Windows Boot Manager' -l '\\EFI\\Microsoft\\Boot\\bootmgfw.efi'; efibootmgr; /usr/libexec/arristo-windows var; echo var=$?; "
-          "pkexec /usr/libexec/arristo-windows ayarla; echo ayarla=$?; efibootmgr | head -4; sudo efibootmgr -q -N; systemctl --user restart plasma-plasmashell; sleep 12", 90, "106-windows.txt")
+    m.ssh("efibootmgr; sudo efibootmgr -q -c -d /dev/vdd -p 2 -L 'Windows Boot Manager' -l '\\EFI\\Microsoft\\Boot\\bootmgfw.efi'; efibootmgr; /usr/libexec/arristo-windows var; echo var=$?; "
+          "systemd-run --user --pipe --wait -q pkexec /usr/libexec/arristo-windows ayarla; echo ayarla=$?; efibootmgr | head -4; sudo efibootmgr -q -N; systemctl --user restart plasma-plasmashell; sleep 12", 90, "106-windows.txt")
     m.tus("meta_l")
     m.cek("106-baslat-windows", 4)
     m.surukle(540, 500, 932, BOY - 20, "107-cope-suruklerken")
@@ -432,6 +433,9 @@ def yeni(m):
         m.ssh(ac + f"arristo-ayarlar {b}")
         m.cek(f"108-ayarlar-{b}", 4)
         m.ssh(kapat)
+    m.ssh(ac + "arristo-oyunum subnautica")
+    m.cek("102-oyun-subnautica", 9)
+    m.ssh(kapat)
     # --- Diskler yeniden açılışta kendiliğinden geliyor mu?
     m.ssh("sync; sudo systemctl reboot")
     time.sleep(20)

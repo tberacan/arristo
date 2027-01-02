@@ -1,8 +1,0 @@
-[Unit]
-Description=Mağaza'yı oturum açıldıktan bir süre sonra hazırla
-
-[Timer]
-OnStartupSec=75s
-
-[Install]
-WantedBy=timers.target

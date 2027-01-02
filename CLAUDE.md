@@ -149,6 +149,14 @@ Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekl
 - Kaldırılanlar: btrfs-assistant, cardwire-gui, kdebugsettings, khelpcenter paketleri. Bazzite Portal, Documentation, Discourse, Bold Brew, Akonadi, Cartes, btop, nvtop gibi girişler "Uygulama Seç"ten de kalktı (`99-temizlik.sh`, `40-masaustu.sh`). Waydroid duruyor
 - `kioworker` çökmesi: küçük resim üreten yardımcı, işini bitirip kapanırken çöküyor (Qt yazı tipi temizliği sırasında kapatma sinyali). Bizim kodumuz değil, çökme kayıtları hep kapanış anında. Düzeltilmedi, izlenecek
 
+**2 OCAK GÜNDÜZ FAZI**
+
+- **Disk Ekle** (`arristo-disk`, `arristo_disk.py`, yetkili `arristo-disk-yardimci`): ikinci diski ext4 oyun diski yapar, `/var/mnt/oyunlar`. Windows, sistem, USB, şifreli disk reddedilir, içi gösterilir, SİL yazdırılır, şifre sorulur
+- **Oyunum çalışır mı?** (`arristo-oyunum`): liste değil tek cevap (Bera: "ne Netflix ne forum gibi"). Kaynak: Are We Anti-Cheat Yet (MIT), ProtonDB açık verisi (ODbL), Steam. Veri her gece GitHub'da yenilenir (`oyun-verisi.yml` > `oyun-verisi` dalı), sistem güncellemesi gerekmez. Bera'nın denedikleri `oyun/denenenler.json`: yeni oyun deneyince oraya bir satır ekle
+- **Donanım Denetimi** (`arristo-donanim`), **Windows'a geç** (`arristo-windows`, UEFI BootNext), dock'ta "Dock'u gizle", çöpe sürükleyerek kaldırma
+- Güvenlik duvarı bölgesi `Arristo`: 1025-65535 artık dışarıya kapalı. Arkadaşa LAN sunucusu açan oyunlarda izin gerekebilir
+- Mağaza'yı önceden hazırlama denendi, işe yaramadı: Bazaar hizmeti penceresizken 6 saniyede kapanıyor ve bir şey saklamıyor. Steam indirirken yavaş açılması çözülmedi
+
 **SIRADAKİ**
 
 1. Bera'dan: Steam oyun indirirken donma var mı, kulaklık takılıyken Ses Geçişi nasıl

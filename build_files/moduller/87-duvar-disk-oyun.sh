@@ -1,5 +1,5 @@
 #!/bin/bash
-# Güvenlik duvarı, Mağaza'nın önceden hazırlanması, Windows'a geçiş, disk ekleme, donanım denetimi, oyun sorgulama
+# Güvenlik duvarı, Windows'a geçiş, disk ekleme, donanım denetimi, oyun sorgulama
 set -euo pipefail
 chmod 0755 /usr/libexec/arristo-{windows,disk-yardimci} /usr/bin/arristo-{disk,donanim,oyunum}
 command -v lsblk sfdisk wipefs mkfs.ext4 blkid findmnt lspci vulkaninfo
@@ -13,6 +13,3 @@ sed -i 's/^DefaultZone=.*/DefaultZone=Arristo/' /etc/firewalld/firewalld.conf
 grep -qx 'DefaultZone=Arristo' /etc/firewalld/firewalld.conf
 firewall-offline-cmd --check-config
 [[ "$(firewall-offline-cmd --get-default-zone)" == Arristo ]]
-
-[[ -s /usr/lib/systemd/user/io.github.kolunmi.Bazaar.service ]] || echo "::warning::UYARI: Mağaza hizmeti yok, önceden hazırlanamaz"
-systemctl --global enable arristo-magaza.timer

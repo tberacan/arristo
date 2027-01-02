@@ -1,9 +1,0 @@
-[Unit]
-Description=Mağaza'yı arka planda hazırla
-# Vitrin önceden okunursa Steam indirirken de Mağaza beklemeden açılır
-ConditionMemory=>=7G
-ConditionPathExists=!%t/arristo-oyunda
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/systemctl --user start --no-block io.github.kolunmi.Bazaar.service

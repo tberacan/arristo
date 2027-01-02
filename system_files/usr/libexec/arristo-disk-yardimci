@@ -33,6 +33,14 @@ class Dur(Exception):
     pass
 
 
+def fstab_oku():
+    """Arristo'da bu dosya hazır gelmez, ilk ek diskle oluşur."""
+    try:
+        return FSTAB.read_text("utf-8")
+    except FileNotFoundError:
+        return ""
+
+
 def bul(ad):
     if not d.AD.fullmatch(ad):
         raise Dur(3)
@@ -97,7 +105,7 @@ def hazirla(disk, kimlik):
     if simdi.kimlik != kimlik or not simdi.silinebilir or simdi.baglamalar:
         raise Dur(3)
     nokta = next((f"/var/mnt/oyunlar{n}" for n in ("", 2, 3, 4, 5)
-                  if not os.path.exists(f"/var/mnt/oyunlar{n}") and f"/var/mnt/oyunlar{n} " not in FSTAB.read_text("utf-8")), None)
+                  if not os.path.exists(f"/var/mnt/oyunlar{n}") and f"/var/mnt/oyunlar{n} " not in fstab_oku()), None)
     if nokta is None:
         raise Dur(6)
     try:
@@ -119,10 +127,10 @@ def hazirla(disk, kimlik):
         uuid = kos("blkid", "-p", "-s", "UUID", "-o", "value", bolum).strip()
         satir = d.fstab_satiri(uuid, nokta)
         os.makedirs(nokta, mode=0o755)
-        eski = FSTAB.read_text("utf-8")
+        eski = fstab_oku()
         gecici = FSTAB.with_name("fstab.arristo")
-        gecici.write_text(eski.rstrip("\n") + f"\n# Arristo oyun diski\n{satir}\n", "utf-8")
-        shutil.copystat(FSTAB, gecici)
+        gecici.write_text((eski.rstrip("\n") + "\n" if eski.strip() else "") + f"# Arristo oyun diski\n{satir}\n", "utf-8")
+        os.chmod(gecici, 0o644)
         kos("findmnt", "--verify", "--tab-file", str(gecici))
         gecici.replace(FSTAB)
         kos("restorecon", str(FSTAB))

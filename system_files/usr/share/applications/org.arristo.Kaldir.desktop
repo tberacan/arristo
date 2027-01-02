@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Program Kaldır
+Exec=/usr/bin/arristo-kaldir %f
+Icon=user-trash-full
+NoDisplay=true
+StartupWMClass=org.arristo.Kaldir
