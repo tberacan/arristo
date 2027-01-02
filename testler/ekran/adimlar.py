@@ -708,7 +708,10 @@ def gizli(m):
           "echo \"kod=$?\"; echo '-- doğrudan dns (tor yanıtlar)'; timeout 9 resolvectl query torproject.org | head -3; sudo cat /run/arristo-tor/kayit | tail -4; "
           "journalctl --user -b -u arristo-gizli-baglan --no-pager | tail; sudo ausearch -m avc -ts boot 2>/dev/null | grep -i tor | tail -5", 300, "131-bagli.txt")
     m.cek("131-bagli", 2)
-    m.ssh("sudo systemctl stop arristo-gizli.service; echo '-- Tor durdu, duvar duruyor: internet gelmemeli'; " + IP + "sudo nft list tables; sudo systemctl start arristo-gizli.service", 90, "132-cokme.txt")
+    m.ssh("sudo systemctl stop arristo-gizli.service; echo '-- Tor durdu, duvar duruyor: internet gelmemeli'; " + IP + "sudo nft list tables; sleep 75", 200, "132-cokme.txt")
+    m.cek("132-koptu", 2)
+    m.ssh("sudo systemctl start arristo-gizli.service; sleep 60; " + IP, 120, "132-geri.txt")
+    m.cek("132-geri-geldi", 2)
     m.tikla(1405, 15)
     m.cek("133-menu", 3)
     m.tus("esc")
