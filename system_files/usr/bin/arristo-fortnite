@@ -16,7 +16,7 @@ ADIMLAR = {  # sıradaki adım: başlık, anlatım, düğme
     "anahtar": ("1. adım: Arristo'nun anahtarını tanıt",
                 "Secure Boot'u açmadan önce bu şart, yoksa Arristo açılmaz. Düğmeye basınca bilgisayar yeniden başlar ve mavi bir ekran gelir. Orada sırayla:\n\n"
                 "Enroll MOK  ›  Continue  ›  Yes  ›  şifre: universalblue  ›  Reboot\n\n"
-                "Mavi ekran 10 saniye bekler, kaçırırsan bu adımı yeniden yap.", "Anahtarı tanıt"),
+                "Mavi ekran gelmezse ya da kaçırırsan bu adımı yeniden yap.", "Anahtarı tanıt"),
     "bios": ("2. adım: BIOS ayarları",
              "Düğmeye basınca bilgisayar BIOS'ta açılır. Şunları açık yap, sonra kaydet (çoğunlukla F10):\n\n"
              "•  Secure Boot: Enabled\n•  TPM: fTPM ya da PTT, Enabled\n•  IOMMU: Enabled (AMD'de AMD-Vi, Intel'de VT-d)\n\n"

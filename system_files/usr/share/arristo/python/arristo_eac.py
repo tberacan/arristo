@@ -48,6 +48,8 @@ def satirlar(maddeler):
         ad, ne, _kim = MADDELER[kimlik]
         if kimlik == "IOMMU enabled, passthrough disabled":
             ne = "BIOS'tan açılacak: IOMMU, AMD-Vi ya da VT-d" if "BIOS" in ham else "Arristo ayarlayacak"
+        if "Couldn't read" in ham:   # Secure Boot kapalıyken anahtarlar okunamaz, bu bir hata değil
+            ne, durum = "Secure Boot açılınca yeniden bakılır", "SKIP"
         sonuc.append((ad, "" if durum == "PASS" else ne, {"PASS": True, "FAIL": False, "SKIP": None}[durum]))
     return sonuc
 

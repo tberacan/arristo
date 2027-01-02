@@ -16,7 +16,7 @@ KLASORLER = (("Desktop", "Masaüstü", "DESKTOP"), ("Documents", "Belgeler", "DO
              ("Pictures", "Resimler", "PICTURES"), ("Music", "Müzik", "MUSIC"), ("Videos", "Videolar", "VIDEOS"))
 GEREKSIZ = {"desktop.ini", "thumbs.db", "ntuser.dat"}
 # Oyunların kayıtlarını koyduğu yerler, Windows kullanıcı klasörüne göre
-KAYIT_YERLERI = ("Saved Games", "Documents/My Games", "AppData/LocalLow", "AppData/Roaming", "AppData/Local")
+KAYIT_YERLERI = ("Saved Games",)   # "My Games" zaten Belgeler'in içinde gelir
 STEAM_KOKLERI = ("Program Files (x86)/Steam", "Program Files/Steam", "Steam", "SteamLibrary", "Games/Steam", "Games/SteamLibrary")
 PAY = 2 * 1000 ** 3   # diskte her zaman boş kalacak yer
 
@@ -103,7 +103,7 @@ def kisi_isleri(klasor, yerler):
 def kayit_isi(klasor, belgeler):
     """Steam dışı oyunların kayıtları tek klasöre yedeklenir. Proton'un içine kendiliğinden koyulmaz, oyundan oyuna değişir."""
     hedef = Path(belgeler) / "Windows oyun kayıtları"
-    kaynaklar = [(y, bul(klasor, y)) for y in KAYIT_YERLERI[:2]]
+    kaynaklar = [(y, bul(klasor, y)) for y in KAYIT_YERLERI]
     kaynaklar = [(y, k) for y, k in kaynaklar if k]
     boyut = sayi = 0
     for _y, k in kaynaklar:
@@ -111,7 +111,7 @@ def kayit_isi(klasor, belgeler):
         boyut, sayi = boyut + b, sayi + s
     if not sayi:
         return None
-    return Is("kayit", "Oyun kayıtları", Path(klasor), hedef, "«Saved Games» ve «My Games» klasörlerin. Belgeler'de yedeklenir", boyut, sayi,
+    return Is("kayit", "Oyun kayıtları", Path(klasor), hedef, "«Saved Games» klasörün. Belgeler'de yedeklenir", boyut, sayi,
               sakli=[(k, hedef / Path(y).name) for y, k in kaynaklar])
 
 
