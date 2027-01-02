@@ -100,6 +100,33 @@ class Kararlar(unittest.TestCase):
         self.assertEqual(o.ara("valorant")[0][0].ad, "Valorant")
 
 
+class Katalog(unittest.TestCase):
+    YANIT = {"response": {"store_items": [
+        {"appid": 292030, "success": 1, "visible": True, "type": 0, "name": "The Witcher 3", "content_descriptorids": [1, 5],
+         "assets": {"asset_url_format": "steam/apps/292030/${FILENAME}?t=1", "library_capsule": "ab/library_capsule.jpg"},
+         "platforms": {"windows": True, "steam_os_compat_category": 2, "steam_deck_compat_category": 3}},
+        {"appid": 5, "success": 1, "visible": True, "type": 0, "name": "Yetişkin", "content_descriptorids": [3]},
+        {"appid": 6, "success": 1, "visible": False, "type": 0, "name": "Kalkmış"}, {"appid": 7, "success": 2}]}}
+
+    def test_steam_cozme(self):
+        s = o.coz_steam(self.YANIT)
+        self.assertEqual(list(s), ["292030"])
+        self.assertEqual(s["292030"][1:], (o.STEAM_RESIM + "steam/apps/292030/ab/library_capsule.jpg?t=1", False, (2, 3)))
+        self.assertEqual(o.coz_steam({}), {})
+
+    def test_internetsiz_de_acilir(self):
+        self.addCleanup(setattr, o, "indir", o.indir)
+        o.indir = lambda *_a: (_ for _ in ()).throw(OSError())
+        ilk = o.katalog(0)
+        self.assertGreater(len(ilk), 30)
+        self.assertEqual(sorted(x.ad for x, _u, _k in ilk if not x.steam), ["Fortnite", "League of Legends", "Roblox", "Valorant"])
+        self.assertEqual(o.katalog(9999), [])
+
+    def test_kapak_yalniz_steamden(self):
+        self.assertIsNone(o.kapak_indir("10", "https://baska.site/x.jpg"))
+        self.assertIsNone(o.kapak_indir("../x", o.STEAM_RESIM + "x.jpg"))
+
+
 class Arama(unittest.TestCase):
     def test_puan(self):
         self.assertEqual(o.puan("the witcher 3", "The Witcher® 3: Wild Hunt"), 80)

@@ -107,6 +107,7 @@ def yenile():
         isaret.touch()
         _veri.cache_clear()
         oyuncular.cache_clear()
+        katalog_sirasi.cache_clear()
     return geldi
 
 
@@ -267,6 +268,81 @@ def dayanaklar(oyun, uyum):
         valve = ("Desteklenmiyor", KIRMIZI) if 1 in (os_, deck) else ("Denememiş", "")
     oyuncu = (f"%{oyun.yuzde} çalışıyor", YESIL if oyun.yuzde >= 85 else SARI if oyun.yuzde >= 55 else KIRMIZI) if oyun.bildirim >= 5 else ("Bilgi az", "")
     return (("Hile koruması", *koruma), ("Valve", *valve), ("Oyuncular", *oyuncu))
+
+
+# --- Katalog: kapaklar Steam'den kullanıcının bilgisayarına iner, Arristo'yla dağıtılmaz
+
+STEAM_BILGI = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json="
+STEAM_RESIM = "https://shared.akamai.steamstatic.com/store_item_assets/"
+SAYFA = 36
+YETISKIN = {3, 4}   # Steam'in "yalnız yetişkin" ve "çıplaklık" işaretleri
+# Steam'de olmayan ama herkesin sorduğu oyunlar: kapaksız, adıyla durur
+STEAM_DISI = ("Valorant", "League of Legends", "Fortnite", "Roblox")
+
+
+@functools.cache
+def katalog_sirasi():
+    """Steam numaraları, en çok bildirim yapılan önce."""
+    return [no for no, (ad, _n, _y) in sorted(oyuncular().items(), key=lambda x: -x[1][1]) if not OYUN_DEGIL.search(ad)]
+
+
+def coz_steam(yanit):
+    """{numara: (ad, kapak adresi, yerli, (SteamOS, Deck))}. Satılmayan ve yetişkin içerik atlanır."""
+    sonuc = {}
+    for x in (yanit.get("response") or {}).get("store_items") or []:
+        varlik, platform = x.get("assets") or {}, x.get("platforms") or {}
+        if x.get("success") != 1 or not x.get("visible") or x.get("type") != 0 or YETISKIN & set(x.get("content_descriptorids") or []):
+            continue
+        bicim, kapak = varlik.get("asset_url_format") or "", varlik.get("library_capsule") or ""
+        adres = STEAM_RESIM + bicim.replace("${FILENAME}", kapak) if bicim and kapak else ""
+        sonuc[str(x["appid"])] = (x["name"], adres, bool(platform.get("steamos_linux")),
+                                  (int(platform.get("steam_os_compat_category") or 0), int(platform.get("steam_deck_compat_category") or 0)))
+    return sonuc
+
+
+def katalog(sayfa):
+    """[(oyun, uyum, kapak adresi)]. İnternet yoksa eldeki bilgiyle, kapaksız."""
+    numaralar = katalog_sirasi()[sayfa * SAYFA:(sayfa + 1) * SAYFA]
+    if not numaralar:
+        return []
+    soru = {"ids": [{"appid": int(n)} for n in numaralar], "context": {"language": "turkish", "country_code": "TR"},
+            "data_request": {"include_assets": True, "include_platforms": True}}
+    try:
+        steam = coz_steam(indir(STEAM_BILGI + urllib.parse.quote(json.dumps(soru))))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        steam = {n: (oyuncular()[n][0], "", False, None) for n in numaralar}
+    koruma = {x.steam: x for x in liste() if x.steam}
+    sonuc = []
+    for n in numaralar:
+        if n in steam:
+            ad, kapak, yerli, uyum = steam[n]
+            k, (_ad, bildirim, yuzde) = koruma.get(n, Oyun(ad)), oyuncular()[n]
+            sonuc.append((Oyun(ad, n, k.durum, k.koruma, yerli or k.yerli, k.sart, bildirim, yuzde), uyum, kapak))
+    if sayfa == 0:
+        sonuc[4:4] = [(x, None, "") for x in liste() if x.ad in STEAM_DISI]
+    return sonuc
+
+
+def kapak_indir(numara, adres):
+    """Kapağın yerel yolu, yoksa None. Bir kez iner."""
+    if not numara.isdigit() or not adres.startswith(STEAM_RESIM):
+        return None
+    yol = ONBELLEK / "kapak" / f"{numara}.jpg"
+    if yol.is_file():
+        return yol
+    try:
+        istek = urllib.request.Request(adres, headers={"User-Agent": "Arristo/1.0"})
+        with urllib.request.urlopen(istek, timeout=15) as y:
+            veri = y.read(3_000_000)
+        if not veri.startswith(b"\xff\xd8"):
+            return None
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        gecici = yol.with_suffix(".yeni")
+        gecici.write_bytes(veri)
+        gecici.replace(yol)
+        return yol
+    except OSError:
+        return None
 
 
 KISA_ADLAR = {"gta": "grand theft auto", "gta 5": "grand theft auto v", "gta v": "grand theft auto v", "gta 4": "grand theft auto iv", "lol": "league of legends",

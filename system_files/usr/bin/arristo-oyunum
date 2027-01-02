@@ -7,6 +7,7 @@
 import os
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.environ.get("ARRISTO_PYTHON", "/usr/share/arristo/python"))
 import arristo_oyunum as o  # noqa: E402
@@ -45,6 +46,15 @@ CSS = """
 .dayanak .yesil { color: #84D6A0; } .dayanak .sari { color: #F5D878; } .dayanak .kirmizi { color: #F28B82; }
 .secenek { border-radius: 16px; padding: 4px 14px; font-weight: 400; background-color: rgba(255,255,255,.06); }
 .denendi { font-size: 11.5px; font-style: italic; color: #7f8b96; }
+.kapak { padding: 0; border-radius: 12px; background: none; }
+.kapak > box > overlay { border-radius: 12px; background-image: linear-gradient(#1c2733, #121a22); transition: transform 160ms ease, box-shadow 160ms ease; }
+.kapak:hover > box > overlay, .kapak:focus-visible > box > overlay { transform: scale(1.04); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
+.kapak .ad { font-size: 12.5px; font-weight: 500; color: #c3cad1; }
+.kapak .yer-tutan { font-size: 17px; font-weight: 700; color: #dfe4e9; }
+.lamba { min-width: 13px; min-height: 13px; border-radius: 99px; border: 3px solid #0a0e13; }
+.lamba.yesil { background-color: #4FC07D; } .lamba.sari { background-color: #F0C648; } .lamba.kirmizi { background-color: #E5574B; }
+.suzgec { border-radius: 16px; padding: 4px 16px; font-weight: 500; background-color: rgba(255,255,255,.06); }
+.suzgec:checked { background-color: #f1f2f3; color: #0a0e13; }
 .dipnot { font-size: 12px; color: #6f7a85; }
 """
 SIMGE = {o.YESIL: "object-select-symbolic", o.KIRMIZI: "window-close-symbolic"}
@@ -53,6 +63,105 @@ ORNEKLER = ("The Witcher 3", "Valorant", "GTA V", "Elden Ring")
 
 def yazi(metin, *sinif, **ek):
     return Gtk.Label(label=metin, wrap=True, justify=Gtk.Justification.CENTER, css_classes=list(sinif), **ek)
+
+
+class Katalog:
+    """Kapaklar ve köşelerinde küçük ışık. Fiyat, puan, reklam yok."""
+    SUZGECLER = (("", "Hepsi"), (o.YESIL, "Çalışır"), (o.SARI, "Duruma göre"), (o.KIRMIZI, "Çalışmaz"))
+
+    def __init__(self, uyg):
+        self.uyg, self.sayfa, self.suzgec, self.yukleniyor, self.bitti = uyg, 0, "", False, False
+        self.havuz = ThreadPoolExecutor(6)
+        self.izgara = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=3, max_children_per_line=8,
+                                  column_spacing=14, row_spacing=18, valign=Gtk.Align.START, margin_start=22, margin_end=22, margin_top=6)
+        self.izgara.set_filter_func(lambda c: not self.suzgec or c.renk == self.suzgec)
+        self.daha = Gtk.Button(label="Daha fazla göster", css_classes=["secenek"], halign=Gtk.Align.CENTER, margin_top=18, margin_bottom=24)
+        self.daha.connect("clicked", lambda _d: self.yukle())
+        govde = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        govde.append(self.izgara)
+        govde.append(self.daha)
+        dugmeler, ilk = Gtk.Box(spacing=8), None
+        for renk, ad in self.SUZGECLER:
+            s = Gtk.ToggleButton(label=ad, css_classes=["suzgec"], group=ilk, active=not renk)
+            ilk = ilk or s
+            s.connect("toggled", lambda s, r=renk: self.suz(r) if s.get_active() else None)
+            dugmeler.append(s)
+        kaydir = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=govde)
+        kaydir.connect("edge-reached", lambda _k, yer: self.yukle() if yer == Gtk.PositionType.BOTTOM else None)
+        cerceve = Adw.ToolbarView(css_classes=["sahne"], content=kaydir)
+        cerceve.add_top_bar(Adw.HeaderBar(title_widget=dugmeler))
+        self.kok = Adw.NavigationPage(title="Katalog", child=cerceve)
+        self.yukle()
+
+    def suz(self, renk):
+        self.suzgec = renk
+        self.izgara.invalidate_filter()
+        self.doldur()
+
+    def gorunen(self):
+        n, i = 0, 0
+        while c := self.izgara.get_child_at_index(i):
+            n, i = n + (not self.suzgec or c.renk == self.suzgec), i + 1
+        return n
+
+    def doldur(self):
+        """Süzünce ekran boş kalmasın, yeterince oyun çıkana kadar sonraki sayfalar gelir."""
+        if self.suzgec and self.gorunen() < 12 and self.sayfa < 12:
+            self.yukle()
+
+    def yukle(self):
+        if self.yukleniyor or self.bitti:
+            return
+        self.yukleniyor = True
+        self.daha.set_label("Yükleniyor…")
+        sayfa, self.sayfa = self.sayfa, self.sayfa + 1
+
+        def kol():
+            try:
+                gelen = o.katalog(sayfa)
+            except Exception as h:  # pencere sonsuza kadar beklemesin
+                print(f"arristo-oyunum: {h!r}", file=sys.stderr)
+                gelen = []
+            GLib.idle_add(lambda: self.geldi(gelen) and False)
+        threading.Thread(target=kol, daemon=True).start()
+
+    def geldi(self, gelen):
+        self.yukleniyor, self.bitti = False, not gelen
+        self.daha.set_label("Daha fazla göster")
+        self.daha.set_visible(bool(gelen))
+        for x, uyum, adres in gelen:
+            self.izgara.append(self.kapak(x, uyum, adres))
+        self.doldur()
+
+    def kapak(self, x, uyum, adres):
+        k = o.karar(x, uyum)
+        resim = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True)
+        # Resim üst katmanda: kendi boyu ızgarayı genişletmesin
+        ust = Gtk.Overlay(child=Gtk.Box(width_request=150, height_request=225), overflow=Gtk.Overflow.HIDDEN, halign=Gtk.Align.CENTER)
+        ust.add_overlay(resim)
+        tutan = Gtk.Label(label=x.ad, wrap=True, justify=Gtk.Justification.CENTER, css_classes=["yer-tutan"], margin_start=10, margin_end=10,
+                          max_width_chars=12, ellipsize=3, lines=4)
+        ust.add_overlay(tutan)
+        ust.add_overlay(Gtk.Box(css_classes=["lamba", k.renk], halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=8, margin_end=8))
+        ic = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        ic.append(ust)
+        ic.append(Gtk.Label(label=x.ad, css_classes=["ad"], ellipsize=3, max_width_chars=18))
+        dugme = Gtk.Button(child=ic, css_classes=["kapak"], tooltip_text=f"{x.ad}: {k.baslik}")
+        dugme.connect("clicked", lambda _d: self.uyg.katalogdan(x, uyum))
+        cocuk = Gtk.FlowBoxChild(child=dugme, focusable=False)
+        cocuk.renk = k.renk
+
+        def getir():
+            try:
+                yol = o.kapak_indir(x.steam, adres)
+                doku = Gdk.Texture.new_from_filename(str(yol)) if yol else None
+            except GLib.Error:
+                doku = None
+            if doku:
+                GLib.idle_add(lambda: (resim.set_paintable(doku), tutan.set_visible(False)) and False)
+        if adres:
+            self.havuz.submit(getir)
+        return cocuk
 
 
 class Oyunum(Uygulama):
@@ -88,13 +197,37 @@ class Oyunum(Uygulama):
         for parca in (self.soru, self.giris, self.govde):
             self.ic.append(parca)
         self.sahne = Adw.ToolbarView(css_classes=["sahne"], content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.ic))
-        self.sahne.add_top_bar(Adw.HeaderBar(show_title=False))
+        ust = Adw.HeaderBar(show_title=False)
+        self.katalog_dugmesi = Gtk.Button(label="Katalog", css_classes=["secenek"])
+        self.katalog_dugmesi.connect("clicked", lambda _d: self.katalogu_ac())
+        ust.pack_start(self.katalog_dugmesi)
+        self.sahne.add_top_bar(ust)
+        self.katalog = None
+        self.gezinti = Adw.NavigationView()
+        self.gezinti.add(Adw.NavigationPage(title="Oyunum çalışır mı?", child=self.sahne))
         self.sahne.add_bottom_bar(self.dip)
-        self.pencere = Adw.ApplicationWindow(application=self, title="Oyunum çalışır mı?", default_width=720, default_height=680, content=self.sahne)
+        self.pencere = Adw.ApplicationWindow(application=self, title="Oyunum çalışır mı?", default_width=820, default_height=720, content=self.gezinti)
         self.karsila()
         return self.pencere
 
+    def katalogu_ac(self):
+        if self.katalog is None:
+            self.katalog = Katalog(self)
+        if self.gezinti.get_visible_page() is not self.katalog.kok:
+            self.gezinti.push(self.katalog.kok)
+
+    def katalogdan(self, x, uyum):
+        """Kapağa basıldı: cevap ana ekranda görünür, üstteki Katalog düğmesi kalınan yere döner."""
+        self.sira += 1
+        self.giris.set_text(x.ad)
+        if self.bekleyen:
+            GLib.source_remove(self.bekleyen)
+            self.bekleyen = 0
+        self.goster(x, uyum, [])
+        self.gezinti.pop()
+
     def temizle(self, renk="", bos=False):
+        self.katalog_dugmesi.set_visible(not bos)
         # Boşken soru ve arama kutusu ortada durur, cevap gelince kutu yukarı çıkar
         self.soru.set_visible(bos)
         self.ic.set_valign(Gtk.Align.CENTER if bos else Gtk.Align.FILL)
@@ -114,6 +247,9 @@ class Oyunum(Uygulama):
         self.temizle(bos=True)
         self.govde.append(yazi("Steam, Epic ya da GOG fark etmez", "sebep", margin_top=18, margin_bottom=26))
         self.govde.append(self.secenekler([(x, x) for x in ORNEKLER], self.sor))
+        ac = Gtk.Button(label="Kataloğa göz at", css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER, margin_top=34)
+        ac.connect("clicked", lambda _d: self.katalogu_ac())
+        self.govde.append(ac)
         self.dip.set_label("Yazdığın ad yalnız aramak için Steam'e gider.")
 
     def arkada(self, islev, bitince):
