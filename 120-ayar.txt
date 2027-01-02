@@ -1,0 +1,3 @@
+{"tur": "sonuc", "tamam": true, "indir": true, "kur": false}
+{"tur": "sonuc", "tamam": true, "indir": false, "kur": false}
+{"indir": false, "kur": false}

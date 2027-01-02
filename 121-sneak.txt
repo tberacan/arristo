@@ -1,0 +1,27 @@
+sneak
+sneak
+Oca 02 14:42:54 arristo arristo-guncelleme-yardimci[5875]: {"tur": "sonuc", "tamam": true, "atlandi": "sneak"}
+Oca 02 14:42:54 arristo systemd[1]: arristo-guncelleme-bak.service: Deactivated successfully.
+Oca 02 14:42:54 arristo systemd[1]: Finished arristo-guncelleme-bak.service - Arristo yenilik denetimi.
+○ uupd.service - Arristo güncellemesi
+     Loaded: loaded (/usr/lib/systemd/system/uupd.service; static)
+    Drop-In: /usr/lib/systemd/system/uupd.service.d
+             └─10-arristo.conf
+             /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+             /usr/lib/systemd/system/uupd.service.d
+             └─20-arristo-oyun.conf, 50-arristo-ad.conf
+     Active: inactive (dead)
+
+Oca 02 14:42:54 arristo systemd[1]: Starting uupd.service - Arristo güncellemesi...
+Oca 02 14:42:54 arristo systemd[1]: uupd.service: Skipped due to 'exec-condition'.
+standart
+  UNiT                       LOAD   ACTiVE SUB    DESCRiPTiON
+● nvidia-cdi-refresh.path    loaded failed failed Trigger CDI refresh on NVIDIA driver or toolkit install / upgrade events
+● nvidia-cdi-refresh.service loaded failed failed Refresh NVIDIA CDI specification file
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+2 loaded units listed.

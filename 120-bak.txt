@@ -1,0 +1,18 @@
+Sat 2027-01-02 14:54:26 +03     11min -         - arristo-guncelleme-bak.timer arristo-guncelleme-bak.service
+● arristo-guncelleme-haber.path - Arristo güncelleme haberi
+     Loaded: loaded (/usr/lib/systemd/user/arristo-guncelleme-haber.path; enabled; preset: disabled)
+     Active: active (waiting) since Sat 2027-01-02 14:42:24 +03; 9s ago
+ Invocation: 77a1472972504fe5b9efa6755f9a5c9d
+standart
+kod=0
+Oca 02 14:42:33 arristo systemd[1]: Starting arristo-guncelleme-bak.service - Arristo yenilik denetimi...
+Oca 02 14:42:34 arristo podman[5001]: system refresh
+Oca 02 14:42:34 arristo bootc[4993]: Fetching ostree-image-signed:docker://localhost/arristo:ekran
+Oca 02 14:42:34 arristo arristo-guncelleme-yardimci[4948]: {"tur": "kayit", "metin": "error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: fetching manifest ekran in localhost/arristo: pinging container registry localhost: Get \"https://localhost/v2/\": dial tcp [::1]:443: connect: connection refused"}
+Oca 02 14:42:34 arristo arristo-guncelleme-yardimci[4948]: {"tur": "sonuc", "tamam": false, "hata": "baglanti"}
+Oca 02 14:42:34 arristo systemd[1]: arristo-guncelleme-bak.service: Deactivated successfully.
+Oca 02 14:42:34 arristo systemd[1]: Finished arristo-guncelleme-bak.service - Arristo yenilik denetimi.
+Oca 02 14:42:34 arristo systemd[1]: arristo-guncelleme-bak.service: Consumed 537ms CPU time over 857ms wall clock time, 111.4M memory peak.
+toplam 0
+drwxr-xr-x.  2 root root system_u:object_r:var_run_t:s0   40 Oca  2 14:42 .
+drwxr-xr-x. 58 root root system_u:object_r:var_run_t:s0 1440 Oca  2 14:42 ..

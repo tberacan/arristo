@@ -1,0 +1,66 @@
+Startup finished in 1.363s (kernel) + 9.055s (initrd) + 46.423s (userspace) = 56.842s 
+graphical.target reached after 46.422s in userspace.
+5min 37.326s arristo-guncelleme-bak.service
+5min 21.774s boot.mount
+     21.358s fedora-atomic-desktop-mandb-update.service
+     11.580s bazzite-flatpak-manager.service
+      8.128s arristo-acilis-tamam.service
+      7.733s dev-disk-by\x2did-ata\x2dQEMU_DVD\x2dROM_QM00005.device
+      7.733s dev-cdrom.device
+      7.733s dev-disk-by\x2ddiskseq-3.device
+      7.733s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.device
+      7.733s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.0.device
+      7.733s dev-sr0.device
+      7.732s sys-devices-pci0000:00-0000:00:1f.2-ata3-host2-target2:0:0-2:0:0:0-block-sr0.device
+      7.647s dev-disk-by\x2dlabel-EFI\x2dSYSTEM.device
+      7.647s dev-disk-by\x2duuid-04DB\x2dCD20.device
+      7.647s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartuuid-f180a28c\x2ded78\x2d4431\x2d86d5\x2da9c34abbc302.device
+      7.647s sys-devices-pci0000:00-0000:00:05.0-virtio2-block-vda-vda2.device
+      7.647s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dlabel-EFI\x2dSYSTEM.device
+      7.647s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartlabel-EFI\x2dSYSTEM.device
+      7.647s dev-vda2.device
+      7.647s dev-disk-by\x2dpartuuid-f180a28c\x2ded78\x2d4431\x2d86d5\x2da9c34abbc302.device
+      7.647s dev-disk-by\x2ddesignator-esp.device
+      7.647s dev-disk-by\x2dpath-virtio\x2dpci\x2d0000:00:05.0\x2dpart2.device
+      7.647s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2duuid-04DB\x2dCD20.device
+      7.647s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart2.device
+      7.647s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartnum-2.device
+      7.647s dev-disk-by\x2dpartlabel-EFI\x2dSYSTEM.device
+      7.647s dev-disk-by\x2ddiskseq-1\x2dpart2.device
+      7.627s dracut-pre-udev.service
+      7.623s dev-disk-by\x2ddesignator-root.device
+      7.623s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartnum-3.device
+      7.623s dev-gpt\x2dauto\x2droot.device
+      7.623s dev-disk-by\x2dpath-virtio\x2dpci\x2d0000:00:05.0\x2dpart3.device
+      7.623s dev-disk-by\x2dpartuuid-a5687a43\x2d8420\x2d4899\x2db559\x2d9d64933b5be0.device
+      7.623s sys-devices-pci0000:00-0000:00:05.0-virtio2-block-vda-vda3.device
+      7.623s dev-disk-by\x2ddiskseq-1\x2dpart3.device
+      7.623s dev-vda3.device
+      7.623s dev-disk-by\x2dpartlabel-root.device
+      7.623s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartuuid-a5687a43\x2d8420\x2d4899\x2db559\x2d9d64933b5be0.device
+      7.623s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dlabel-root.device
+      7.623s dev-disk-by\x2dpath-pci\x2d0000:00:05.0\x2dpart-by\x2dpartlabel-root.device
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @46.422s
+└─arristo-acilis-tamam.service @38.292s +8.128s
+  └─plasmalogin.service @21.145s +38ms
+    └─plymouth-quit.service @21.063s +33ms
+      └─systemd-user-sessions.service @21.024s +21ms
+        └─bazzite-hardware-setup.service @16.533s +4.484s
+          └─rpm-ostreed.service @19.210s +172ms
+            └─basic.target @16.518s
+              └─dbus-broker.service @16.429s +88ms
+                └─dbus.socket @16.418s +500us
+                  └─sysinit.target @16.413s
+                    └─systemd-update-done.service @16.395s +17ms
+                      └─ldconfig.service @11.080s +5.312s
+                        └─systemd-tmpfiles-setup.service @10.972s +92ms
+                          └─local-fs.target @6.857s
+                            └─run-user-1000-doc.mount @29.181s
+                              └─run-user-1000.mount @21.561s
+                                └─swap.target @6.801s
+                                  └─dev-zram0.swap @6.743s +54ms
+                                    └─systemd-zram-setup@zram0.service @6.691s +49ms
+                                      └─dev-zram0.device @6.685s
