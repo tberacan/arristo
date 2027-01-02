@@ -1,5 +1,6 @@
 #!/bin/bash
 # Yalnız sanal makinede: kurulum ekranının durumunu seri bağlantıya yazar, deneme buradan okur
+journalctl -b -f -n 200 -u arristo-kur -o cat | grep --line-buffered "ARRISTO-KUR-" > /dev/ttyS0 &
 for i in 1 2 3 4; do
     sleep 15
     {
@@ -11,3 +12,4 @@ for i in 1 2 3 4; do
         echo "=== SON $i"
     } > /dev/ttyS0 2>&1
 done
+wait
