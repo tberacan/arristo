@@ -7,11 +7,14 @@
 #include <QAction>
 #include <QApplication>
 #include <QEvent>
+#include <QHBoxLayout>
 #include <QIcon>
 #include <QMainWindow>
 #include <QMouseEvent>
 #include <QPointer>
+#include <QScreen>
 #include <QToolBar>
+#include <QToolButton>
 
 static constexpr char16_t ISARET = 0x2060;
 
@@ -37,8 +40,17 @@ static QAction *dugme(QMainWindow *pencere, const char *ad, const QString &yazi,
     return a;
 }
 
-// Düğmelerin ayrı, daralmayan bir çubuğu vardır: aynı çubukta olsalar dar pencerede "»" menüsüne düşüyorlardı.
-// Çubuk ana çubuğun satırındadır, Dolphin pencere düzenini geri yükleyince yeri yeniden denetlenir.
+// Düğmeler çubuğun sağ ucuna sabitlenir, çubuğun kendi düzeni onlara ayrılan yere girmez.
+// Çubuğa eylem olarak eklenselerdi dar pencerede "»" menüsüne düşerlerdi.
+static void yerlestir(QToolBar *ana)
+{
+    if (auto *k = ana->findChild<QWidget *>(QStringLiteral("arristoPencere"), Qt::FindDirectChildrenOnly)) {
+        const int en = k->sizeHint().width();
+        k->setGeometry(ana->width() - en - 8, 0, en, ana->height());
+        k->raise();
+    }
+}
+
 static void dugmeleriKoy(QMainWindow *pencere)
 {
     QToolBar *ana = cubuk(pencere);
@@ -46,9 +58,8 @@ static void dugmeleriKoy(QMainWindow *pencere)
         return;
     }
     ana->setMovable(false);
-    ana->setContentsMargins(8, 6, 0, 6);
-    auto *c = pencere->findChild<QToolBar *>(QStringLiteral("arristoPencere"), Qt::FindDirectChildrenOnly);
-    if (!c) {
+    auto *k = ana->findChild<QWidget *>(QStringLiteral("arristoPencere"), Qt::FindDirectChildrenOnly);
+    if (!k) {
         QAction *kucult = dugme(pencere, "kucult", QStringLiteral("Küçült"), "window-minimize-symbolic");
         QAction *buyutme = dugme(pencere, "buyut", QStringLiteral("Büyüt"), "window-maximize-symbolic");
         QAction *kapat = dugme(pencere, "kapat", QStringLiteral("Kapat"), "window-close-symbolic");
@@ -57,25 +68,37 @@ static void dugmeleriKoy(QMainWindow *pencere)
             buyut(pencere);
         });
         QObject::connect(kapat, &QAction::triggered, pencere, &QWidget::close);
-        c = new QToolBar(QStringLiteral("Pencere düğmeleri"), pencere);
-        c->setObjectName(QStringLiteral("arristoPencere"));
-        c->setMovable(false);
-        c->setFloatable(false);
-        c->setContextMenuPolicy(Qt::PreventContextMenu);
-        c->toggleViewAction()->setEnabled(false);
-        c->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        c->setIconSize(ana->iconSize());
-        c->setContentsMargins(0, 6, 8, 6);
-        c->addActions({kucult, buyutme, kapat});
-        pencere->addToolBar(Qt::TopToolBarArea, c);
+        k = new QWidget(ana);
+        k->setObjectName(QStringLiteral("arristoPencere"));
+        auto *d = new QHBoxLayout(k);
+        d->setContentsMargins(0, 0, 0, 0);
+        d->setSpacing(2);
+        for (QAction *a : {kucult, buyutme, kapat}) {
+            auto *t = new QToolButton(k);
+            t->setAutoRaise(true);
+            t->setFocusPolicy(Qt::NoFocus);
+            t->setToolButtonStyle(Qt::ToolButtonIconOnly);
+            t->setIconSize(ana->iconSize());
+            t->setDefaultAction(a);
+            d->addWidget(t, 0, Qt::AlignVCenter);
+        }
+        k->show();
     }
-    c->setFixedWidth(c->sizeHint().width());
-    if (pencere->toolBarArea(c) != Qt::TopToolBarArea || pencere->toolBarBreak(c) || (ana->isVisible() && c->isVisible() && c->y() != ana->y())) {
-        pencere->removeToolBar(c);
-        pencere->addToolBar(Qt::TopToolBarArea, c);
-        pencere->removeToolBarBreak(c);
+    ana->setContentsMargins(8, 6, k->sizeHint().width() + 20, 6);
+    yerlestir(ana);
+}
+
+// Dolphin'in ilk açılış boyu dar: adres kutusu ve düğmeler sığmıyor. Kullanıcının kendi büyüttüğü boya dokunulmaz.
+static void ilkBoy(QMainWindow *pencere)
+{
+    if (pencere->property("arristoBoy").toBool()) {
+        return;
     }
-    c->show();
+    pencere->setProperty("arristoBoy", true);
+    if (pencere->width() <= 760 && pencere->screen() && !pencere->isMaximized()) {
+        const QSize yer = pencere->screen()->availableSize();
+        pencere->resize(qMin(1100, yer.width() * 7 / 10), qMin(700, yer.height() * 3 / 4));
+    }
 }
 
 static void baslikIsaretle(QWidget *pencere)
@@ -109,12 +132,19 @@ bool TekSira::eventFilter(QObject *nesne, QEvent *olay)
         }
         dugmeleriKoy(p);
         if (olay->type() == QEvent::Show) {
-            QMetaObject::invokeMethod(p, [p] { dugmeleriKoy(p); }, Qt::QueuedConnection);
+            ilkBoy(p);
         }
         baslikIsaretle(p);
         if (auto *a = p->findChild<QAction *>(QStringLiteral("arristo_buyut"), Qt::FindDirectChildrenOnly)) {
             a->setIcon(QIcon::fromTheme(p->isMaximized() ? QStringLiteral("window-restore-symbolic") : QStringLiteral("window-maximize-symbolic")));
             a->setText(p->isMaximized() ? QStringLiteral("Önceki boyut") : QStringLiteral("Büyüt"));
+        }
+        break;
+    }
+    case QEvent::Resize: {
+        auto *c = qobject_cast<QToolBar *>(nesne);
+        if (c && c->objectName() == QLatin1String("mainToolBar")) {
+            yerlestir(c);
         }
         break;
     }

@@ -380,7 +380,7 @@ def kisa(m):
     m.tus("esc")
     m.ssh("systemd-run --user --collect --unit=t-ss systemsettings")
     m.cek("96-gelismis", 7)
-    m.ssh("systemctl --user stop t-ss; rpm -q btrfs-assistant cardwire-gui kdebugsettings khelpcenter waydroid; ls /usr/share/applications | wc -l", cikti="96-paket.txt")
+    m.ssh("systemctl --user stop t-ss; rpm -q btrfs-assistant cardwire-gui kdebugsettings khelpcenter; ls /usr/share/applications | grep -i waydroid; command -v waydroid; ls /usr/share/applications | wc -l", cikti="96-paket.txt")
 
 
 def firefox_dili(m):
