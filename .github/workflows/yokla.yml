@@ -1,0 +1,26 @@
+name: Yokla
+on:
+  push:
+    branches: ["deneme/**"]
+permissions: {}
+jobs:
+  y:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python3 - <<'P'
+          import json,urllib.request,urllib.parse
+          ids=[292030,1145360,264710,1091500,271590,5660540,2622380,730,252490,1086940,1962700]
+          q={"ids":[{"appid":i} for i in ids],"context":{"language":"turkish","country_code":"TR"},"data_request":{"include_assets":True,"include_platforms":True}}
+          u="https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json="+urllib.parse.quote(json.dumps(q))
+          r=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Arristo"}),timeout=20))
+          s=r["response"]["store_items"]; print("YANIT",len(s)); print("YANIT",json.dumps(s[0])[:2500])
+          for x in s:
+              a=x.get("assets",{}); print("OYUN",x.get("appid"),x.get("name"),x.get("platforms"))
+              for k in ("header","library_capsule","main_capsule"):
+                  if a.get(k):
+                      w="https://shared.akamai.steamstatic.com/store_item_assets/"+a["asset_url_format"].replace("${FILENAME}",a[k])
+                      try: y=urllib.request.urlopen(w,timeout=20); d=y.read(); print("RESIM",k,y.status,len(d),y.headers["content-type"],w)
+                      except Exception as h: print("RESIM",k,h,w)
+          P
