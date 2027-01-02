@@ -375,7 +375,7 @@ def katalog(m):
     m.ssh(kapat + ac + "arristo-oyunum 'witcher 3'")
     m.cek("110-witcher", 10)
     # Sol üstteki Katalog düğmesi
-    m.tikla(418, 64)
+    m.tikla(464, 54)
     m.cek("110-katalog-2", 2)
     m.cek("110-katalog-10", 8)
     m.sur(800, 500, 800, 500, 1)
@@ -387,6 +387,8 @@ def katalog(m):
     m.cek("111-fortnite-cevap", 9)
     m.ssh(kapat + ac + "arristo-fortnite")
     m.cek("111-fortnite", 5)
+    m.tikla(626, 255)
+    m.cek("111-fortnite-denetim", 25)
     m.ssh(kapat)
     # --- Windows'tan taşın: sahte Windows diski (vda)
     m.ssh("echo ',,' | sudo sfdisk --label gpt /dev/vda; sudo udevadm settle; sudo mkfs.ntfs -Q -L Windows /dev/vda1; sudo mkdir -p /tmp/n; sudo mount -t ntfs3 /dev/vda1 /tmp/n; cd /tmp/n; "
