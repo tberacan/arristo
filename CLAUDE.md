@@ -137,17 +137,23 @@ Birkaç sayfalık, fareyle geçilen bir karşılama:
 
 Açık kalan: kulaklık denemesi, güvenlik duvarı 1025-65535 arası kapıları açık bırakıyor (Fedora Workstation varsayılanı).
 
-**SIRADAKİ FAZ (2 Ocak 02:10, Bera "talimatımla başla" dedi: onun "başla" demesi beklenir)**
+**2 OCAK GECE FAZI (sanal makinede denendi, Bera'nın bilgisayarında denenecek)**
 
-Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi.
+Bera 0.18'i kurdu: arayüz hızlandı, Dosyalar'ı daha çok beğendi. Gece "ekle bunu, fazı tamamla" dedi.
 
-1. **HATA: çöpe tıklayınca "Uygulama Seç" açılıyor** (fotoğraf var). `Dock.qml` > `copuAc` genel açma yolunu kullanıyor, KDE `trash:/` adresinin türünü boş buluyor. Doğrudan Dolphin ile açılacak. Ekran testine çöpe tıklama eklenecek, şimdiye kadar hiç denenmemiş
-2. **Ses Geçişi simgesi gizlenip açılabilsin** (Bera, 2 Ocak 02:13: kastı buymuş, mikrofon dursun). Ayarlar'a "Üst çubukta simgeyi göster" anahtarı. Gizliyken "Kulaklığa simgeye tıklayarak geçersin" yazısı da değişmeli, Ctrl+Shift+F10 kalır
-   **Mikrofon kullanılırken** üst çubukta büyük simge yerine küçük bir ışık yansın. Hangi programın kullandığı üstüne gelince yazsın
-3. **Klasör ve dosya simgeleri daha sade ve lüks** (Bera: "macinki gibi"). Özgün çizim, Apple'ınki kopyalanmaz. Önce taslak gösterilir, onaydan sonra uygulanır
-4. Denemelerde `kioworker` çöküyor (klasör küçük resimleri sırasında olabilir), nedeni aranacak
-5. **Gereksiz programlar taransın ve kaldırılsın** (Bera, 2 Ocak 02:13). Menüden zaten gizli ama "Uygulama Seç"te çıkanlar: Bazzite Portal, Documentation, Discourse, Bold Brew. Adaylar: Cardwire, Cartes, Btrfs Yardımcısı, Disk Görüntüsü Yazıcı, Akonadi pencereleri, Account authentication, Waydroid. Tam liste sanal makineden alınacak, başka parçanın ihtiyaç duyduğu paket silinmez, yalnız gizlenir. Diskler, Arşiv Yöneticisi, Bluetooth kalır
-6. Donma ve kulaklık denemelerinden çıkanlar
+- Çöpe tıklayınca Çöp Kutusu açılıyor (`CopKutusu.qml`, doğrudan Dolphin)
+- Yeni simgeler: klasör, dosya, dock, başlat menüsü, Ayarlar (`araclar/simge_uret.py`, elle çizme). Bera "temel için güzel, üzerine çalışılır" dedi: her simgenin kendi rengi ve şekli olmalı, cam görünümü istemiyor
+  - TUZAK: KDE bulamadığı adı sondan kısaltıp önce bizim temada arar. Bizde `audio-x-generic` durursa hoparlör yerine müzik dosyası çıkıyor. `98-simgeler.sh` bunu önlüyor, yeni simge eklenince üst çubuğa da bakılmalı
+- Ses Geçişi simgesi Ayarlar'dan gizlenip açılıyor. Mikrofon kullanılınca üst çubukta turuncu küçük ışık yanıyor, üstüne gelince kullanan program yazıyor. KDE'nin büyük mikrofon simgesi bir sonraki oturumda kalkıyor (tepsi ayarı yalnız açılışta okuyor)
+- Dosyalar: küçült, büyüt, kapat düğmeleri dar pencerede taşma menüsüne düşüyordu, artık hep sağ üstte. İlk açılış boyu büyüdü
+- Kaldırılanlar: btrfs-assistant, cardwire-gui, kdebugsettings, khelpcenter paketleri. Bazzite Portal, Documentation, Discourse, Bold Brew, Akonadi, Cartes, btop, nvtop gibi girişler "Uygulama Seç"ten de kalktı (`99-temizlik.sh`, `40-masaustu.sh`). Waydroid duruyor
+- `kioworker` çökmesi: küçük resim üreten yardımcı, işini bitirip kapanırken çöküyor (Qt yazı tipi temizliği sırasında kapatma sinyali). Bizim kodumuz değil, çökme kayıtları hep kapanış anında. Düzeltilmedi, izlenecek
+
+**SIRADAKİ**
+
+1. Bera'dan: Steam oyun indirirken donma var mı, kulaklık takılıyken Ses Geçişi nasıl
+2. Simgeleri geliştirme
+3. İmza, güvenlik duvarı, birim testlerinin GitHub'da çalışması
 
 İkinci disk ekleme de denenecek: araç GNOME Diskler (`gnome-disk-utility`), KDE Partition Manager Bazzite'ta yok.
 
