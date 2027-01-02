@@ -46,7 +46,15 @@ static void yerlestir(QToolBar *ana)
 {
     if (auto *k = ana->findChild<QWidget *>(QStringLiteral("arristoPencere"), Qt::FindDirectChildrenOnly)) {
         const int en = k->sizeHint().width();
-        k->setGeometry(ana->width() - en - 8, 0, en, ana->height());
+        // Çubuğun kendi düğmeleriyle aynı hizada dursun
+        const QWidget *es = nullptr;
+        for (auto *t : ana->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly)) {
+            if (t->isVisible() && t->objectName() != QLatin1String("qt_toolbar_ext_button")) {
+                es = t;
+                break;
+            }
+        }
+        k->setGeometry(ana->width() - en - 8, es ? es->y() : 0, en, es ? es->height() : ana->height());
         k->raise();
     }
 }
@@ -145,6 +153,7 @@ bool TekSira::eventFilter(QObject *nesne, QEvent *olay)
         auto *c = qobject_cast<QToolBar *>(nesne);
         if (c && c->objectName() == QLatin1String("mainToolBar")) {
             yerlestir(c);
+            QMetaObject::invokeMethod(c, [c] { yerlestir(c); }, Qt::QueuedConnection); // düğmeler yerleştikten sonra
         }
         break;
     }

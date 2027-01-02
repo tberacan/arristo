@@ -28,18 +28,65 @@ adlar = {p.stem for tema in ("breeze", "breeze-dark") for b in ("16", "22", "32"
          for p in (SIMGE / tema / "mimetypes" / b).glob("*.svg")}
 adlar |= {"application-vnd.microsoft.portable-executable", "application-x-msdownload", "application-x-msi", "image-jpeg", "image-png",
           "image-webp", "image-avif", "image-heif", "video-mp4", "video-x-matroska", "video-webm", "audio-mpeg", "audio-flac", "text-plain"}
+# Sistemin tanıdığı bütün türler: aşağıda genel adlar kaldırıldığı için her türün kendi bağı olmalı
+turler = Path(sys.argv[1]).parent / "mime" / "types"
+if turler.is_file():
+    adlar |= {t.strip().replace("/", "-") for t in turler.read_text().splitlines()
+              if t.startswith(("audio/", "video/", "image/", "text/", "application/"))}
+# KDE bulamadığı "audio-volume-high" gibi adları kısaltıp "audio-x-generic" diye arar ve bunu Breeze'e bakmadan yapar:
+# bizde bu adlar durursa hoparlör simgesinin yerine müzik dosyası çıkıyor. Çizimler başka adla durur.
+GENEL = ("audio", "video", "image", "text", "application")
 for tema in ("Arristo", "ArristoEco", "ArristoSneak", "ArristoOyun"):
     sayi = 0
+    for yer in ("scalable", "kucuk"):
+        for g in GENEL:
+            eski = SIMGE / tema / yer / "mimetypes" / f"{g}-x-generic.svg"
+            if eski.is_file():
+                eski.rename(eski.with_name(f"arristotur{g}.svg"))
     for yer in ("scalable", "kucuk"):
         klasor = SIMGE / tema / yer / "mimetypes"
         for ad in adlar:
             hedef = next((h for d, h in KURAL if re.search(d, ad)), None)
+            if hedef and hedef.endswith("-x-generic") and hedef[:-10] in GENEL:
+                hedef = f"arristotur{hedef[:-10]}"
+            if ad.endswith("-x-generic") and ad[:-10] in GENEL:
+                continue
             if hedef and not ad.startswith("inode-") and not (klasor / f"{ad}.svg").exists():
                 assert (klasor / f"{hedef}.svg").is_file(), hedef
                 os.symlink(f"{hedef}.svg", klasor / f"{ad}.svg")
                 sayi += 1
     print("Dosya türü simgesi:", tema, sayi)
     assert sayi > 50
+
+# Aynı kısaltma yüzünden "yeni klasör" düz klasöre, "yedekleme ayarı" düz çarka dönüşüyordu.
+# Kısaltılınca bizim bir simgemize düşecek her Breeze adı kendi Breeze çizimine bağlanır.
+def dusen(ad, bizim):
+    simgesel = ad.endswith("-symbolic")
+    kisa = ad.removesuffix("-symbolic")
+    if simgesel and kisa in bizim:
+        return True
+    while (i := kisa.rfind("-")) > 1:
+        kisa = kisa[:i].removesuffix("-x")
+        if kisa in bizim:
+            return True
+    return False
+
+
+breeze = {}
+for p in (SIMGE / "breeze-dark").rglob("*.svg"):
+    if p.parent.name.isdigit() and p.parent.parent.name not in ("mimetypes", "places"):
+        breeze.setdefault(p.stem, {}).setdefault(int(p.parent.name), p)
+for tema in ("Arristo", "ArristoEco", "ArristoSneak", "ArristoOyun"):
+    bizim = {p.stem for p in (SIMGE / tema).rglob("*.svg")}
+    korunan = [ad for ad in breeze if ad not in bizim and dusen(ad, bizim)]
+    for ad in korunan:
+        boylar = breeze[ad]
+        for yer, hedef in (("kucuk", 22), ("scalable", 64)):
+            kaynak = boylar[min(boylar, key=lambda b: abs(b - hedef))]
+            klasor = SIMGE / tema / yer / "places"
+            os.symlink(os.path.relpath(kaynak, klasor), klasor / f"{ad}.svg")
+    print("Korunan sistem simgesi:", tema, len(korunan))
+    assert "audio-volume-high" not in bizim and "audio-x-generic" not in bizim
 PY
 for t in Arristo ArristoEco ArristoSneak ArristoOyun; do
     gtk-update-icon-cache -f "${KOK}/usr/share/icons/${t}" || true
