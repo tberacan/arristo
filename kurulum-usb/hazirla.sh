@@ -2,7 +2,7 @@
 set -euxo pipefail
 mkdir -p "$(realpath -m /root)"
 dnf install -y --setopt=install_weak_deps=0 \
-    cage seatd dbus-daemon gtk4 libadwaita python3-gobject adwaita-icon-theme google-noto-sans-vf-fonts glibc-langpack-tr \
+    cage seatd dbus-daemon gtk4 libadwaita python3-gobject python3-cairo /usr/lib64/girepository-1.0/cairo-1.0.typelib adwaita-icon-theme google-noto-sans-vf-fonts glibc-langpack-tr \
     mesa-dri-drivers NetworkManager-wifi wpa_supplicant wireless-regdb linux-firmware \
     atheros-firmware brcmfmac-firmware iwlwifi-mvm-firmware iwlwifi-dvm-firmware mt7xxx-firmware realtek-firmware \
     skopeo bootc btrfs-progs dosfstools e2fsprogs efibootmgr pciutils openssl curl \
@@ -17,7 +17,8 @@ kod=0
 XDG_RUNTIME_DIR=/tmp/rt WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman GSK_RENDERER=cairo GTK_A11Y=none HOME=/tmp/rt \
     timeout 12 dbus-run-session cage -- /usr/bin/arristo-kur > /tmp/rt/kayit 2>&1 || kod=$?
 cat /tmp/rt/kayit
-[[ $kod == 124 ]] && ! grep -q Traceback /tmp/rt/kayit
+# 124: süre dolana kadar açık kaldı, yani pencere düşmedi
+if [[ $kod != 124 ]] || grep -q Traceback /tmp/rt/kayit; then echo "HATA: kurulum ekranı açılmıyor (kod $kod)"; exit 1; fi
 rm -rf /tmp/rt
 
 # Ekranı ve klavyeyi bu küçük hizmet verir. logind gerçek bir oturum istiyor, kurulum ekranının oturumu yok
