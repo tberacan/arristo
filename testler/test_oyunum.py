@@ -106,6 +106,14 @@ class Arama(unittest.TestCase):
         self.assertEqual(o.puan("ASSASSİN", "Assassin's Creed"), 40)
         self.assertEqual(o.puan("gta", "Portal"), 0)
 
+    def test_sira(self):
+        s = o.birlestir("witcher", LISTE, [o.Oyun("The Witcher 4", "5660540"), o.Oyun("The Witcher 3: Wild Hunt — Remastered", "292030")])
+        self.assertEqual(s[0].steam, "292030")
+        s = o.birlestir("counter-strike 2", LISTE, [o.Oyun("Counter-Strike 2", "730", yerli=True)])
+        self.assertEqual((s[0].steam, sum(x.ad == "Counter-Strike 2" for x in s)), ("730", 1))
+        self.assertTrue(o.OYUN_DEGIL.search("Hades II Original Soundtrack"))
+        self.assertFalse(o.OYUN_DEGIL.search("Ghost of Tsushima") or o.OYUN_DEGIL.search("Demon's Souls") or o.OYUN_DEGIL.search("Lost Ark"))
+
     def test_birlesme(self):
         s = o.birlestir("elden ring", LISTE, [o.Oyun("ELDEN RING NIGHTREIGN", "2622380"), o.Oyun("ELDEN RING", "1245620")])
         self.assertEqual((s[0].ad, s[0].durum), ("ELDEN RING", "Supported"))

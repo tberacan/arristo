@@ -153,14 +153,18 @@ def puan(aranan, ad):
     return 40 if len(a) >= 3 and all(any(k.startswith(s) for k in kelimeler) for s in a.split()) else 0
 
 
+# Steam bunları da oyun gibi listeler
+OYUN_DEGIL = re.compile(r"\b(soundtrack|ost|art ?book|bonus content|wallpapers?|season pass|dlc|redmod|demo|trailer)\b", re.I)
+
+
 def steam_ara(ad):
     veri = indir(f"{STEAM}/api/storesearch/?" + urllib.parse.urlencode({"term": ad, "l": "turkish", "cc": "TR"}))
     return [Oyun(x["name"], str(x["id"]), yerli=bool((x.get("platforms") or {}).get("linux")))
-            for x in veri.get("items") or [] if x.get("name") and x.get("id") and x.get("type", "app") == "app"]
+            for x in veri.get("items") or [] if x.get("name") and x.get("id") and x.get("type", "app") == "app" and not OYUN_DEGIL.search(x["name"])]
 
 
 def birlestir(aranan, korumalilar, steam, en_cok=12):
-    """Aynı oyun iki kaynakta da varsa tek satır. Steam'in sırası korunur, tam uyan en üste çıkar."""
+    """Aynı oyun iki kaynakta da varsa tek satır. Tam uyan en üstte, eşitlikte oynanmış oyun çıkmamış olandan önce gelir."""
     numara = {o.steam: o for o in korumalilar if o.steam}
     adla = {sade(o.ad): o for o in korumalilar}
     sonuc, gorulen = [], set()
@@ -176,11 +180,15 @@ def birlestir(aranan, korumalilar, steam, en_cok=12):
     if not steam:   # Steam'e ulaşılamadı: adı oyuncu bildirimlerinde de ara, çok bildirilen önce
         var = {x.steam for _, _, x in sonuc if x.steam}
         sonuc += [(p, n / 1e6, Oyun(ad, no)) for no, (ad, n, _y) in oyuncular().items() if no not in var and (p := puan(aranan, ad))]
-    sonuc.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    secilen = [s for _, _, s in sonuc[:en_cok]]
-    for s in secilen:
+    for _, _, s in sonuc:
         _ad, s.bildirim, s.yuzde = oyuncular().get(s.steam, ("", 0, 0))
-    return secilen
+    sonuc.sort(key=lambda x: (x[0], x[2].bildirim >= 5, x[1]), reverse=True)
+    tek = {}
+    for _, _, s in sonuc:
+        ad = sade(s.ad)
+        if ad not in tek or (s.steam and not tek[ad].steam):
+            tek[ad] = s   # yerini korur, Steam numarası olan kalır
+    return list(tek.values())[:en_cok]
 
 
 def uyumluluk(steam_no):

@@ -33,6 +33,7 @@ CSS = """
 .isik.yesil { background-image: linear-gradient(#84D6A0, #3BA566); box-shadow: 0 0 0 14px rgba(59,165,102,.13), 0 0 70px rgba(59,165,102,.45); }
 .isik.sari { background-image: linear-gradient(#F5D878, #DFB02F); color: #3a2c05; box-shadow: 0 0 0 14px rgba(223,176,47,.12), 0 0 70px rgba(223,176,47,.35); }
 .isik.kirmizi { background-image: linear-gradient(#F28B82, #D6483D); box-shadow: 0 0 0 14px rgba(214,72,61,.13), 0 0 70px rgba(214,72,61,.42); }
+.soru-isareti { font-size: 76px; font-weight: 800; }
 .hukum { font-size: 34px; font-weight: 700; }
 .oyun-adi { font-size: 18px; font-weight: 500; color: #dfe4e9; }
 .sebep { font-size: 15px; color: #aab3bc; }
@@ -46,7 +47,7 @@ CSS = """
 .denendi { font-size: 11.5px; font-style: italic; color: #7f8b96; }
 .dipnot { font-size: 12px; color: #6f7a85; }
 """
-SIMGE = {o.YESIL: "object-select-symbolic", o.SARI: "dialog-question-symbolic", o.KIRMIZI: "window-close-symbolic"}
+SIMGE = {o.YESIL: "object-select-symbolic", o.KIRMIZI: "window-close-symbolic"}
 ORNEKLER = ("The Witcher 3", "Valorant", "GTA V", "Elden Ring")
 
 
@@ -178,7 +179,8 @@ class Oyunum(Uygulama):
         k = o.karar(x, uyum)
         self.temizle(k.renk)
         isik = Gtk.CenterBox(css_classes=["isik", k.renk], halign=Gtk.Align.CENTER, margin_top=26, margin_bottom=36)
-        isik.set_center_widget(Gtk.Image(icon_name=SIMGE[k.renk], pixel_size=64, hexpand=True))
+        isik.set_center_widget(Gtk.Label(label="?", css_classes=["soru-isareti"], hexpand=True) if k.renk == o.SARI else
+                               Gtk.Image(icon_name=SIMGE[k.renk], pixel_size=64, hexpand=True))
         self.govde.append(isik)
         self.govde.append(yazi(k.baslik, "hukum", margin_bottom=4))
         self.govde.append(yazi(x.ad, "oyun-adi", margin_bottom=12))
