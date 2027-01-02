@@ -359,6 +359,37 @@ def ust_cubuk(m):
     m.ssh("sudo coredumpctl info COREDUMP_COMM=kioworker --no-pager 2>&1 | grep -v Module | head -120", 60, "95-cokme.txt")
 
 
+def katalog(m):
+    """2 Ocak öğle: görselli katalog, "senin bilgisayarında", Fortnite hazırlığı."""
+    m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity")
+    ac = "systemd-run --user --collect --unit=t-y "
+    kapat = "systemctl --user stop t-y; "
+    m.ssh("ujust --show enroll-secure-boot-key; ls -la /etc/pki/akmods/certs /usr/share/ublue-os/*.der; mokutil --sb-state; sudo ujust check-anticheat; echo kod=$?; "
+          "python3 -c \"import sys; sys.path.insert(0,'/usr/share/arristo/python'); import arristo_guc as g, arristo_eac as e; print(g.bu_bilgisayar(), e.anahtar_tanitildi())\"", 90, "110-eac.txt")
+    m.ssh("python3 -c \"import sys; sys.path.insert(0,'/usr/share/arristo/python'); import arristo_guc as g, arristo_oyunum as o\n"
+          "pc=g.Bilgisayar('rtx3060','RTX 3060','nvidia',bellek=16)\n"
+          "for n in ('292030','264710','1145360','1091500','1086940','1245620','2622380','271590','730','1174180'):\n"
+          "    a,b=o.gereksinimler(n); print(n, g.gereksinim(a), g.gereksinim(b), g.degerlendir(pc,g.gereksinim(a),g.gereksinim(b)), o.ayni_kart(o.Oyun('',n),'rtx3060','nvidia'))\"", 90, "110-guc.txt")
+    m.ssh(ac + "arristo-oyunum")
+    m.cek("110-ana", 5)
+    m.ssh(kapat + ac + "arristo-oyunum 'witcher 3'")
+    m.cek("110-witcher", 10)
+    # Sol üstteki Katalog düğmesi
+    m.tikla(418, 64)
+    m.cek("110-katalog-2", 2)
+    m.cek("110-katalog-10", 8)
+    m.sur(800, 500, 800, 500, 1)
+    for _ in range(2):
+        m.tus("pgdn")
+    m.cek("110-katalog-asagi", 5)
+    m.ssh("ls ~/.cache/arristo/oyun/kapak | wc -l; du -sh ~/.cache/arristo/oyun; journalctl --user -b -u t-y --no-pager | tail -20", cikti="110-kapak.txt")
+    m.ssh(kapat + ac + "arristo-oyunum fortnite")
+    m.cek("111-fortnite-cevap", 9)
+    m.ssh(kapat + ac + "arristo-fortnite")
+    m.cek("111-fortnite", 5)
+    m.ssh(kapat)
+
+
 def yeni(m):
     """2 Ocak gündüz fazı: disk ekleme, oyun sorgusu, donanım, dock, çöpe sürükleme, Windows, duvar, Mağaza."""
     m.ssh("pkill -f [b]azzite-steam; pkill -f [k]dialog; pkill -f [a]rristo-karsilama; pkill -x steam; pkill zenity")
