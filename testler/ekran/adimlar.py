@@ -383,7 +383,7 @@ def katalog(m):
     for _ in range(2):
         m.tus("pgdn")
     m.cek("110-katalog-asagi", 5)
-    m.tikla(1290, 560)
+    m.tikla(1104, 600)
     m.cek("110-ayrinti-1", 7)
     m.git(800, 600)
     for _ in range(3):
