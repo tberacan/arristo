@@ -40,12 +40,13 @@ jobs:
         run: |
           cd cikti
           gzip -f oturum.log sistem.log 2>/dev/null || true
-          git init -q -b ekran-sonuc
+          dal="ekran-sonuc-${GITHUB_REF_NAME##*/}"   # aynı anda koşan denemeler birbirinin üstüne yazmasın
+          git init -q -b "$dal"
           git config user.name "Arristo ekran testi"
           git config user.email "ekran-testi@users.noreply.github.com"
           git add -A
           git commit -q -m "Ekran testi: ${GITHUB_SHA}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ekran-sonuc
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$dal"
           rm -rf .git
       - uses: actions/upload-artifact@v4
         if: always()
